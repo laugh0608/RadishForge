@@ -22,3 +22,13 @@
 GitHub 环境审批若作为对照另行运行，应先核实目标仓库的可见性、计划和 Required reviewers 实际可用，再以合成 canary 取证批准前等待、拒绝后零执行和批准后才可访问。GitHub 官方文档指出 Free、Pro、Team 的 Required reviewers 只适用于公开仓库。此项与已选首版拒绝路径、GitHub 普通角色 REST 对照及 RadishForge 生产部署授权分别验收。 [GitHub 环境配置](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 本次出口复核之后，单字段负例已在获准的临时 arm64 VM 取得受控仓库拒绝和零新增 run / job 的证据，先前待取证的这一切片已验证。最终支持组合、原生 amd64 及 GitHub 普通角色对照仍沿上述条件收口。 [后续实测](2026-11-30-m0-arm64-environment-denial.md)
+
+## 原生 amd64 执行位置评审
+
+以 `a0a4608` 为基线，本机无可用的独享原生 amd64 环境。GitHub 官方给私有仓库的标准 `ubuntu-24.04` 标注 x64、2 vCPU、8 GB 内存、14 GB SSD，每个 job 分配新的 VM。官方镜像清单列有 Docker Engine 和 Compose。可以在一个 VM 内临时运行固定的 Gitea、PostgreSQL 和仓库级 Runner，并仅由合成普通写者在该 Gitea 中派发一次原样工具链。实际宿主架构、Docker daemon、数据盘余量和网络隔离仍须在当次运行开始时读回。GitHub 托管镜像版本随平台更新，实测时记录当次镜像。 [托管 Runner 规格](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Ubuntu 24.04 镜像清单](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) · [原生首批操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流)
+
+用固定 REST `2026-03-10` 只读复查 `laugh0608/RadishForge-Test`。仓库 ID `1451320859`，个人私有仓库，默认分支 `main`，Actions 关闭。工作流与历史运行各为 0，两个现存分支的完整树中均无 `.github/workflows/` 文件。协作者仍只有所有者一人。两条既有分支的提交与前次记录相同，GitHub 普通角色实测仍缺独立账号。 [前次角色读回](2026-11-17-m0-rest-evidence-review.md#个人仓库普通写者复查)
+
+放行前确认测试仓设置、临时分支写入、运行与清理的授权。候选仅推送独立临时分支一次，通过 `push` 的精确分支过滤启动一个外层 job，时限 30 分钟。外层 `permissions: {}`，仅携带合成夹具，内层沿固定镜像、任务 CA、独立数据库网与 job 内网、受限出站和无 job Docker socket 的条件执行。预算保留 2 GiB 测试下载上限与末段清理窗口。额度以实际账户为准，公开单价为每分钟 US$0.006，30 分钟标准 Linux x64 计算按该单价约 US$0.18。待外层终态与证据读回后按本批归属清理临时分支并恢复 Actions 关闭。若预检不合格、结果未知或超时，停止后续触发，按该分支和完整 SHA 对账。 [推送触发](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push) · [托管费率](https://docs.github.com/en/billing/reference/actions-runner-pricing) · [额度与费用](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+本次结论为候选执行位置通过文档与仓库状态复查，实际运行待授权。成功结果仅增加固定 Gitea 组合的原生 amd64 工具链证据。GitHub 原样工作流参考、独立 GitHub 普通角色与原始镜像用例分别保留待验。 [四份原始样例](../architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围)
