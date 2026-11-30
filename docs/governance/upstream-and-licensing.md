@@ -22,6 +22,8 @@ RadishForge 自有源码与上游运行镜像分离维护，不复制整个上�
 
 Gitea v28.2.0 根许可为 MIT；Forgejo 官方说明 v9 及以后为 GPLv3+。第三方依赖、镜像、主题、图标与 Action 另有来源，不能凭根许可免除核查。
 
+自有 Go 服务使用 `github.com/jackc/pgx/v5` `v5.10.0` 连接 PostgreSQL，许可为 Jack Christensen 的 MIT 条款。运行时同源的 `pgpassfile`、`pgservicefile` 和 `puddle/v2` 采用 MIT，`golang.org/x/sync` 和 `golang.org/x/text` 采用 Go Authors 的 BSD-3-Clause。版本和校验和分别在 [go.mod](../../go.mod) 与 [go.sum](../../go.sum) 固定。迁移使用自有 SQL 与 PostgreSQL 事务。 [pgx 发行](https://github.com/jackc/pgx/releases/tag/v5.10.0) · [pgx 许可](https://github.com/jackc/pgx/blob/v5.10.0/LICENSE)
+
 本项目原创软件、配置、测试工具和文档采用 [RadishForge Source-Available License 1.0](../../LICENSE)。个人与组织可研究、评估、私有修改并为自己的项目内部使用或自托管。再分发、公共代码托管以及对外提供托管或代运营服务须另获书面授权。
 
 若未来分发修改的 Forgejo，须按实际分发组合履行适用的 GPL 义务，包括提供对应源码。

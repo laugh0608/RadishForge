@@ -33,6 +33,19 @@
 - Runner 注册信息、部署凭据、TLS / OIDC 配置另有受控保管；缓存可丢弃，产品事实不可丢弃。
 - 日志、备份和运行数据分目录，备份不只留在同一磁盘；定义访问与保留策略后实施。
 
+### 自有数据库初始化
+
+对已创建的 RadishForge 专用数据库，由数据库所有者或专用迁移角色使用 `radishforge migrate apply` 建立 `radishforge` schema 和账本。命令对本库获取事务级 advisory lock，核对已应用记录，再在同一事务提交 SQL 与校验和。已有迁移文件按原字节保留。发现未知版本、顺序不符、校验和不符或已有空账本时停止，保留现场。提交回执异常时，先用 `radishforge migrate verify` 只读对账。
+
+给 API 角色授予专用库的 `CONNECT`。首批应用迁移成功后，迁移角色给 API 角色授予 schema 的 `USAGE` 和迁移账本的 `SELECT`。例如 API 角色名为 `radishforge_api` 时执行以下 SQL。
+
+```sql
+GRANT USAGE ON SCHEMA radishforge TO radishforge_api;
+GRANT SELECT ON TABLE radishforge.schema_migrations TO radishforge_api;
+```
+
+迁移角色凭据只交给迁移进程。API 使用自己的 `RADISHFORGE_DATABASE_URL_FILE`，启动过程不执行 DDL，由就绪探针只读确认连接和账本。数据库地址、角色或权限需调整时先验证实际目标。 [运行命令](../../README.md#接入自有-postgresql) · [迁移入口](../../migrations/migrations.go)
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

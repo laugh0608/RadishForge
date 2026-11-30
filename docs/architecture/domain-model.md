@@ -1,6 +1,6 @@
 # 领域模型与权威数据
 
-状态：逻辑设计，尚无数据库表或迁移。
+自有库已建立 `radishforge.schema_migrations`，记录已应用的迁移文件名、SHA-256 和应用时刻。下文的业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [数据库初始化](../deployment/strategy.md#自有数据库初始化)
 
 ## 权威来源
 

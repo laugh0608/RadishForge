@@ -11,6 +11,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/laugh0608/RadishForge/internal/database"
+	"github.com/laugh0608/RadishForge/migrations"
 )
 
 const (
@@ -29,12 +32,56 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) != 1 || args[0] != "serve" {
-		return fmt.Errorf("usage: radishforge serve")
+	switch {
+	case len(args) == 1 && args[0] == "serve":
+		return serve(ctx)
+	case len(args) == 2 && args[0] == "migrate" && (args[1] == "apply" || args[1] == "verify"):
+		return migrate(ctx, args[1])
+	default:
+		return fmt.Errorf("usage: radishforge serve | migrate apply | migrate verify")
 	}
+}
+
+func migrate(ctx context.Context, operation string) error {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	pool, err := database.Open(ctx)
+	if err != nil {
+		return err
+	}
+	if pool == nil {
+		return fmt.Errorf("%s is required for migrations", database.URLFileEnv)
+	}
+	defer pool.Close()
+	set, err := migrations.Load()
+	if err != nil {
+		return err
+	}
+	if operation == "apply" {
+		return set.Apply(ctx, pool)
+	}
+	return set.Verify(ctx, pool)
+}
+
+func serve(ctx context.Context) error {
 	addr, err := listenAddress()
 	if err != nil {
 		return err
+	}
+	pool, err := database.Open(ctx)
+	if err != nil {
+		return err
+	}
+	var verifySchema func(context.Context) error
+	if pool != nil {
+		defer pool.Close()
+		set, err := migrations.Load()
+		if err != nil {
+			return err
+		}
+		verifySchema = func(ctx context.Context) error {
+			return set.Verify(ctx, pool)
+		}
 	}
 	listener, err := net.Listen("tcp", addr.String())
 	if err != nil {
@@ -43,7 +90,7 @@ func run(ctx context.Context, args []string) error {
 	defer listener.Close()
 
 	server := &http.Server{
-		Handler:           routes(),
+		Handler:           routes(verifySchema),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -81,11 +128,23 @@ func listenAddress() (netip.AddrPort, error) {
 	return addr, nil
 }
 
-func routes() http.Handler {
+func routes(verifySchema func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
+		_, _ = fmt.Fprintln(w, `{"status":"ok"}`)
+	})
+	mux.HandleFunc("GET /api/v1/ready", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		if verifySchema == nil || verifySchema(ctx) != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = fmt.Fprintln(w, `{"status":"unavailable"}`)
+			return
+		}
 		_, _ = fmt.Fprintln(w, `{"status":"ok"}`)
 	})
 	return mux

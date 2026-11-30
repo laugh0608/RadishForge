@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -51,7 +52,7 @@ func TestRunRejectsUnsupportedCommand(t *testing.T) {
 }
 
 func TestHealth(t *testing.T) {
-	handler := routes()
+	handler := routes(nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 	if response.Code != http.StatusOK {
@@ -70,7 +71,7 @@ func TestHealth(t *testing.T) {
 }
 
 func TestRoutesRejectUnknownPathAndMethod(t *testing.T) {
-	handler := routes()
+	handler := routes(nil)
 	for _, tc := range []struct {
 		method string
 		path   string
@@ -85,6 +86,38 @@ func TestRoutesRejectUnknownPathAndMethod(t *testing.T) {
 			handler.ServeHTTP(response, httptest.NewRequest(tc.method, tc.path, nil))
 			if response.Code != tc.status {
 				t.Fatalf("status = %d, want %d", response.Code, tc.status)
+			}
+		})
+	}
+}
+
+func TestReadinessIsSeparateFromLiveness(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		verify func(context.Context) error
+		status int
+		body   string
+	}{
+		{"unconfigured", nil, http.StatusServiceUnavailable, `{"status":"unavailable"}`},
+		{"schema pending", func(context.Context) error { return errors.New("migration pending") }, http.StatusServiceUnavailable, `{"status":"unavailable"}`},
+		{"verified", func(ctx context.Context) error {
+			if _, bounded := ctx.Deadline(); !bounded {
+				t.Error("readiness check has no deadline")
+			}
+			return nil
+		}, http.StatusOK, `{"status":"ok"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := routes(tc.verify)
+			readiness := httptest.NewRecorder()
+			handler.ServeHTTP(readiness, httptest.NewRequest(http.MethodGet, "/api/v1/ready", nil))
+			if readiness.Code != tc.status || strings.TrimSpace(readiness.Body.String()) != tc.body {
+				t.Fatalf("readiness response = %d %q", readiness.Code, readiness.Body.String())
+			}
+			liveness := httptest.NewRecorder()
+			handler.ServeHTTP(liveness, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
+			if liveness.Code != http.StatusOK {
+				t.Fatalf("liveness status = %d", liveness.Code)
 			}
 		})
 	}

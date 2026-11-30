@@ -2,7 +2,7 @@
 
 当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/m0/README.md)。PR CI 执行治理检查及本地测试，真实上游探针与产品验收各自按实际范围取证。
 
-M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、CLI 失败和 HTTP 路由。按[本地运行入口](../../README.md#本地运行-go-服务)启动后读回 `GET /api/v1/health`，将真实状态、响应头与 JSON 对照[自有契约](../../api/openapi.json)。自有数据库连接、显式迁移及浏览器接入按 BASE-02 分段取证。
+M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。按[本地运行入口](../../README.md#本地运行-go-服务)及[数据库初始化](../deployment/strategy.md#自有数据库初始化)实测 `GET /api/v1/health` 与 `GET /api/v1/ready`，将真实状态、响应头与 JSON 对照[自有契约](../../api/openapi.json)。隔离 PostgreSQL 已验证 API 启动无 DDL、并发迁移串行、事务回滚、校验和漂移和断连。浏览器接入按 BASE-02 继续取证。 [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
 
 | 层级 | 范围 | 证据 |
 | --- | --- | --- |

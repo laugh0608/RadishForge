@@ -32,6 +32,52 @@
           }
         }
       }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Check database readiness",
+        "responses": {
+          "200": {
+            "description": "The configured PostgreSQL database has the expected migration history.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "ok"}}
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database cannot be verified with the expected migration history.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "unavailable"}}
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

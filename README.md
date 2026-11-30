@@ -51,6 +51,18 @@ curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/health
 go test ./...
 ```
 
-`RADISHFORGE_HTTP_ADDR` 接受 `IP:端口`，IPv6 用方括号，端口为 1 至 65535。`GET /api/v1/health` 返回 `{"status":"ok"}` 时表示 HTTP 进程正在响应。数据库链路、React 工作台与完整安装仍按原任务交付。 [自有 API 契约](api/openapi.json) · [验收矩阵](docs/planning/acceptance.md)
+`RADISHFORGE_HTTP_ADDR` 接受 `IP:端口`，IPv6 用方括号，端口为 1 至 65535。`GET /api/v1/health` 返回 `{"status":"ok"}` 时表示 HTTP 进程正在响应。 [自有 API 契约](api/openapi.json)
+
+## 接入自有 PostgreSQL
+
+为 RadishForge 创建独立数据库。`RADISHFORGE_DATABASE_URL_FILE` 指向仅本进程可读的一行 PostgreSQL URL 文件，填写明确的主机、用户名、数据库和 `sslmode`。对正常部署使用 `verify-full` 和可信 CA，`disable` 用于本地隔离验证。API 和迁移命令各使用自己的角色文件。 [数据库与角色](docs/deployment/strategy.md#自有数据库初始化)
+
+```bash
+RADISHFORGE_DATABASE_URL_FILE="$migration_url_file" go run ./cmd/radishforge migrate apply
+RADISHFORGE_DATABASE_URL_FILE="$migration_url_file" go run ./cmd/radishforge migrate verify
+RADISHFORGE_DATABASE_URL_FILE="$api_url_file" go run ./cmd/radishforge serve
+```
+
+`GET /api/v1/ready` 在自有库可读且迁移账本与内嵌版本一致时返回 200。数据库未配置、未迁移、不可访问或账本不符时返回 503。完整安装和 React 工作台按[验收矩阵](docs/planning/acceptance.md)继续推进。
 
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。
