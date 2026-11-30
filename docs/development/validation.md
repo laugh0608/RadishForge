@@ -4,6 +4,8 @@
 
 M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。工作台在 `apps/web` 通过 `npm run check` 从 OpenAPI 重新生成客户端并校验 TypeScript，通过 `npm run build` 构建。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
 
+OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
+
 | 层级 | 范围 | 证据 |
 | --- | --- | --- |
 | 文档 | 链接、任务与验收编号、状态一致、来源日期、根入口同步 | 本地文档检查记录 |

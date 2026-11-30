@@ -47,6 +47,12 @@ body { margin: 0; min-width: 0; }
   font-weight: 500;
 }
 
+.session-control {
+  margin-inline-start: auto;
+  color: #625b71;
+  font-size: 0.875rem;
+}
+
 .content { padding-block: clamp(36px, 8vw, 88px); }
 
 .page-heading {

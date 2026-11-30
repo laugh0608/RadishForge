@@ -77,4 +77,8 @@ npm run dev
 
 浏览器访问同源 `/api/v1`，Vite 开发和预览代理默认转发到 `http://127.0.0.1:8080`。Go 服务使用其他地址时，为 Vite 进程设置 `RADISHFORGE_API_ORIGIN`。`npm run check` 从 `api/openapi.json` 生成客户端并执行类型检查，`npm run build` 产出 `apps/web/dist/`。部署静态文件时，由部署入口把同源 `/api/v1` 转发给 Go 服务。 [工作台说明](docs/architecture/workbench-and-issues.md)
 
+## 启用工作台登录
+
+完成自有数据库迁移后，为 API 角色授予两张会话表的对应权限。注册 OIDC confidential client，并将浏览器可访问的精确回调地址登记为 `<工作台 origin>/api/v1/auth/oidc/callback`。用受限文件保存 `issuer`、`client_id`、`client_secret` 和 `redirect_uri`，将文件路径设在 Go 进程的 `RADISHFORGE_OIDC_CONFIG_FILE`。私有发行方 CA 可通过 `issuer_ca_file` 配置。工作台会按配置显示登录和退出入口。 [OIDC 配置与会话合同](docs/architecture/identity-access.md#oidc-配置与会话合同) · [数据库角色](docs/deployment/strategy.md#启用-oidc-会话)
+
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。

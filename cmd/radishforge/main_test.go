@@ -52,7 +52,7 @@ func TestRunRejectsUnsupportedCommand(t *testing.T) {
 }
 
 func TestHealth(t *testing.T) {
-	handler := routes(nil)
+	handler := routes(nil, nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 	if response.Code != http.StatusOK {
@@ -71,7 +71,7 @@ func TestHealth(t *testing.T) {
 }
 
 func TestRoutesRejectUnknownPathAndMethod(t *testing.T) {
-	handler := routes(nil)
+	handler := routes(nil, nil)
 	for _, tc := range []struct {
 		method string
 		path   string
@@ -108,7 +108,7 @@ func TestReadinessIsSeparateFromLiveness(t *testing.T) {
 		}, http.StatusOK, `{"status":"ok"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			handler := routes(tc.verify)
+			handler := routes(tc.verify, nil)
 			readiness := httptest.NewRecorder()
 			handler.ServeHTTP(readiness, httptest.NewRequest(http.MethodGet, "/api/v1/ready", nil))
 			if readiness.Code != tc.status || strings.TrimSpace(readiness.Body.String()) != tc.body {

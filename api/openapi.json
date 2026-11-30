@@ -33,6 +33,76 @@
         }
       }
     },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "startLogin",
+        "summary": "Start an OIDC login from the workbench origin",
+        "responses": {
+          "303": { "description": "Navigate to the configured issuer." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "A login transaction could not be started." }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/callback": {
+      "get": {
+        "operationId": "completeOIDCLogin",
+        "summary": "Validate the OIDC authorization response and establish a workbench session",
+        "description": "The issuer sends either an authorization code or an error. A successful callback sets the workbench session cookie and redirects to the workbench.",
+        "parameters": [
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "error", "in": "query", "schema": { "type": "string" } },
+          { "name": "iss", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "303": { "description": "Session established. Navigate back to the workbench." },
+          "400": { "description": "The callback is invalid, expired or already consumed." },
+          "401": { "description": "The issuer denied login or the identity could not be verified." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "The issuer or workbench session store is unavailable." }
+        }
+      }
+    },
+    "/api/v1/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Read the current workbench session state",
+        "responses": {
+          "200": {
+            "description": "Login availability and authentication state. Provider tokens are kept outside this response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["login_enabled", "authenticated"],
+                  "properties": {
+                    "login_enabled": { "type": "boolean" },
+                    "authenticated": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "description": "The request host does not match the workbench." },
+          "503": { "description": "The workbench session could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "endSession",
+        "summary": "End the local workbench session",
+        "responses": {
+          "303": { "description": "The workbench session has ended. Navigate back to the workbench." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "The workbench could not confirm that the session ended." }
+        }
+      }
+    },
     "/api/v1/ready": {
       "get": {
         "operationId": "getReadiness",

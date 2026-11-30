@@ -46,6 +46,18 @@ GRANT SELECT ON TABLE radishforge.schema_migrations TO radishforge_api;
 
 迁移角色凭据只交给迁移进程。API 使用自己的 `RADISHFORGE_DATABASE_URL_FILE`，启动过程不执行 DDL，由就绪探针只读确认连接和账本。数据库地址、角色或权限需调整时先验证实际目标。 [运行命令](../../README.md#接入自有-postgresql) · [迁移入口](../../migrations/migrations.go)
 
+### 启用 OIDC 会话
+
+由迁移角色应用当前迁移并只读核验。为 API 角色补充两张自有会话表的权限，保持应用角色没有 schema 创建权限。以下角色名与上一节一致。
+
+```sql
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.oidc_logins TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.auth_sessions TO radishforge_api;
+GRANT UPDATE (idle_expires_at) ON TABLE radishforge.auth_sessions TO radishforge_api;
+```
+
+将发行方配置和客户端秘密通过进程的受限文件注入。部署反向代理保留浏览器 Host，并使用确切的 HTTPS 工作台 origin。回调访问日志剔除查询参数。 [OIDC 配置与会话合同](../architecture/identity-access.md#oidc-配置与会话合同)
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

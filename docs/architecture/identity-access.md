@@ -1,6 +1,6 @@
 # OIDC、账号绑定与访问控制
 
-状态：产品设计；OIDC 是首版要求。已取得[本机 Gitea 上游协议与权限部分证据](../records/2026-11-01-m0-local-validation.md)，自有会话 / 绑定尚未实现。外部身份认证与 Gitea API 授权分别建模。
+OIDC 是首版要求。M1-02 已实现工作台 OIDC 登录、回调校验和服务端会话。外部身份认证与 Gitea API 授权分别建模，显式绑定和资源 Token 生命周期按后续切片推进。 [本机 Gitea 上游证据](../records/2026-11-01-m0-local-validation.md)
 
 ## 登录流程
 
@@ -9,6 +9,14 @@
 使用 Authorization Code + PKCE S256，校验 state、nonce、签名、issuer、audience、过期时间和必要 azp，回调严格匹配登记地址。Discovery 和 JWKS 只面向管理员登记的 HTTPS issuer，处理密钥轮换并限制外部取址，开发环回地址单独约定。
 
 Radish OIDC 是首个家族联测对象，但不成为部署硬依赖。没有外部 IdP 的独立安装可评估以 Gitea 的 OIDC 能力提供登录；M0 验证精确版本，不把普通 OAuth 身份响应当作已完成标准 OIDC 验收。默认不再建立一套工作台密码库。
+
+### OIDC 配置与会话合同
+
+通过 `RADISHFORGE_OIDC_CONFIG_FILE` 为当前实例登记一个标准 OIDC 发行方。JSON 文件填写 `issuer`、`client_id`、`client_secret` 和 `redirect_uri`。首次支持 `openid`、`RS256` 和 `client_secret_basic`。授权地址、Token 地址和 JWKS 都必须与登记 issuer 同属一个 HTTPS origin。服务端请求拒绝跳转，支持在 `issuer_ca_file` 指定私有发行方 CA。回调路径固定为 `/api/v1/auth/oidc/callback`，HTTPS 由部署入口提供，开发允许回环 HTTP。代理应保留浏览器的原始 Host。 [配置源码](../../internal/identity/oidc.go) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
+
+登录与退出使用同源 POST。OIDC 事务绑定发起浏览器，保存随机 state 的摘要、nonce 和 PKCE verifier，五分钟过期。回调按 state 和浏览器标识原子消费事务后才交换授权码。签名、issuer、audience、必要 `azp`、过期、nonce 或提供的 `at_hash` 校验失败时拒绝建立会话。 [回调与会话入口](../../internal/identity/http.go) · [PKCE RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)
+
+会话按 `issuer + sub` 保存，数据库只保存随机会话标识的摘要。每次登录轮换标识，浏览器仅取得 Secure、HttpOnly、SameSite=Lax 的独立 Cookie。空闲上限为 30 分钟，绝对上限为 12 小时。API 会话查询只公开登录可用性与认证状态。退出撤销当前工作台会话，发行方浏览器会话由发行方管理。OIDC 访问、刷新和 ID Token 不写入会话或发给前端。 [会话持久化](../../migrations/0002_identity_sessions.sql) · [自有 OpenAPI](../../api/openapi.json)
 
 ## 上游资源授权
 

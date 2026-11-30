@@ -1,6 +1,6 @@
 # 领域模型与权威数据
 
-自有库已建立 `radishforge.schema_migrations`，记录已应用的迁移文件名、SHA-256 和应用时刻。下文的业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [数据库初始化](../deployment/strategy.md#自有数据库初始化)
+自有库已建立迁移账本、一次性 OIDC 登录事务和工作台会话表。登录事务与会话通过随机标识摘要定位，会话身份键为 `issuer + sub`。下文的资源授权绑定和其他业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql)
 
 ## 权威来源
 

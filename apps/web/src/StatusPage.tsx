@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SessionControl } from './SessionControl';
 import { checkAPI, checkDatabase } from './api/status';
 import type { APIStatus, DatabaseStatus } from './api/status';
 
@@ -68,6 +69,7 @@ export function StatusPage() {
           <span className="brand-mark" aria-hidden="true">RF</span>
           <span>RadishForge</span>
           <span className="brand-section">工作台</span>
+          <SessionControl />
         </div>
       </header>
       <main className="layout content" aria-labelledby="status-title">

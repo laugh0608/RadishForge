@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/laugh0608/RadishForge/internal/database"
+	"github.com/laugh0608/RadishForge/internal/identity"
 	"github.com/laugh0608/RadishForge/migrations"
 )
 
@@ -83,6 +84,10 @@ func serve(ctx context.Context) error {
 			return set.Verify(ctx, pool)
 		}
 	}
+	auth, err := identity.Open(ctx, pool)
+	if err != nil {
+		return err
+	}
 	listener, err := net.Listen("tcp", addr.String())
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
@@ -90,7 +95,7 @@ func serve(ctx context.Context) error {
 	defer listener.Close()
 
 	server := &http.Server{
-		Handler:           routes(verifySchema),
+		Handler:           routes(verifySchema, auth),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -128,8 +133,9 @@ func listenAddress() (netip.AddrPort, error) {
 	return addr, nil
 }
 
-func routes(verifySchema func(context.Context) error) http.Handler {
+func routes(verifySchema func(context.Context) error, auth *identity.Service) http.Handler {
 	mux := http.NewServeMux()
+	identity.Register(mux, auth)
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
