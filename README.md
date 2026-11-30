@@ -22,6 +22,7 @@ RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScri
 | 要解决的问题 | 阅读入口 |
 | --- | --- |
 | 产品范围、家族分工 | [产品规划](docs/product-plan.md) |
+| 整个项目有哪些模块、依赖什么、做到哪一步 | [交互式架构与进度图（单文件 HTML）](docs/architecture/architecture-map.html) |
 | 技术结构与数据归属 | [总体架构](docs/architecture/overview.md)、[领域模型](docs/architecture/domain-model.md) |
 | 登录、权限、账号绑定 | [身份与访问](docs/architecture/identity-access.md) |
 | Issue 与 React 页面 | [工作台与 Issue](docs/architecture/workbench-and-issues.md) |

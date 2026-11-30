@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>RadishForge · 架构与进度图</title>
+<style>
+:root {
+  color-scheme: light;
+  font: 15px/1.55 Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #233442;
+  background: #f8f9f6;
+  --ink: #182e3b;
+  --muted: #536672;
+  --border: #cbd4d6;
+  --accent: #a13e1d;
+  --wire: #90a7ad;
+  --paper: #fff;
+}
+* {box-sizing: border-box}
+body, h1, h2, h3, p {margin: 0}
+button, input, select {font: inherit; color: inherit}
+button, select {cursor: pointer}
+button:disabled {cursor: default; opacity: .48}
+button, select, input {border: 1px solid var(--border); border-radius: 5px; background: white}
+button:not(:disabled):hover, select:hover {border-color: #82999e; background-color: #edf3f2}
+:focus-visible {outline: 3px solid #c55b35; outline-offset: 2px}
+a {color: #26586a; text-underline-offset: .2em}
+main, .bar, footer {width: min(1660px, 100%); margin: auto; padding-inline: clamp(14px, 3.4vw, 58px)}
+header {background: var(--ink); color: white}
+.bar {min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 10px}
+.brand {display: flex; align-items: center; gap: 9px; font-size: 18px; letter-spacing: -.035em; font-weight: 730}
+.mark {width: 25px; height: 21px; background: #ffb88e; clip-path: polygon(0 10%, 100% 10%, 100% 32%, 75% 54%, 58% 54%, 58% 72%, 79% 86%, 79% 96%, 18% 96%, 18% 86%, 39% 72%, 39% 53%, 21% 53%, 0 32%)}
+.bar nav {display: flex; gap: clamp(12px, 2vw, 30px)}
+.bar a {color: #e3eae9; font-size: 13px; text-decoration: none}
+.bar a:hover {text-decoration: underline}
+.intro {display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 23px 0 18px}
+h1 {color: var(--ink); font-size: clamp(28px, 3vw, 41px); line-height: 1.15; letter-spacing: -.04em}
+.intro p, .review {color: var(--muted); font-size: 13px}
+.intro p {margin-top: 6px}
+.review time, .code, #scale {font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums}
+.route {display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 16px; font-size: 12px}
+.route strong {color: var(--muted); margin-right: 4px}
+.route button {background: transparent; border: 0; border-bottom: 1px solid #bdc9c8; border-radius: 0; padding: 2px 1px; font-weight: 570}
+.arrow {color: #718791}
+.workspace {border: 1px solid var(--border); border-radius: 10px; background: var(--paper); overflow: clip}
+.tools {display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border)}
+.tools input, .tools select, .tools button {min-height: 36px; font-size: 13px; padding: 6px 11px}
+.tools input {width: min(310px, 28vw); background: #f8faf9}
+.tools .grow {flex: 1}
+.layout {display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 365px)}
+.board {min-width: 0}
+.board-head {display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--border); background: #f6f8f7; min-height: 43px}
+.board-head h2 {font-size: 14px}
+.small, #result {font-size: 12px; color: var(--muted)}
+#result {margin-right: auto}
+.zoom {display: inline-flex; align-items: center; gap: 6px}
+.zoom button {min-width: 30px; height: 28px; padding: 0; font-weight: 650}
+#scale {font-size: 12px; min-width: 4ch; text-align: center}
+#view {height: clamp(440px, calc(100dvh - 296px), 1000px); overflow: auto; background: radial-gradient(#bcc8c8 .85px, transparent .9px) #eff3f1; background-size: 18px 18px; scrollbar-color: #a7babd #eff3f1}
+#canvas {display: flex; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; padding: 18px 32px}
+.group {display: flex; align-items: center; position: relative}
+.limbs {position: relative; margin: 0; list-style: none; padding: 0 0 0 27px}
+.limbs::before, .limbs > li::before {content: ""; position: absolute; width: 27px; left: 0; top: 50%; border-top: 1px solid var(--wire)}
+.limbs > li {position: relative; padding: 4px 0 4px 27px}
+.limbs > li::after {content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--wire)}
+.limbs > li:first-child::after {top: 50%}
+.limbs > li:last-child::after {bottom: 50%}
+.limbs > li:only-child::after {display: none}
+.card {width: 202px; flex-shrink: 0; display: flex; overflow: hidden; border: 1px solid #b8c7ca; border-radius: 6px; background: white; box-shadow: 0 2px 4px #263d4610}
+.card.topic {width: 226px; background: #f9fcfb; border-left: 3px solid #64868a}
+.card.root {width: 178px; color: white; background: var(--ink); border-color: var(--ink)}
+.card.selected {outline: 2px solid var(--accent); outline-offset: 2px}
+.card.match .pick strong {text-decoration: underline; text-decoration-color: #bb5b37; text-underline-offset: 3px}
+.card button {border: 0; border-radius: 0; background: transparent}
+.card button:focus-visible {outline-offset: -3px}
+.pick {flex: 1; min-width: 0; padding: 7px 10px; text-align: left}
+.pick strong {display: block; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere}
+.meta {display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 11px; color: var(--muted)}
+.root .meta {color: #f0f3f4}
+.root button:not(:disabled):hover {background-color: #34505d}
+.state {display: inline-flex; align-items: center; gap: 5px}
+.state::before {content: ""; width: 8px; height: 8px; flex-shrink: 0; background: var(--tone, #7d8c92); border-radius: 50%}
+[data-state="进行中"] {--tone: #287097}
+[data-state="范围已验"], [data-state="已完成"] {--tone: #268063}
+[data-state="已接入"] {--tone: #347977}
+[data-state="待决定"] {--tone: #8b5595}
+[data-state="待取证"] {--tone: #a57319}
+[data-state="受阻"] {--tone: #b34235}
+.root .state {--tone: #83c8e4}
+.card .fold {min-width: 37px; padding: 0 5px; color: #45616b; border-left: 1px solid #c4d0d3; font: 14px/1.2 ui-monospace, monospace}
+.card .fold small {display: block; font-size: 10px}
+.root .fold {color: white; border-color: #536973}
+#inspector {min-width: 0; border-left: 1px solid var(--border); padding: 18px 20px; max-height: calc(clamp(440px, 100dvh - 296px, 1000px) + 43px); overflow: auto}
+#inspector h2 {font-size: clamp(19px, 1.65vw, 26px); line-height: 1.4; margin: 5px 0}
+#inspector .meta {font-size: 12px}
+.crumb {color: var(--muted); font-size: 11px}
+.summary {line-height: 1.72; font-size: 14px; margin: 14px 0; overflow-wrap: anywhere}
+.block {border-top: 1px solid #dce2e2; padding-top: 11px; margin-top: 13px}
+.block h3 {font-size: 12px; color: #495e69; margin-bottom: 6px}
+.rows {list-style: none; padding: 0; margin: 0; display: grid; gap: 5px}
+.rows button {display: block; width: 100%; text-align: left; padding: 5px 8px; font-size: 13px; line-height: 1.4; background: #f7faf9; overflow-wrap: anywhere}
+.rows small {display: block; color: var(--muted); margin-top: 2px}
+.block a {font-size: 13px}
+#inspector .focus-link {border-left: 3px solid var(--accent); background: #fcf4ef}
+.mobile-link {display: none}
+footer {padding-block: 10px 17px; color: var(--muted); font-size: 12px}
+details summary {cursor: pointer; width: fit-content}
+details p {margin-top: 6px}
+#legend {margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 5px 12px}
+#legend dt, #legend dd {margin: 0}
+#legend dt {font-weight: 650}
+#legend dd {padding-left: 13px}
+.empty {text-align: center; color: var(--muted)}
+noscript {display: block; padding: 1em}
+@media (max-width: 800px) {
+  .layout {display: block}
+  #view {height: 48dvh; min-height: 270px}
+  #canvas {justify-content: flex-start; padding: 12px 14px}
+  .group {display: block}
+  .card, .card.root, .card.topic {width: 195px}
+  .limbs {margin-left: 12px; padding-left: 0}
+  .limbs::before {display: none}
+  .limbs > li {padding: 5px 0 0 16px}
+  .limbs > li::before {top: 28px; width: 16px}
+  .limbs > li:first-child::after {top: 0}
+  .limbs > li:last-child::after {height: 28px; bottom: auto}
+  .limbs > li:only-child::after {display: block}
+  #inspector {border-left: 0; border-top: 1px solid var(--border); padding: 14px 16px; max-height: none}
+  .mobile-link {display: inline; font-size: 12px}
+  .tools .grow {display: none}
+  .tools input {width: 100%}
+  .tools {gap: 6px; padding: 9px}
+  .tools select, .tools button {padding-inline: 7px}
+  .intro {align-items: flex-start; flex-direction: column; gap: 5px; margin: 16px 0 10px}
+  .route {margin-bottom: 12px}
+  .board-head {gap: 6px; padding-inline: 7px; flex-wrap: wrap}
+  .bar nav {gap: 10px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>RadishForge</div>
+  <nav aria-label="正式文档"><a href="overview.md">总体架构</a><a href="../status/current.md">当前状态</a><a href="../planning/tasks.md">任务清单</a></nav>
+</div></header>
+<main>
+  <div class="intro">
+    <div><h1>架构与进度图</h1><p>沿树枝展开模块，选择节点查看阶段、上下游和证据。</p></div>
+    <div class="review">最近复核 <time id="reviewed"></time></div>
+  </div>
+  <nav class="route" aria-label="交付主路径"><strong>交付主路径</strong></nav>
+  <div class="workspace">
+    <div class="tools" role="search" aria-label="筛选架构节点">
+      <input type="search" id="query" aria-label="搜索节点" placeholder="搜索模块、协议、任务编号…">
+      <select id="stage" aria-label="按阶段筛选"><option value="">全部阶段</option></select>
+      <select id="status" aria-label="按状态筛选"><option value="">全部状态</option></select>
+      <span class="grow"></span>
+      <button id="expand" type="button">展开全树</button>
+      <button id="reset" type="button">返回总览</button>
+    </div>
+    <div class="layout">
+      <section class="board" aria-label="模块树">
+        <div class="board-head">
+          <h2>模块树</h2><span id="result" role="status"></span>
+          <a class="mobile-link" href="#inspector">节点详情 ↓</a>
+          <div class="zoom"><button id="smaller" aria-label="缩小导图">−</button><output id="scale" aria-label="当前缩放">100%</output><button id="larger" aria-label="放大导图">＋</button></div>
+        </div>
+        <div id="view" tabindex="0" aria-label="可滚动的模块树"><div id="canvas"></div></div>
+      </section>
+      <aside id="inspector" tabindex="-1" aria-label="节点详情"></aside>
+    </div>
+  </div>
+  <noscript>启用 JavaScript 后可浏览交互树。顶部链接可打开仓库中的架构、状态和任务文档。</noscript>
+</main>
+<footer>
+  <details><summary>状态图例与同步约定</summary>
+    <p>树枝表示归属。详情中的箭头列出节点直接使用或提供的数据、能力和验收依据。阶段表示工作归属，状态表示节点所述范围的进展。</p>
+    <dl id="legend"></dl>
+    <p>复制本 HTML 即可离线浏览，依据链接在仓库目录内有效。模块变更同批更新，每周收工复核。<a href="../governance/documentation.md#架构与进度图同步">同步约定</a></p>
+  </details>
+</footer>
+<script type="application/json" id="map-data">
+{
+  "focus": "read-template",
+  "route": ["git-refs", "builds", "artifacts", "publisher", "environment"],
+  "reviewed": "2026-11-30",
+  "states": {
+    "进行中": "已有工作或部分证据，仍有本范围内的工作待完成。",
+    "范围已验": "节点说明中的平台、样例和行为已有实测记录。",
+    "已完成": "节点所指的工作包已满足对应完成条件。",
+    "已接入": "实现或规则已进入仓库，可从所列入口检查。",
+    "待取证": "已有验证目标，指定角色、平台或样例仍缺实测。",
+    "待决定": "需要范围或支持组合决定，详情列出决策条件。",
+    "受阻": "目标条件在当前候选上未满足，详情列出原因。",
+    "待开始": "已有规划或设计，对应产品实现尚待启动。",
+    "远期规划": "已登记的后续方向，首版之外另行评估。"
+  },
+  "sources": {
+    "now": {"label": "当前状态与下一步", "href": "../status/current.md"},
+    "scope": {"label": "产品规划", "href": "../product-plan.md"},
+    "topics": {"label": "专题与子专题索引", "href": "../planning/topics.md"},
+    "tasks": {"label": "阶段任务清单", "href": "../planning/tasks.md"},
+    "road": {"label": "阶段路线图", "href": "../planning/roadmap.md"},
+    "exit": {"label": "M0 阶段出口", "href": "../planning/acceptance.md#m0-exit"},
+    "m0": {"label": "M0 子专题与接续事项", "href": "../planning/m0-validation.md#接续事项"},
+    "baseline": {"label": "候选组合与隔离方案", "href": "../planning/m0-s01-baseline.md"},
+    "arch": {"label": "总体架构", "href": "overview.md"},
+    "model": {"label": "领域模型与权威数据", "href": "domain-model.md"},
+    "iam": {"label": "身份与访问控制", "href": "identity-access.md"},
+    "ui": {"label": "工作台与 Issue", "href": "workbench-and-issues.md"},
+    "compat": {"label": "GitHub 兼容矩阵", "href": "github-compatibility.md"},
+    "flow": {"label": "构建、镜像、Release 与部署", "href": "delivery-flow.md"},
+    "ops": {"label": "安装、升级与恢复", "href": "../deployment/strategy.md"},
+    "accept": {"label": "阶段验收矩阵", "href": "../planning/acceptance.md"},
+    "license": {"label": "上游来源与许可", "href": "../governance/upstream-and-licensing.md"},
+    "version": {"label": "产品版本与发行标识", "href": "../governance/versioning.md"},
+    "rules": {"label": "Rulesets 与资产门禁", "href": "../governance/rulesets.md"},
+    "gov": {"label": "仓库与分支治理", "href": "../governance/repository-governance.md"},
+    "doc": {"label": "架构图同步约定", "href": "../governance/documentation.md#架构与进度图同步"},
+    "qa": {"label": "开发验证分层", "href": "../development/validation.md"},
+    "local": {"label": "本地检查与探针入口", "href": "../../scripts/README.md"},
+    "m0tools": {"label": "本机 M0 契约工具", "href": "../../tests/contracts/m0/README.md"},
+    "fixtures": {"label": "固定兼容样例", "href": "../../tests/contracts/m0/compat/README.md"},
+    "contract": {"label": "授权用途与生命周期决定", "href": "../adr/0003-gitea-authorization-profiles.md"},
+    "issueadr": {"label": "Issue 校验与结果对账", "href": "../adr/0004-issue-validation-and-reconciliation.md"},
+    "reladr": {"label": "Release 授权与结果对账", "href": "../adr/0005-release-authorization-and-reconciliation.md"},
+    "ociadr": {"label": "OCI 保留与授权决定", "href": "../adr/0006-oci-authorization-and-digest-retention.md"},
+    "protocol": {"label": "arm64 本机协议验证", "href": "../records/2026-11-01-m0-local-validation.md"},
+    "identity": {"label": "授权组合与生命周期实测", "href": "../records/2026-11-01-m0-auth-profile-validation.md"},
+    "lifecycle": {"label": "并发刷新、到期与撤销实测", "href": "../records/2026-11-04-m0-lifecycle-validation.md"},
+    "revoke": {"label": "单用户撤销重启复测", "href": "../records/2026-11-17-m0-oauth-restart-validation.md"},
+    "issue": {"label": "Issue 普通角色与写入结果", "href": "../records/2026-11-04-m0-issue-validation.md"},
+    "release": {"label": "Release 与附件实测", "href": "../records/2026-11-04-m0-release-validation.md"},
+    "target": {"label": "G23 目标缺失拒绝记录", "href": "../records/2026-11-24-m0-runner-platform-and-g23.md"},
+    "oci": {"label": "OCI 协议与权限实测", "href": "../records/2026-11-04-m0-oci-validation.md"},
+    "retention": {"label": "跨组织保留、清理与恢复短测", "href": "../records/2026-11-17-m0-oci-retention-validation.md"},
+    "bearer": {"label": "G27 Bearer 换发实测", "href": "../records/2026-11-09-m0-registry-bearer-reissue.md"},
+    "runner": {"label": "专用 arm64 VM 私有工作流", "href": "../records/2026-11-24-m0-runner-arm64.md"},
+    "runs": {"label": "Runner 生命周期实测", "href": "../records/2026-11-24-m0-runner-lifecycle.md"},
+    "image": {"label": "单镜像与 Release 来源回读", "href": "../records/2026-11-24-m0-arm64-image-release.md"},
+    "policy": {"label": "权限、同组取消与环境审批", "href": "../records/2026-11-24-m0-arm64-actions-policy.md"},
+    "settings": {"label": "仓库设置、重启与停用读回", "href": "../records/2026-11-24-m0-actions-settings.md"},
+    "readgate": {"label": "固定模板只读入口实测", "href": "../records/2026-11-24-m0-arm64-readgate.md"},
+    "rest": {"label": "Gitea 同源 REST 普通角色对照", "href": "../records/2026-11-09-m0-gitea-rest-comparison.md"},
+    "github": {"label": "GitHub 参考与普通角色条件", "href": "../records/2026-11-17-m0-rest-evidence-review.md"},
+    "basegov": {"label": "规划与治理基础记录", "href": "../records/2026-10-29-governance-foundation.md"},
+    "plan": {"label": "规划层级整合记录", "href": "../records/2026-11-01-planning-integration.md"},
+    "git": {"label": "Git 初始化与协作规则复核", "href": "../records/2026-10-29-local-git-bootstrap.md"},
+    "remote": {"label": "远端保护及设置读回", "href": "../records/2026-10-29-remote-governance.md"},
+    "ci": {"label": "Candidate Quality 验收记录", "href": "../records/2026-11-24-candidate-quality.md"},
+    "security": {"label": "安全报告渠道", "href": "../../SECURITY.md"}
+  },
+  "nodes": [
+    {"id": "forge", "parent": null, "title": "RadishForge", "status": "进行中", "stages": ["M0"], "note": "自托管研发工作台。Gitea 保存研发事实，Go 服务编排发布和部署，React 提供统一入口。当前已有治理工具和上游协议探针，自有应用尚待 M1 启动。", "sources": ["now", "arch", "road"], "upstream": {}, "tasks": []},
+    {"id": "TOP-BASE", "parent": "forge", "title": "底座与工程基础", "status": "进行中", "stages": ["M0", "M1"], "note": "Gitea 提供公开协议。自有 API、数据库与事件处理规划为模块化单体。当前运行证据来自隔离验证环境。", "sources": ["arch", "model", "baseline"], "upstream": {}, "tasks": []},
+    {"id": "TOP-IAM", "parent": "forge", "title": "身份与访问", "status": "进行中", "stages": ["M0", "M1"], "note": "OIDC 确认用户身份，Gitea 用户授权决定资源访问范围。已验证固定版上游的部分行为，会话与绑定留在 M1。", "sources": ["iam", "contract"], "upstream": {"TOP-BASE": "公开接口与实例身份"}, "tasks": []},
+    {"id": "TOP-WORKBENCH", "parent": "forge", "title": "项目、工作台与 Issue", "status": "待开始", "stages": ["M1", "M2"], "note": "工作台将一个项目的仓库、Issue 和交付链路放在同一上下文。页面尚待实现，Issue 上游契约已有独立证据。", "sources": ["ui", "issue"], "upstream": {"TOP-IAM": "会话与逐资源权限"}, "tasks": []},
+    {"id": "TOP-COMPAT", "parent": "forge", "title": "Actions 与 GitHub 兼容", "status": "进行中", "stages": ["M0", "M3"], "note": "分别核对工作流、API 与 Webhook、权限语义。arm64 私有运行已有证据，原生 job 只读权限及环境审批仍约束首版范围。", "sources": ["compat", "policy", "m0"], "upstream": {"TOP-BASE": "Gitea 与 Runner 候选组合"}, "tasks": []},
+    {"id": "TOP-DELIVERY", "parent": "forge", "title": "制品、发布与部署", "status": "进行中", "stages": ["M0", "M3", "M4", "M5"], "note": "arm64 单镜像已关联到私有 Release。跨组件清单、产品发布器、环境锁与受控部署将按 M3 至 M5 交付。", "sources": ["flow", "image"], "upstream": {"TOP-COMPAT": "构建来源与运行记录", "TOP-IAM": "制品、发布和环境授权"}, "tasks": []},
+    {"id": "TOP-OPS", "parent": "forge", "title": "自部署与生命周期", "status": "待开始", "stages": ["M6"], "note": "在干净宿主上安装、升级并恢复一套自托管实例。现有 Compose 和 VM 只用于 M0 取证。", "sources": ["ops", "accept"], "upstream": {"TOP-DELIVERY": "可追溯的交付主路径", "TOP-BASE": "版本与数据边界"}, "tasks": []},
+    {"id": "TOP-GOV", "parent": "forge", "title": "开发与仓库治理", "status": "进行中", "stages": ["P0", "G0"], "note": "规划、本地治理与主线 CI 已落地。独立账号对基础保护的行为验收和安全报告渠道仍待补齐。", "sources": ["tasks", "ci", "remote"], "upstream": {}, "tasks": []},
+    {"id": "M0-S01", "parent": "TOP-BASE", "title": "底座组合与验证环境", "status": "进行中", "stages": ["M0"], "note": "冻结前分别核对候选来源、平台、镜像 Digest 与执行配置。当前有两套 arm64 环境，发行组合仍待评审。", "sources": ["baseline", "now"], "upstream": {}, "tasks": ["M0-01"]},
+    {"id": "protocol-lab", "parent": "M0-S01", "title": "OrbStack 协议环境", "status": "范围已验", "stages": ["M0"], "note": "固定 Gitea 28.2.0-rootless 与 PostgreSQL 18.6-bookworm，覆盖回环 TLS、合成账号和私有资源。环境按批清理。", "sources": ["protocol", "m0tools"], "upstream": {}, "tasks": []},
+    {"id": "runner-lab", "parent": "M0-S01", "title": "UTM arm64 工作流环境", "status": "范围已验", "stages": ["M0"], "note": "专用 Linux arm64 来宾固定 Gitea、Runner 5.2.4 和 job 镜像，普通写者触发私有工作流，独立读者核对日志。", "sources": ["runner", "baseline"], "upstream": {}, "tasks": []},
+    {"id": "amd64", "parent": "M0-S01", "title": "原生 amd64 对照", "status": "待取证", "stages": ["M0"], "note": "等待独享 Linux amd64 执行目标，固定原生 job 工具链并对照首批样例。arm64 的运行记录限于已测平台。", "sources": ["m0", "baseline"], "upstream": {}, "tasks": []},
+    {"id": "freeze", "parent": "M0-S01", "title": "支持组合冻结", "status": "待决定", "stages": ["M0"], "note": "阶段评审确认可声明的平台、工具链、镜像 Digest 和首批支持范围。未取证的组合单列。", "sources": ["exit", "now"], "upstream": {"runner-lab": "已测工作流平台", "protocol-lab": "已测协议平台", "M0-S04": "兼容子集与关键缺口"}, "tasks": []},
+    {"id": "gitea", "parent": "TOP-BASE", "title": "Gitea 权威数据与公开入口", "status": "进行中", "stages": ["M0", "M1"], "note": "Git、Issue、PR、Actions、Packages 与 Release 的权威数据归独立 Gitea。产品仅经公开接口交换数据。", "sources": ["arch", "model", "protocol"], "upstream": {"protocol-lab": "固定版本的实测实例"}, "tasks": []},
+    {"id": "git-refs", "parent": "gitea", "title": "Git、仓库与固定引用", "status": "范围已验", "stages": ["M0"], "note": "隔离仓库的 HTTPS 推送、分支与 Tag、按完整提交 SHA 检出已有实测。SSH 和完整代码浏览随产品验收。", "sources": ["rest", "runner", "runs"], "upstream": {}, "tasks": []},
+    {"id": "native", "parent": "gitea", "title": "原生页面、SSH 与导航扩展", "status": "待开始", "stages": ["M1"], "note": "工作台将高级 PR 评审、冲突处理和原生日志导向底座；Git HTTP / SSH 与原生站点保留各自入口。", "sources": ["arch", "ui"], "upstream": {"git-refs": "仓库与 ref 上下文"}, "tasks": []},
+    {"id": "adapter", "parent": "gitea", "title": "Go 公开协议适配层", "status": "待开始", "stages": ["M1"], "note": "ForgeConnection 标识底座实例；适配层负责 DTO、能力探测、超时和错误映射。仅使用公开协议。", "sources": ["arch", "model"], "upstream": {"gitea": "公开 REST、Git 与 Registry 契约"}, "tasks": []},
+    {"id": "forgejo", "parent": "gitea", "title": "Forgejo 独立适配", "status": "远期规划", "stages": ["后续"], "note": "后续独立核对版本、协议、权限与迁移。首版支持目标为 Gitea。", "sources": ["road", "arch"], "upstream": {}, "tasks": []},
+    {"id": "service", "parent": "TOP-BASE", "title": "Go API 与后台任务", "status": "待开始", "stages": ["M1"], "note": "同一服务承载用户请求与持久化作业。正式 OpenAPI 描述自有 /api/v1，生成工作台的 TypeScript 客户端。", "sources": ["arch", "tasks"], "upstream": {"adapter": "上游 DTO 与错误", "pg": "自有事实与事务"}, "tasks": ["M1-01"]},
+    {"id": "pg", "parent": "TOP-BASE", "title": "PostgreSQL 自有数据", "status": "待开始", "stages": ["M1"], "note": "自有库保存绑定、关联、清单、操作记录和审计。与 Gitea 使用独立数据库和身份，自有迁移通过 ledger 跟踪。", "sources": ["model", "ops"], "upstream": {}, "tasks": []},
+    {"id": "audit", "parent": "pg", "title": "操作审计与授权依据", "status": "待开始", "stages": ["M1", "M4", "M5"], "note": "AuditEvent 记录发起人、授权、资源、请求关联和结果。发布与部署的操作历史需要在恢复后可追踪。", "sources": ["model", "flow"], "upstream": {"pg": "持久化存储"}, "tasks": []},
+    {"id": "webhooks", "parent": "TOP-BASE", "title": "事件、队列与对账", "status": "待开始", "stages": ["M1"], "note": "Gitea Webhook 验签后持久化才应答。EventInbox / Job 负责去重、租约、有限重试和失败记录。", "sources": ["arch", "model"], "upstream": {"pg": "事务与租约", "gitea": "上游投递标识和事件"}, "tasks": ["M1-04"]},
+    {"id": "sync", "parent": "webhooks", "title": "水位、快照与 SSE", "status": "待开始", "stages": ["M1"], "note": "API 回查弥补丢失和乱序，按用户权限读取私有缓存；SSE 断线后重新获取快照。", "sources": ["arch"], "upstream": {"webhooks": "已持久化事件", "adapter": "权威状态回读"}, "tasks": []},
+    {"id": "M0-S03", "parent": "TOP-BASE", "title": "Issue 与交付接口最小验证", "status": "进行中", "stages": ["M0"], "note": "普通账号下分别取证 Issue、Actions、OCI、Release。arm64 单镜像组合已贯通，整项仍随 M0 出口评审。", "sources": ["image", "issue", "exit"], "upstream": {"M0-S01": "隔离环境", "M0-S02": "普通用户授权"}, "tasks": ["M0-03"]},
+    {"id": "issue-probe", "parent": "M0-S03", "title": "Issue 上游契约", "status": "进行中", "stages": ["M0"], "note": "列表排除 PR，正文冲突、分类、权限与超时已有实测。最终批次保留 12 条差异，含复合编辑部分生效。", "sources": ["issue", "issueadr"], "upstream": {"protocol-lab": "隔离 Gitea", "grants": "普通用户与 scope"}, "tasks": []},
+    {"id": "release-probe", "parent": "M0-S03", "title": "Release 与附件契约", "status": "进行中", "stages": ["M0"], "note": "已验证草稿、Tag、附件字节和发布回查。保留五条原生差异；G23 目标提交缺失时，前检拒绝且未发送发布 PATCH。", "sources": ["release", "target", "reladr"], "upstream": {"git-refs": "完整 SHA", "grants": "Release 写入用途"}, "tasks": []},
+    {"id": "oci-probe", "parent": "M0-S03", "title": "OCI 推拉与包权限", "status": "进行中", "stages": ["M0"], "note": "普通用户以独立 package PAT 交换 Bearer。已验证 Manifest 与 Blob 字节、组织权限及超时回查，保留四条差异。", "sources": ["oci", "ociadr"], "upstream": {"protocol-lab": "私有组织与 Registry"}, "tasks": []},
+    {"id": "proof-chain", "parent": "M0-S03", "title": "单镜像到 Release", "status": "范围已验", "stages": ["M0"], "note": "普通写者触发构建，以同一 SHA、run / attempt、Digest 关联来源附件。独立读者在两个命名空间和私有 Release 回读字节。", "sources": ["image"], "upstream": {"private-run": "私有提交与实际 run", "oci-probe": "Digest 与包访问", "release-probe": "Release 与附件"}, "tasks": []},
+    {"id": "M0-S02", "parent": "TOP-IAM", "title": "身份与私有权限可行性", "status": "进行中", "stages": ["M0"], "note": "两套隔离实例提供发行方与资源端。受控组合、真实刷新及单用户撤销已有证据，产品身份生命周期留在 M1。", "sources": ["identity", "lifecycle", "revoke"], "upstream": {"protocol-lab": "资源实例与测试 IdP"}, "tasks": ["M0-02"]},
+    {"id": "issuer", "parent": "M0-S02", "title": "OIDC 发行方与 PKCE", "status": "范围已验", "stages": ["M0"], "note": "本机 Gitea 发行方已验证授权码、PKCE、签名与声明。Radish 等其他发行方的产品联测仍在后续范围。", "sources": ["protocol", "iam"], "upstream": {}, "tasks": []},
+    {"id": "grants", "parent": "M0-S02", "title": "OAuth 用途与 scope", "status": "范围已验", "stages": ["M0"], "note": "身份登录、资源只读、Issue 写入、Release 写入按完整组合核对。原生过宽授权等差异继续留档，OCI 单独授权。", "sources": ["identity", "contract", "reladr"], "upstream": {"issuer": "已核实的身份与 issuer"}, "tasks": []},
+    {"id": "token-probe", "parent": "M0-S02", "title": "刷新、到期与单用户撤销", "status": "进行中", "stages": ["M0"], "note": "并发刷新、过期及原生自助撤销重启持久性已有取证。固定版缺少公开的单用户 grant 自动撤销入口。", "sources": ["lifecycle", "revoke", "contract"], "upstream": {"grants": "受控授权与在线账号复核"}, "tasks": []},
+    {"id": "session", "parent": "TOP-IAM", "title": "工作台登录与会话", "status": "待开始", "stages": ["M1"], "note": "Go 校验 issuer 与 sub 后建立服务端会话，浏览器使用 HttpOnly Cookie。独立登录支持多个登记发行方。", "sources": ["iam", "model"], "upstream": {"issuer": "登录协议证据", "service": "回调与会话服务"}, "tasks": ["M1-02"]},
+    {"id": "binding", "parent": "TOP-IAM", "title": "显式绑定与凭据生命周期", "status": "待开始", "stages": ["M1"], "note": "IdentityBinding 由会话和底座账号双向确认。服务端加密保存凭据，串行刷新；解绑拦截新请求、晚到结果与待执行作业。", "sources": ["iam", "model", "contract"], "upstream": {"session": "工作台身份", "token-probe": "刷新与撤销边界"}, "tasks": []},
+    {"id": "authz", "parent": "TOP-IAM", "title": "对象授权与后台执行身份", "status": "待开始", "stages": ["M1", "M5"], "note": "仓库、包、项目和环境分别核对授权。私有缓存返回前及后台作业执行前复核权限，生产执行身份单独受限。", "sources": ["iam", "arch"], "upstream": {"binding": "用户授权与停用状态"}, "tasks": []},
+    {"id": "web", "parent": "TOP-WORKBENCH", "title": "React / TypeScript 工作台", "status": "待开始", "stages": ["M1", "M2"], "note": "通过生成的自有 API 客户端进入总览、项目、个人账号与平台管理。项目内可追踪从提交到部署的记录。", "sources": ["ui", "arch"], "upstream": {"service": "OpenAPI 客户端", "session": "登录会话"}, "tasks": []},
+    {"id": "projects", "parent": "TOP-WORKBENCH", "title": "项目、组件与仓库关联", "status": "待开始", "stages": ["M1"], "note": "Project / Component 将多仓库、镜像坐标和必需组件关联起来。使用实例与仓库稳定 ID，跟踪转移、失联和权限变化。", "sources": ["model", "ui"], "upstream": {"authz": "用户可见资源", "adapter": "底座仓库 ID"}, "tasks": ["M1-03"]},
+    {"id": "code", "parent": "TOP-WORKBENCH", "title": "代码阅读与 PR 摘要", "status": "待开始", "stages": ["M1"], "note": "阅读文件、分支、Tag 和提交。PR 摘要保留仓库上下文，高级评审进入 Gitea 原生页面。", "sources": ["scope", "ui"], "upstream": {"projects": "仓库上下文", "git-refs": "提交与引用"}, "tasks": []},
+    {"id": "issues", "parent": "TOP-WORKBENCH", "title": "Issue 主路径", "status": "待开始", "stages": ["M2"], "note": "列表、筛选、分页与详情只展示目标仓库 Issue。支持创建、编辑、评论、关闭和重开。", "sources": ["ui", "issueadr"], "upstream": {"projects": "项目与仓库", "issue-probe": "写入与权限契约"}, "tasks": ["M2-01"]},
+    {"id": "triage", "parent": "issues", "title": "分类、分配与并发编辑", "status": "待开始", "stages": ["M2"], "note": "标签、负责人和里程碑取自当前仓库；正文使用 content_version，冲突或部分写入后回读并保留草稿。", "sources": ["ui", "issueadr"], "upstream": {"issues": "Issue 与当前用户权限"}, "tasks": ["M2-02"]},
+    {"id": "ui-states", "parent": "web", "title": "页面状态与可访问交互", "status": "待开始", "stages": ["M1", "M2"], "note": "覆盖加载、空态、失权、陈旧、错误和结果待确认。验证窄屏、键盘、焦点、长内容及 Markdown 安全显示。", "sources": ["ui", "accept"], "upstream": {"sync": "刷新与陈旧状态"}, "tasks": []},
+    {"id": "M0-S04", "parent": "TOP-COMPAT", "title": "首批兼容范围与缺口决策", "status": "进行中", "stages": ["M0"], "note": "已归档 27 条上游差异及接口缺口，并逐项核对四份工作流原件。首版只读模板范围、原生审批与双端证据仍待收口。", "sources": ["compat", "m0", "exit"], "upstream": {"M0-S02": "身份与权限边界", "M0-S03": "Issue 与交付契约"}, "tasks": ["M0-04"]},
+    {"id": "read-template", "parent": "M0-S04", "title": "受控模板准入", "status": "待决定", "stages": ["M0"], "note": "先评审首版是否接受固定模板的只读适配。私有 Issue 列表入口已有拒写、零新增及写者对照证据；采纳后须验证模板或 Runner 配置变更时在调度前拒绝。", "sources": ["m0", "readgate"], "upstream": {"job-policy": "原件的权限差异"}, "tasks": []},
+    {"id": "job-policy", "parent": "M0-S04", "title": "原生 job 只读权限", "status": "受阻", "stages": ["M0"], "note": "原件 job 的只读约束未通过实际写入负例。仓库权限上限可持久化，停用 Actions 可拒绝手动派发；原件仍需有效配置或上游修正后复验。", "sources": ["policy", "settings"], "upstream": {"private-run": "固定环境与普通写者"}, "tasks": []},
+    {"id": "environments", "parent": "M0-S04", "title": "原生环境审批", "status": "受阻", "stages": ["M0"], "note": "固定版缺少所需的环境审批入口。批准前等待、秘密隔离、拒绝后零执行和批准后放行均需独立验收。", "sources": ["policy", "m0"], "upstream": {}, "tasks": []},
+    {"id": "rest-ref", "parent": "M0-S04", "title": "REST 与普通角色对照", "status": "待取证", "stages": ["M0"], "note": "已取得 GitHub 所有者、匿名、只读 PAT 和 Gitea 普通角色证据。GitHub 普通写者与撤权对照等待独立身份和获准目标。", "sources": ["github", "rest"], "upstream": {"grants": "对照的权限边界"}, "tasks": []},
+    {"id": "fork", "parent": "M0-S04", "title": "fork PR 与秘密隔离", "status": "待取证", "stages": ["M0", "M3"], "note": "已固定 fork 样例，尚待在获准的独立身份和私有仓库上配对验证同仓与 fork 的 PR 事件、审批及 canary 可见性。", "sources": ["fixtures", "compat"], "upstream": {}, "tasks": []},
+    {"id": "ci-runner", "parent": "TOP-COMPAT", "title": "独立 CI Runner", "status": "进行中", "stages": ["M0", "M3"], "note": "Gitea Runner 执行已登记标签的工作流。已有 arm64 工具链、触发和生命周期实测；支持范围仍按样例与平台分别验收。", "sources": ["runner", "runs", "compat"], "upstream": {"runner-lab": "固定 Runner 配置", "git-refs": "工作流与源码引用"}, "tasks": []},
+    {"id": "private-run", "parent": "ci-runner", "title": "私有检出与触发", "status": "范围已验", "stages": ["M0"], "note": "在 arm64 上核对分支、轻量 Tag、私有 checkout、工具链和日志。运行以仓库、SHA、run / attempt 定位。", "sources": ["runner", "runs"], "upstream": {"ci-runner": "独立执行环境"}, "tasks": []},
+    {"id": "run-life", "parent": "ci-runner", "title": "失败、取消、重跑与失联", "status": "范围已验", "stages": ["M0"], "note": "arm64 实测区分主动失败、取消、新 attempt 和 Runner 失联。同组并发第二次派发取消活动 job，旧日志可回读。", "sources": ["runs", "policy"], "upstream": {"private-run": "实际 run、job 与日志"}, "tasks": []},
+    {"id": "builds", "parent": "TOP-COMPAT", "title": "构建查询与操作", "status": "待开始", "stages": ["M3"], "note": "BuildReference 关联仓库、工作流 ref、SHA、run 和 attempt。工作台提供触发、取消、重跑、日志下载及原生日志入口。", "sources": ["model", "flow", "ui"], "upstream": {"run-life": "运行状态与日志契约", "projects": "项目组件"}, "tasks": ["M3-01"]},
+    {"id": "actions", "parent": "TOP-COMPAT", "title": "Action 与工作流矩阵", "status": "待开始", "stages": ["M3"], "note": "逐项验收发现与触发、表达式、依赖、checkout、工具链、构建、缓存、附件与复用。每项记录原件、差异和执行版本。", "sources": ["compat", "fixtures"], "upstream": {"M0-S04": "首批样例与处置决定", "builds": "运行关联"}, "tasks": ["M3-03"]},
+    {"id": "compat-api", "parent": "TOP-COMPAT", "title": "GitHub REST 与客户端适配", "status": "待开始", "stages": ["M3"], "note": "独立兼容入口按精确 API 版本验证仓库、Issue、Release 与 Actions 子集，核对分页、错误、Token 映射与 gh / Octokit 调用。", "sources": ["compat"], "upstream": {"rest-ref": "双端角色与接口对照", "issues": "Issue 资源语义"}, "tasks": ["M3-04"]},
+    {"id": "compat-hooks", "parent": "compat-api", "title": "对外 Webhook 契约", "status": "待开始", "stages": ["M3"], "note": "对照 event、action、payload、HMAC、投递 ID 与重试语义；保留实际事件来源。", "sources": ["compat"], "upstream": {"webhooks": "已接收的上游事件"}, "tasks": []},
+    {"id": "artifacts", "parent": "TOP-DELIVERY", "title": "OCI 制品与构建来源", "status": "待开始", "stages": ["M3"], "note": "ArtifactReference 固定 Registry、平台、Manifest Digest 与构建引用。产品读回实际字节与访问权限，标识缺失制品。", "sources": ["model", "flow"], "upstream": {"builds": "构建与源码引用", "oci-probe": "Registry 契约", "proof-chain": "单镜像关联样例"}, "tasks": ["M3-02"]},
+    {"id": "keep", "parent": "TOP-DELIVERY", "title": "发布制品保留与撤权", "status": "进行中", "stages": ["M0", "M3"], "note": "首版 G26 选择 30 天受控保留，G27 选择产品侧停用及拒绝原 PAT 交换。产品时间窗口和停用逻辑仍待验收。", "sources": ["ociadr", "retention", "bearer"], "upstream": {"oci-probe": "包权限与实际 Digest"}, "tasks": []},
+    {"id": "restore-digest", "parent": "keep", "title": "原 Digest 恢复短测", "status": "范围已验", "stages": ["M0"], "note": "私有发布命名空间经真实清理后保留目标制品；例外删除后，从独立副本恢复到原 Digest。", "sources": ["retention"], "upstream": {"oci-probe": "组织包与不可变内容标识"}, "tasks": []},
+    {"id": "registry-auth", "parent": "keep", "title": "PAT 与 Bearer 生命周期", "status": "进行中", "stages": ["M0", "M3"], "note": "删除来源 PAT 后原 PAT 交换被拒。已复制的 Bearer 可继续使用及换发，产品需独立停止后续操作并呈现上游状态。", "sources": ["ociadr", "bearer"], "upstream": {"oci-probe": "原生 Registry 授权行为"}, "tasks": []},
+    {"id": "manifest", "parent": "TOP-DELIVERY", "title": "多组件发布清单", "status": "待开始", "stages": ["M4"], "note": "ReleaseManifest 逐仓库固定 SHA，收集各必需组件的 Digest、run / attempt 及附件校验和。五组件样例缺一项即阻止发布。", "sources": ["model", "flow", "accept"], "upstream": {"artifacts": "制品来源与可用性", "projects": "组件集合"}, "tasks": ["M4-01"]},
+    {"id": "publisher", "parent": "TOP-DELIVERY", "title": "Release 发布编排", "status": "待开始", "stages": ["M4"], "note": "持久化 ReleaseOperation，准备草稿与附件；复核 Tag 对应 SHA、清单与附件字节后发布并冻结快照。", "sources": ["flow", "reladr"], "upstream": {"manifest": "待冻结清单", "release-probe": "草稿、Tag 与附件契约", "authz": "项目与仓库发布权限"}, "tasks": []},
+    {"id": "reconcile", "parent": "publisher", "title": "幂等、部分失败与崩溃恢复", "status": "待开始", "stages": ["M4"], "note": "以版本唯一键关联操作。写入超时先读回实际副作用，标识未知、重复或部分上传，保留可恢复步骤。", "sources": ["flow", "model", "reladr"], "upstream": {"publisher": "发布意图与步骤", "audit": "请求关联记录"}, "tasks": ["M4-02"]},
+    {"id": "environment", "parent": "TOP-DELIVERY", "title": "环境与部署意图", "status": "待开始", "stages": ["M5"], "note": "Environment 绑定项目、受保护工作流和当前已验证清单。Deployment 记录发起人、目标、执行身份与 run / attempt。", "sources": ["model", "flow"], "upstream": {"publisher": "冻结的发布清单", "authz": "环境授权"}, "tasks": ["M5-01"]},
+    {"id": "cd", "parent": "environment", "title": "受控 CD Runner 与环境锁", "status": "待开始", "stages": ["M5"], "note": "独立执行身份只接收已授权的固定 ref 与目标。派发前取锁，旧 Runner 状态未知时先对账和隔离。", "sources": ["flow", "accept"], "upstream": {"environment": "受控部署意图"}, "tasks": []},
+    {"id": "promotion", "parent": "environment", "title": "Compose 部署、健康与回退", "status": "待开始", "stages": ["M5"], "note": "测试晋级生产沿用同一组 Digest。健康验证后更新当前清单；回退形成新的部署记录，数据库恢复另行处理。", "sources": ["flow", "ops"], "upstream": {"cd": "实际执行与锁", "manifest": "固定制品坐标"}, "tasks": ["M5-02"]},
+    {"id": "install", "parent": "TOP-OPS", "title": "干净安装与发行配置", "status": "待开始", "stages": ["M6"], "note": "通过独立运维入口安装固定镜像，预检、显式迁移、登记 OIDC 与 Runner，再验证主路径。首版候选为 Linux 与 Docker Compose。", "sources": ["ops", "accept"], "upstream": {"freeze": "已验的版本与平台", "service": "自有服务镜像"}, "tasks": ["M6-01"]},
+    {"id": "config", "parent": "install", "title": "环境分层、网络与秘密", "status": "待开始", "stages": ["M6"], "note": "开发、本地容器、测试、生产分别配置。相同前端镜像加载公开运行时配置；服务端秘密单独注入，Git、Registry、TLS 与回调地址分别校验。", "sources": ["ops", "arch"], "upstream": {"web": "静态前端镜像"}, "tasks": []},
+    {"id": "backup", "parent": "TOP-OPS", "title": "停写备份与隔离恢复", "status": "待开始", "stages": ["M6"], "note": "同批备份自有库、Gitea 库、仓库、制品、附件与配置，独立保管密钥。实际 clone、pull 和读取业务记录后评估恢复用时。", "sources": ["ops", "accept"], "upstream": {"install": "可重建宿主", "pg": "自有权威数据"}, "tasks": ["M6-02"]},
+    {"id": "migrations", "parent": "backup", "title": "迁移执行与失败恢复", "status": "待开始", "stages": ["M6"], "note": "同一固定 Go 镜像显式执行 apply / verify。迁移失败后保持维护状态，依据 schema 和同批备份决定前滚或恢复。", "sources": ["ops"], "upstream": {"pg": "自有迁移 ledger", "backup": "一致备份"}, "tasks": []},
+    {"id": "upgrade", "parent": "TOP-OPS", "title": "Gitea 与 Runner 升级", "status": "待开始", "stages": ["M6"], "note": "从已支持组合升级到候选版本，隔离验证接口差异、权限、迁移与完整链路，再确定新支持范围。", "sources": ["ops", "accept"], "upstream": {"install": "已安装组合", "backup": "可恢复基线"}, "tasks": ["M6-03"]},
+    {"id": "distribution", "parent": "TOP-OPS", "title": "随包声明与版本标识", "status": "待开始", "stages": ["M6"], "note": "对将要发行的源码、Web 包、镜像和 Action 建立来源、修改、许可和 SBOM 清单，分别记录上游与自有版本。", "sources": ["license", "version", "accept"], "upstream": {"install": "实际发行清单"}, "tasks": ["M6-04"]},
+    {"id": "e2e", "parent": "TOP-OPS", "title": "完整用户场景验收", "status": "待开始", "stages": ["M6"], "note": "从登录、Issue、Tag 和五组件镜像走到 Release、测试、生产及隔离恢复，沿同一组标识读回每一环结果。", "sources": ["accept", "road"], "upstream": {"promotion": "晋级与健康记录", "backup": "真实恢复结果", "issues": "用户工作流"}, "tasks": ["M6-05"]},
+    {"id": "planning", "parent": "TOP-GOV", "title": "规划与协作基线", "status": "已完成", "stages": ["P0"], "note": "已核对来源、落盘架构与治理文件、对齐根约束，并将整体规划接到专题、任务及验收矩阵。", "sources": ["plan", "basegov", "git"], "upstream": {}, "tasks": ["P0-01", "P0-02", "P0-03", "P0-04", "P0-06", "P0-07"]},
+    {"id": "checks", "parent": "TOP-GOV", "title": "本地治理与故障回归", "status": "已完成", "stages": ["P0"], "note": "Python 标准库检查文本、相对链接、根入口、规则模板与 Git 约束，故障变体验证拒绝路径。", "sources": ["local", "basegov", "qa"], "upstream": {"planning": "治理约定"}, "tasks": ["P0-05"]},
+    {"id": "git-base", "parent": "TOP-GOV", "title": "Git 分支与共同基线", "status": "已完成", "stages": ["G0"], "note": "已初始化 Git，以 dev 日常集成、master 稳定晋级。远端默认分支与 PR 晋级策略有独立记录。", "sources": ["git", "gov"], "upstream": {"checks": "本地检查入口"}, "tasks": ["G0-01"]},
+    {"id": "protection", "parent": "TOP-GOV", "title": "远端保护与安全报告渠道", "status": "进行中", "stages": ["G0"], "note": "基础 Ruleset 和仓库设置已读回。独立账号权限、拒绝行为和安全报告渠道待补齐。", "sources": ["remote", "security", "tasks"], "upstream": {"git-base": "共同提交与分支基线"}, "tasks": ["G0-02"]},
+    {"id": "quality", "parent": "TOP-GOV", "title": "Candidate Quality 主线 CI", "status": "已完成", "stages": ["G0"], "note": "严格必需检查已启用。实际 PR 验证失败、跳过及取消均阻止聚合通过，成功合入后已回流 dev。", "sources": ["ci", "rules"], "upstream": {"checks": "治理检查与本地测试", "protection": "已启用的主线规则"}, "tasks": ["G0-03"]},
+    {"id": "assets", "parent": "TOP-GOV", "title": "二进制资产门禁", "status": "已接入", "stages": ["G0"], "note": "已在提交、推送钩子和 PR 工作流接入共享资产检查。单文件超过 5 MiB 需登记例外，新增合计超过 10 MiB 提示复核。", "sources": ["rules"], "upstream": {"quality": "PR 检查入口"}, "tasks": []},
+    {"id": "docs", "parent": "TOP-GOV", "title": "文档与架构图同步", "status": "已接入", "stages": ["P0", "G0"], "note": "任务状态、当前重点、设计与实际证据各有正式入口。模块、关系或证据变化时同批同步本图，每周收工复核。", "sources": ["doc", "tasks", "now"], "upstream": {"planning": "文档分层与证据归属"}, "tasks": []},
+    {"id": "future", "parent": "TOP-OPS", "title": "首版之后的扩展", "status": "远期规划", "stages": ["后续"], "note": "Kubernetes、渐进发布、高可用与多级审批留作后续评估。当前发行和运维验收使用首版 Compose 场景。", "sources": ["scope", "road"], "upstream": {}, "tasks": []}
+  ]
+}
+</script>
+<script>
+(() => {
+  "use strict";
+  const model = JSON.parse(document.getElementById("map-data").textContent);
+  const {nodes, sources, states} = model;
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const children = new Map(nodes.map(node => [node.id, []]));
+  const downstream = new Map(nodes.map(node => [node.id, []]));
+  for (const node of nodes) {
+    if (node.parent) children.get(node.parent).push(node);
+    for (const [id, input] of Object.entries(node.upstream)) downstream.get(id).push([node.id, input]);
+  }
+  const root = nodes.find(node => node.parent === null);
+  const get = id => document.getElementById(id);
+  const canvas = get("canvas");
+  const inspector = get("inspector");
+  const query = get("query");
+  const stage = get("stage");
+  const status = get("status");
+  const narrow = window.matchMedia("(max-width: 800px)");
+  const focusTopic = ancestors(byId.get(model.focus))[1];
+  const opened = new Set();
+  let active = root;
+  let zoom = 100;
+  let filtered = false;
+  let hits = new Set();
+  let visible = new Set();
+
+  function el(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function button(text, action, className) {
+    const control = el("button", text, className);
+    control.type = "button";
+    control.addEventListener("click", action);
+    return control;
+  }
+  function sourceLink(ref) {
+    const link = el("a", sources[ref].label);
+    link.href = sources[ref].href;
+    return link;
+  }
+  function badge(state) {
+    const label = el("span", state, "state");
+    label.dataset.state = state;
+    return label;
+  }
+  function stageText(node) {
+    return node.stages.join(" · ");
+  }
+  function ancestors(node) {
+    const path = [];
+    while (node) {
+      path.unshift(node);
+      node = byId.get(node.parent);
+    }
+    return path;
+  }
+  function clearFilters() {
+    query.value = stage.value = status.value = "";
+  }
+  function openOverview() {
+    opened.clear();
+    opened.add(root.id);
+    if (focusTopic && !narrow.matches) opened.add(focusTopic.id);
+  }
+  function locate(node, focus) {
+    const pick = get("pick-" + node.id);
+    if (!pick) return;
+    const view = get("view");
+    const card = pick.parentElement.getBoundingClientRect();
+    const frame = view.getBoundingClientRect();
+    if (card.left < frame.left || card.right > frame.right || card.top < frame.top || card.bottom > frame.bottom) {
+      view.scrollBy(card.left - frame.left - (view.clientWidth - card.width) / 2,
+                    card.top - frame.top - (view.clientHeight - card.height) / 2);
+    }
+    if (focus) pick.focus({preventScroll: true});
+  }
+  function jump(id) {
+    const fromInspector = inspector.contains(document.activeElement);
+    active = byId.get(id);
+    clearFilters();
+    for (const node of ancestors(active).slice(0, -1)) opened.add(node.id);
+    draw();
+    locate(active, true);
+    if (fromInspector && narrow.matches) {
+      inspector.focus({preventScroll: true});
+      inspector.scrollIntoView({block: "start"});
+    }
+  }
+  function section(title, items) {
+    if (!items.length) return;
+    const block = el("section", undefined, "block");
+    const list = el("ul", undefined, "rows");
+    for (const item of items) {
+      const row = el("li");
+      row.append(item);
+      list.append(row);
+    }
+    block.append(el("h3", title), list);
+    inspector.append(block);
+  }
+  function relationButton([id, input]) {
+    const next = byId.get(id);
+    const control = button(next.title, () => jump(id));
+    control.append(el("small", input));
+    return control;
+  }
+  function showDetails() {
+    inspector.replaceChildren();
+    if (!active) {
+      inspector.append(el("h2", "无匹配节点"), el("p", "可更换关键词、阶段或状态。", "small"));
+      return;
+    }
+    const path = ancestors(active);
+    inspector.append(el("div", path.slice(0, -1).map(node => node.title).join(" / ") || "项目总览", "crumb"),
+                     el("h2", active.title));
+    const meta = el("div", undefined, "meta");
+    meta.append(badge(active.status), el("span", stageText(active), "code"));
+    if (active.id.startsWith("TOP-") || /^M\d+-S/.test(active.id)) meta.append(el("span", active.id, "code"));
+    inspector.append(meta, el("p", active.note, "summary"));
+    if (active === root) {
+      const focus = byId.get(model.focus);
+      const control = relationButton([focus.id, stageText(focus) + " · " + focus.status]);
+      control.className = "focus-link";
+      section("本期关注", [control]);
+    }
+    section("上游输入", Object.entries(active.upstream).map(relationButton));
+    section("下游使用", downstream.get(active.id).map(relationButton));
+    section("设计与证据", active.sources.map(sourceLink));
+    if (children.get(active.id).length) {
+      section("直接子节点", children.get(active.id).map(node => relationButton([node.id, node.status])));
+    }
+    if (active.tasks.length) {
+      const link = sourceLink("tasks");
+      link.textContent = active.tasks.join(" · ");
+      section("关联任务", [link]);
+    }
+    const back = el("a", "↑ 返回选中节点", "mobile-link");
+    back.href = "#view";
+    back.addEventListener("click", event => {
+      event.preventDefault();
+      get("view").scrollIntoView({block: "center"});
+      locate(active, true);
+    });
+    inspector.append(back);
+    inspector.scrollTop = 0;
+  }
+  function select(node) {
+    if (active) {
+      const old = get("pick-" + active.id);
+      old?.parentElement.classList.remove("selected");
+      old?.removeAttribute("aria-current");
+    }
+    active = node;
+    const pick = get("pick-" + node.id);
+    pick.parentElement.classList.add("selected");
+    pick.setAttribute("aria-current", "true");
+    showDetails();
+    if (narrow.matches) inspector.focus();
+  }
+  function branch(node) {
+    const group = el("div", undefined, "group");
+    const card = el("div", undefined, "card");
+    if (node === root) card.classList.add("root");
+    if (node.parent === root.id) card.classList.add("topic");
+    if (node === active) card.classList.add("selected");
+    if (filtered && hits.has(node.id)) card.classList.add("match");
+    const pick = button("", () => select(node), "pick");
+    pick.id = "pick-" + node.id;
+    if (node === active) pick.setAttribute("aria-current", "true");
+    const meta = el("span", undefined, "meta");
+    meta.append(badge(node.status), el("span", stageText(node), "code"));
+    pick.append(el("strong", node.title), meta);
+    card.append(pick);
+    group.append(card);
+    const kids = children.get(node.id).filter(child => !filtered || visible.has(child.id));
+    if (!kids.length) return group;
+    const expanded = filtered || opened.has(node.id);
+    const fold = button(expanded ? "−" : "+", () => {
+      if (expanded) {
+        opened.delete(node.id);
+        if (ancestors(active).includes(node)) active = node;
+      } else {
+        opened.add(node.id);
+      }
+      draw();
+      get("fold-" + node.id).focus({preventScroll: true});
+      locate(node, false);
+    }, "fold");
+    fold.append(el("small", kids.length));
+    fold.id = "fold-" + node.id;
+    fold.setAttribute("aria-label", (expanded ? "折叠" : "展开") + node.title + "，" + kids.length + " 个子节点");
+    fold.setAttribute("aria-expanded", String(expanded));
+    fold.disabled = filtered;
+    card.append(fold);
+    if (expanded) {
+      const list = el("ul", undefined, "limbs");
+      for (const child of kids) {
+        const row = el("li");
+        row.append(branch(child));
+        list.append(row);
+      }
+      group.append(list);
+    }
+    return group;
+  }
+
+  const searchText = new Map(nodes.map(node => [node.id, [
+    node.id, node.title, node.note, node.status, ...node.stages, ...node.tasks,
+    ...node.sources.map(ref => sources[ref].label)
+  ].join(" ").toLowerCase()]));
+  function draw() {
+    const term = query.value.trim().toLowerCase();
+    filtered = Boolean(term || status.value || stage.value);
+    const matches = filtered ? nodes.filter(node =>
+      (!term || searchText.get(node.id).includes(term)) &&
+      (!status.value || node.status === status.value) &&
+      (!stage.value || node.stages.includes(stage.value))) : [];
+    hits = new Set(matches.map(node => node.id));
+    visible = new Set(matches.flatMap(node => ancestors(node).map(parent => parent.id)));
+    if (filtered && !hits.has(active?.id)) active = matches[0] || null;
+    if (!filtered && (!active || ancestors(active).slice(0, -1).some(node => !opened.has(node.id)))) active = root;
+    canvas.replaceChildren(filtered && !matches.length ? el("p", "没有匹配的节点", "empty") : branch(root));
+    get("result").textContent = filtered ? matches.length + " 项匹配 / " + nodes.length : canvas.querySelectorAll(".pick").length + " / " + nodes.length + " 个节点";
+    get("expand").disabled = filtered;
+    showDetails();
+  }
+  function applyFilter() {
+    draw();
+    if (active) locate(active, false);
+  }
+  function setZoom(value) {
+    zoom = Math.min(160, Math.max(60, value));
+    canvas.style.zoom = zoom + "%";
+    get("scale").textContent = zoom + "%";
+    get("smaller").disabled = zoom === 60;
+    get("larger").disabled = zoom === 160;
+  }
+  get("reset").addEventListener("click", () => {
+    clearFilters();
+    openOverview();
+    active = root;
+    setZoom(100);
+    draw();
+    get("view").scrollTo(0, 0);
+  });
+  get("expand").addEventListener("click", () => {
+    for (const node of nodes) if (children.get(node.id).length) opened.add(node.id);
+    draw();
+    if (active !== root) locate(active, false);
+  });
+  get("smaller").addEventListener("click", () => {setZoom(zoom - 10); if (active) locate(active, false)});
+  get("larger").addEventListener("click", () => {setZoom(zoom + 10); if (active) locate(active, false)});
+  query.addEventListener("input", applyFilter);
+  stage.addEventListener("change", applyFilter);
+  status.addEventListener("change", applyFilter);
+  const stages = [...new Set(nodes.flatMap(node => node.stages))];
+  stages.sort((a, b) => {
+    const phase = value => value === "P0" ? -2 : value === "G0" ? -1 : value === "后续" ? Infinity : Number(value.slice(1));
+    return phase(a) - phase(b);
+  });
+  for (const label of stages) stage.add(new Option(label, label));
+  for (const [label, meaning] of Object.entries(states)) {
+    status.add(new Option(label, label));
+    const term = el("dt");
+    term.append(badge(label));
+    const item = el("div");
+    item.append(term, el("dd", meaning));
+    get("legend").append(item);
+  }
+  get("reviewed").dateTime = get("reviewed").textContent = model.reviewed;
+  const route = document.querySelector(".route");
+  model.route.forEach((id, index) => {
+    if (index) {
+      const arrow = el("span", "→", "arrow");
+      arrow.setAttribute("aria-hidden", "true");
+      route.append(arrow);
+    }
+    route.append(button(byId.get(id).title, () => jump(id)));
+  });
+  openOverview();
+  draw();
+})();
+</script>
+</body>
+</html>

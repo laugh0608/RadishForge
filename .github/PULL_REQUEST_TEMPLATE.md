@@ -19,7 +19,7 @@
 ## 合并与后续
 
 - [ ] 已核对 PR 目标：普通贡献进入 `dev`，阶段晋级或 hotfix 进入 `master`。
-- [ ] 已复核差异、秘密与无关文件，更新相关文档、任务和 current。
+- [ ] 已复核差异、秘密与无关文件，更新相关文档、任务和 current；涉及模块、关系或进展时已同步[架构与进度图](../docs/architecture/architecture-map.html)。
 - [ ] 已记录实际验证；若已启用远端门禁，当前 PR 的真实检查与 review conversation 均符合要求。
 - [ ] 合入 `master` 使用 merge commit（优先）或 rebase merge，禁用 squash；已指定回流 `dev` 的操作者和验证方式。
 

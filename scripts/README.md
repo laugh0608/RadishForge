@@ -13,6 +13,7 @@ Windows 可用 `py -3` 替代 `python3`，不额外维护仅转发命令的 shel
 
 - 必需治理文件、UTF-8 无 BOM、LF、末尾换行与尾随空白（Markdown 两空格换行允许）。
 - JSON 解析、Markdown 行内链接的本地文件目标、AGENTS.md / CLAUDE.md 全文一致、根入口 250 行上限。
+- [架构与进度图](../docs/architecture/architecture-map.html)的内嵌数据、节点归属树、上下游引用、来源文件、专题和任务编号覆盖；阶段与证据的含义在[每周及当批复核](../docs/governance/documentation.md#架构与进度图同步)中核对。
 - 仓库设置、基础 / CI Ruleset 的目标分支、合并、审批、bypass、disabled 模板状态及阶段差异。
 - 已初始化 Git 时，检查工作树 / 暂存区的 diff 空白；文件清单含已跟踪与未忽略的未跟踪文件。
 - 无 Git 时遍历源码目录并排除明确的本地产物目录，显式输出 Git 检查未运行，不声称工作树干净。

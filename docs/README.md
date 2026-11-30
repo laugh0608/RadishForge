@@ -5,6 +5,7 @@
 ## 产品与架构
 
 - [产品规划](product-plan.md)
+- [架构与进度图（离线 HTML）](architecture/architecture-map.html) · 模块树、上下游与验证依据
 - [总体架构](architecture/overview.md)
 - [领域模型与权威数据](architecture/domain-model.md)
 - [OIDC、账号绑定与访问控制](architecture/identity-access.md)
