@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已实现 Go HTTP 入口、自有数据库连接、独立迁移、存活与就绪探针。
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已实现 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。
 
 ```mermaid
 flowchart TB
@@ -32,13 +32,13 @@ flowchart TB
 | Gitea | Git / Issue / PR / Actions / Packages / Release | RadishForge 跨组件发布意图 |
 | Runner | 执行固定工作流、构建与部署任务 | 替工作台决定业务授权 |
 
-前端建议 Vite、React Router、TanStack Query。后端当前使用 Go 标准 HTTP 库和 `pgx` 访问自有库，版本由 `go.mod` 定义。后台任务先使用 PostgreSQL 持久化和租约；不预置 Redis、Kafka 或微服务。
+前端使用 React、TypeScript 与 Vite，路由和缓存依赖随真实用例引入。后端使用 Go 标准 HTTP 库和 `pgx` 访问自有库，版本由 `go.mod` 定义。后台任务先使用 PostgreSQL 持久化和租约；不预置 Redis、Kafka 或微服务。
 
 ## 接口
 
 工作台仅访问自有 `/api/v1`，由正式 OpenAPI 生成 TypeScript 客户端。外部兼容 API 使用独立入口 / 契约，不把自有业务 API 伪装成 GitHub；具体策略见[GitHub 兼容](github-compatibility.md)。
 
-`GET /api/v1/health` 检查 HTTP 进程存活。`GET /api/v1/ready` 在两秒窗口内只读核对自有 PostgreSQL 迁移账本。OpenAPI 契约已入库，客户端生成随工作台接入。 [自有 OpenAPI](../../api/openapi.json) · [Go 服务入口](../../cmd/radishforge/main.go)
+`GET /api/v1/health` 检查 HTTP 进程存活。`GET /api/v1/ready` 在两秒窗口内只读核对自有 PostgreSQL 迁移账本。工作台通过由同一份 OpenAPI 生成的客户端访问两项检查。浏览器始终请求同源 `/api/v1`，上游地址由开发代理或部署入口选择。 [自有 OpenAPI](../../api/openapi.json) · [生成配置](../../apps/web/openapi-ts.config.ts)
 
 Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建议工作台与 Gitea 独立 origin，避免路径重写破坏 Git、Registry、回调和附件 URL；最终域名由安装配置提供。前端运行时公开配置不能包含秘密。
 
@@ -60,7 +60,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 
 ## 未来源码布局
 
-`cmd/radishforge/` 包含 HTTP 和迁移命令入口，`api/` 维护自有契约，`internal/database/` 负责连接配置，`migrations/` 保存内嵌的自有迁移，`tests/contracts/` 保存上游验证夹具。其余源码布局随功能交付落实。
+`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP 和迁移命令入口，`api/` 维护自有契约，`internal/database/` 负责连接配置，`migrations/` 保存内嵌的自有迁移，`tests/contracts/` 保存上游验证夹具。其余源码布局随功能交付落实。
 
 ```text
 apps/web/                  React 工作台

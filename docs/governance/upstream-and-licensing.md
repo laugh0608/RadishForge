@@ -24,6 +24,8 @@ Gitea v28.2.0 根许可为 MIT；Forgejo 官方说明 v9 及以后为 GPLv3+。�
 
 自有 Go 服务使用 `github.com/jackc/pgx/v5` `v5.10.0` 连接 PostgreSQL，许可为 Jack Christensen 的 MIT 条款。运行时同源的 `pgpassfile`、`pgservicefile` 和 `puddle/v2` 采用 MIT，`golang.org/x/sync` 和 `golang.org/x/text` 采用 Go Authors 的 BSD-3-Clause。版本和校验和分别在 [go.mod](../../go.mod) 与 [go.sum](../../go.sum) 固定。迁移使用自有 SQL 与 PostgreSQL 事务。 [pgx 发行](https://github.com/jackc/pgx/releases/tag/v5.10.0) · [pgx 许可](https://github.com/jackc/pgx/blob/v5.10.0/LICENSE)
 
+工作台使用 React / React DOM `19.3.1`（React 团队，MIT），Vite `8.3.8`（Vite 团队，MIT），TypeScript `6.0.3`（Microsoft，Apache-2.0）和 Hey API OpenAPI TypeScript `0.99.0`（Hey API，MIT）。生成器的 YAML 解析传递依赖固定为 js-yaml `4.3.2`（nodeca，MIT）。分发核对按实际前端包和依赖进行，版本、许可元数据及完整性摘要见 [前端锁文件](../../apps/web/package-lock.json)。 [React](https://github.com/facebook/react/releases/tag/v19.3.1) · [Vite](https://github.com/vitejs/vite/releases/tag/v8.3.8) · [TypeScript](https://github.com/microsoft/TypeScript) · [Hey API](https://github.com/hey-api/hey-api/releases/tag/2026-06-22) · [js-yaml 修复版](https://github.com/nodeca/js-yaml/releases/tag/4.3.2)
+
 本项目原创软件、配置、测试工具和文档采用 [RadishForge Source-Available License 1.0](../../LICENSE)。个人与组织可研究、评估、私有修改并为自己的项目内部使用或自托管。再分发、公共代码托管以及对外提供托管或代运营服务须另获书面授权。
 
 若未来分发修改的 Forgejo，须按实际分发组合履行适用的 GPL 义务，包括提供对应源码。

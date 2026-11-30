@@ -184,7 +184,7 @@ noscript {display: block; padding: 1em}
 </footer>
 <script type="application/json" id="map-data">
 {
-  "focus": "pg",
+  "focus": "web",
   "route": ["git-refs", "builds", "artifacts", "publisher", "environment"],
   "reviewed": "2026-11-30",
   "states": {
@@ -212,6 +212,7 @@ noscript {display: block; padding: 1em}
     "app-entry": {"label": "Go HTTP 服务入口", "href": "../../cmd/radishforge/main.go"},
     "app-openapi": {"label": "自有 OpenAPI 契约", "href": "../../api/openapi.json"},
     "app-migrations": {"label": "自有 PostgreSQL 迁移实测", "href": "../records/2026-11-30-m1-postgres-migrations.md"},
+    "app-web": {"label": "React 与 BASE-02 集成实测", "href": "../records/2026-11-30-m1-web-foundation.md"},
     "model": {"label": "领域模型与权威数据", "href": "domain-model.md"},
     "iam": {"label": "身份与访问控制", "href": "identity-access.md"},
     "ui": {"label": "工作台与 Issue", "href": "workbench-and-issues.md"},
@@ -265,10 +266,10 @@ noscript {display: block; padding: 1em}
     "security": {"label": "安全报告渠道", "href": "../../SECURITY.md"}
   },
   "nodes": [
-    {"id": "forge", "parent": null, "title": "RadishForge", "status": "进行中", "stages": ["M0", "M1"], "note": "自托管研发工作台。M0 继续补证，M1-01 已交付 Go HTTP、自有 PostgreSQL 与显式迁移，接续工作台客户端。", "sources": ["now", "arch", "road"], "upstream": {}, "tasks": []},
-    {"id": "TOP-BASE", "parent": "forge", "title": "底座与工程基础", "status": "进行中", "stages": ["M0", "M1"], "note": "Gitea 提供公开协议。自有 HTTP 与 PostgreSQL 迁移分别启动，接续 OpenAPI 客户端和 React 工作台。", "sources": ["arch", "model", "baseline"], "upstream": {}, "tasks": []},
+    {"id": "forge", "parent": null, "title": "RadishForge", "status": "进行中", "stages": ["M0", "M1"], "note": "自托管研发工作台。M1-01 已通过本机 BASE-02 集成，接续 OIDC 登录与服务端会话。M0 继续补证。", "sources": ["now", "arch", "road", "app-web"], "upstream": {}, "tasks": []},
+    {"id": "TOP-BASE", "parent": "forge", "title": "底座与工程基础", "status": "进行中", "stages": ["M0", "M1"], "note": "Gitea 提供公开协议。已跑通 React、生成的 OpenAPI 客户端、Go HTTP 与隔离 PostgreSQL。", "sources": ["arch", "baseline", "app-web"], "upstream": {}, "tasks": []},
     {"id": "TOP-IAM", "parent": "forge", "title": "身份与访问", "status": "进行中", "stages": ["M0", "M1"], "note": "OIDC 确认用户身份，Gitea 用户授权决定资源访问范围。已验证固定版上游的部分行为，会话与绑定留在 M1。", "sources": ["iam", "contract"], "upstream": {"TOP-BASE": "公开接口与实例身份"}, "tasks": []},
-    {"id": "TOP-WORKBENCH", "parent": "forge", "title": "项目、工作台与 Issue", "status": "待开始", "stages": ["M1", "M2"], "note": "工作台将一个项目的仓库、Issue 和交付链路放在同一上下文。页面尚待实现，Issue 上游契约已有独立证据。", "sources": ["ui", "issue"], "upstream": {"TOP-IAM": "会话与逐资源权限"}, "tasks": []},
+    {"id": "TOP-WORKBENCH", "parent": "forge", "title": "项目、工作台与 Issue", "status": "进行中", "stages": ["M1", "M2"], "note": "最小运行状态页已有浏览器实测。项目、仓库、Issue 和交付视图随各任务接入同一工作台。", "sources": ["ui", "app-web", "issue"], "upstream": {"TOP-IAM": "会话与逐资源权限"}, "tasks": []},
     {"id": "TOP-COMPAT", "parent": "forge", "title": "Actions 与 GitHub 兼容", "status": "进行中", "stages": ["M0", "M3"], "note": "分别核对工作流、API 与 Webhook、权限语义。arm64 私有运行已有证据，原生 job 只读权限及环境审批仍约束首版范围。", "sources": ["compat", "policy", "m0"], "upstream": {"TOP-BASE": "Gitea 与 Runner 候选组合"}, "tasks": []},
     {"id": "TOP-DELIVERY", "parent": "forge", "title": "制品、发布与部署", "status": "进行中", "stages": ["M0", "M3", "M4", "M5"], "note": "arm64 单镜像已关联到私有 Release。跨组件清单、产品发布器、环境锁与受控部署将按 M3 至 M5 交付。", "sources": ["flow", "image"], "upstream": {"TOP-COMPAT": "构建来源与运行记录", "TOP-IAM": "制品、发布和环境授权"}, "tasks": []},
     {"id": "TOP-OPS", "parent": "forge", "title": "自部署与生命周期", "status": "待开始", "stages": ["M6"], "note": "在干净宿主上安装、升级并恢复一套自托管实例。现有 Compose 和 VM 只用于 M0 取证。", "sources": ["ops", "accept"], "upstream": {"TOP-DELIVERY": "可追溯的交付主路径", "TOP-BASE": "版本与数据边界"}, "tasks": []},
@@ -300,7 +301,7 @@ noscript {display: block; padding: 1em}
     {"id": "session", "parent": "TOP-IAM", "title": "工作台登录与会话", "status": "待开始", "stages": ["M1"], "note": "Go 校验 issuer 与 sub 后建立服务端会话，浏览器使用 HttpOnly Cookie。独立登录支持多个登记发行方。", "sources": ["iam", "model"], "upstream": {"issuer": "登录协议证据", "service": "回调与会话服务"}, "tasks": ["M1-02"]},
     {"id": "binding", "parent": "TOP-IAM", "title": "显式绑定与凭据生命周期", "status": "待开始", "stages": ["M1"], "note": "IdentityBinding 由会话和底座账号双向确认。服务端加密保存凭据，串行刷新；解绑拦截新请求、晚到结果与待执行作业。", "sources": ["iam", "model", "contract"], "upstream": {"session": "工作台身份", "token-probe": "刷新与撤销边界"}, "tasks": []},
     {"id": "authz", "parent": "TOP-IAM", "title": "对象授权与后台执行身份", "status": "待开始", "stages": ["M1", "M5"], "note": "仓库、包、项目和环境分别核对授权。私有缓存返回前及后台作业执行前复核权限，生产执行身份单独受限。", "sources": ["iam", "arch"], "upstream": {"binding": "用户授权与停用状态"}, "tasks": []},
-    {"id": "web", "parent": "TOP-WORKBENCH", "title": "React / TypeScript 工作台", "status": "待开始", "stages": ["M1", "M2"], "note": "通过生成的自有 API 客户端进入总览、项目、个人账号与平台管理。项目内可追踪从提交到部署的记录。", "sources": ["ui", "arch"], "upstream": {"service": "OpenAPI 客户端", "session": "登录会话"}, "tasks": []},
+    {"id": "web", "parent": "TOP-WORKBENCH", "title": "React / TypeScript 工作台", "status": "进行中", "stages": ["M1", "M2"], "note": "已通过生成客户端显示真实 API 和 PostgreSQL 状态，浏览器验证加载、手动重查、键盘与窄屏。项目与账号页面待交付。", "sources": ["ui", "arch", "app-web"], "upstream": {"service": "OpenAPI 客户端", "session": "登录会话"}, "tasks": ["M1-01"]},
     {"id": "projects", "parent": "TOP-WORKBENCH", "title": "项目、组件与仓库关联", "status": "待开始", "stages": ["M1"], "note": "Project / Component 将多仓库、镜像坐标和必需组件关联起来。使用实例与仓库稳定 ID，跟踪转移、失联和权限变化。", "sources": ["model", "ui"], "upstream": {"authz": "用户可见资源", "adapter": "底座仓库 ID"}, "tasks": ["M1-03"]},
     {"id": "code", "parent": "TOP-WORKBENCH", "title": "代码阅读与 PR 摘要", "status": "待开始", "stages": ["M1"], "note": "阅读文件、分支、Tag 和提交。PR 摘要保留仓库上下文，高级评审进入 Gitea 原生页面。", "sources": ["scope", "ui"], "upstream": {"projects": "仓库上下文", "git-refs": "提交与引用"}, "tasks": []},
     {"id": "issues", "parent": "TOP-WORKBENCH", "title": "Issue 主路径", "status": "待开始", "stages": ["M2"], "note": "列表、筛选、分页与详情只展示目标仓库 Issue。支持创建、编辑、评论、关闭和重开。", "sources": ["ui", "issueadr"], "upstream": {"projects": "项目与仓库", "issue-probe": "写入与权限契约"}, "tasks": ["M2-01"]},

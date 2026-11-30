@@ -4,7 +4,7 @@
 
 RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScript / React 工作台，连接 Git、Issue、PR、Actions、镜像、Release 和环境部署。优先通过公开协议与接口扩展，首版目标为不修改 Gitea 核心；Forgejo 保留为后续独立验证的适配目标。
 
-当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。已取得身份生命周期、普通用户权限、Issue、Release、OCI、arm64 私有工作流及单镜像 Release 来源关联的上游证据。M1-01 已实现 RadishForge 自有 Go HTTP 服务入口和首个 OpenAPI 契约。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。实际状态、下一步与当前授权边界见[当前状态](docs/status/current.md)。
+当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。已取得身份生命周期、普通用户权限、Issue、Release、OCI、arm64 私有工作流及单镜像 Release 来源关联的上游证据。M1-01 已建立自有 Go API、PostgreSQL 迁移、TypeScript 客户端生成入口及最小 React 工作台。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。实际状态、下一步与当前授权边界见[当前状态](docs/status/current.md)。
 
 ## 已确认方向
 
@@ -63,6 +63,18 @@ RADISHFORGE_DATABASE_URL_FILE="$migration_url_file" go run ./cmd/radishforge mig
 RADISHFORGE_DATABASE_URL_FILE="$api_url_file" go run ./cmd/radishforge serve
 ```
 
-`GET /api/v1/ready` 在自有库可读且迁移账本与内嵌版本一致时返回 200。数据库未配置、未迁移、不可访问或账本不符时返回 503。完整安装和 React 工作台按[验收矩阵](docs/planning/acceptance.md)继续推进。
+`GET /api/v1/ready` 在自有库可读且迁移账本与内嵌版本一致时返回 200。数据库未配置、未迁移、不可访问或账本不符时返回 503。
+
+## 本地运行 React 工作台
+
+启动 Go 服务后，从仓库根目录执行以下命令。前端使用 Node.js 24.16.0 或更高版本，默认在 `http://127.0.0.1:5173` 显示 API 与数据库状态。
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+浏览器访问同源 `/api/v1`，Vite 开发和预览代理默认转发到 `http://127.0.0.1:8080`。Go 服务使用其他地址时，为 Vite 进程设置 `RADISHFORGE_API_ORIGIN`。`npm run check` 从 `api/openapi.json` 生成客户端并执行类型检查，`npm run build` 产出 `apps/web/dist/`。部署静态文件时，由部署入口把同源 `/api/v1` 转发给 Go 服务。 [工作台说明](docs/architecture/workbench-and-issues.md)
 
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。

@@ -45,6 +45,8 @@ G0-02 / G0-03 治理收尾与 M0 是不同推进线，前者不替代产品可�
 
 2026-11-30，所有者要求缺少原生 amd64 目标或 GitHub 测试身份时继续推进开发。先交付 M1-01 中独立于这些证据的 Go 服务、OpenAPI、React 接入和自有 PostgreSQL 迁移基础，按 BASE-02 记录各段实测。原生 amd64 与 GitHub 普通角色在条件具备时各自补测，首批支持冻结和正式阶段评审继续按 M0 出口执行。 [任务清单](tasks.md) · [验收出口](acceptance.md#m0-exit)
 
+M1-01 已在本机跑通 React、生成的 OpenAPI 客户端、Go 服务和隔离 PostgreSQL。开发接续 M1-02 的 OIDC 登录与服务端会话，按已有身份合同逐步验证。 [BASE-02 集成记录](../records/2026-11-30-m1-web-foundation.md) · [身份与访问](../architecture/identity-access.md)
+
 ## 工作量预算
 
 以下为熟悉 Go / React / Docker 的开发者人日估算，尚未经原型校准，不是交期承诺，也不是当前剩余工期。剩余批次须按选中输入另定有限投入；失败先定位并作修正 / 改选 / 等待决定，不以原估算自动追加矩阵或环境工程：

@@ -1,6 +1,10 @@
 # 工作台与 Issue
 
-状态：产品与页面设计；已有[M0 Issue 上游契约证据](../records/2026-11-04-m0-issue-validation.md)，工作台尚未实现。Web-first，PC、窄屏和键盘均纳入验收。
+最小工作台已接入自有 API 的运行状态，项目、账号与 Issue 页面按后续任务交付。已有 [M0 Issue 上游契约证据](../records/2026-11-04-m0-issue-validation.md)。Web-first，PC、窄屏和键盘均纳入验收。
+
+## 运行状态
+
+React 工作台通过由 OpenAPI 生成的 TypeScript 客户端同时读取 `/api/v1/health` 和 `/api/v1/ready`。页面显示检查中、正常、数据库未就绪和响应无法确认。用户可手动重新检查，焦点留在按钮，检查完成后由状态区域播报结果。公网生产安装和项目页面仍按对应阶段验收。 [本地运行入口](../../README.md#本地运行-react-工作台) · [状态页面](../../apps/web/src/StatusPage.tsx)
 
 ## 导航与页面
 
