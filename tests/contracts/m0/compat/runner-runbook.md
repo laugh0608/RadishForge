@@ -103,6 +103,24 @@ job 镜像来源为 Gitea 官方镜像。Docker Hub 返回的 index 为 `sha256:
 3. Runner 可以访问本批专用 daemon，平台与 job 均无 socket。按固定版本配置核对 `container.docker_host: "-"`、非 privileged、无 host network、无工作流可用宿主挂载和共享缓存。任务 CA 以只读方式注入 Runner 和 job，由 Git / Node / Runner 在任务进程内使用。保留公共 HTTPS 校验，仅允许任务所需的 Registry、固定 Action 与工具链来源及必要下载跳转。配置、DNS、证书或隔离检查失败时，停止派发。
 4. 固定目标后将完整命令、配置和资源归属加入本批运行授权的范围。拉取固定镜像前读回 daemon 架构与标识，比对任务资源清单；新卷初始化后回读 Gitea 版本、URL、TLS、Actions 设置。使用仓库级注册凭据注册一个可跨多个 job 使用的 Runner，凭据经任务专用文件输入，注册成功后移除输入，Runner 状态另存私密卷。按 Runner ID 回查范围、标签和在线状态，读回其他仓库未获得该 Runner，再允许派发。 [固定 Runner 配置](https://gitea.com/gitea/runner/src/commit/ffd80101a317d6c3ef922dfb4856b629b3d60064/internal/pkg/config/config.example.yaml) · [Gitea 固定配置示例](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/custom/conf/app.example.ini) · [Runner 注册](https://docs.gitea.com/runner/registration/)
 
+## 原生 amd64 首条工作流
+
+首批只执行[下表场景 1](#执行顺序和验收)。沿用独享目标和上节隔离条件。仅需[固定输入](../../../../docs/records/2026-11-30-m0-first-support-combination.md#amd64-固定输入的静态核对)的前四个 Docker Hub 镜像，压缩层合计 826,480,459 字节，另计 Action 与工具链下载。按剩余下载量和时间决定是否开始派发，末段预留 15 分钟导出和清理。
+
+1. 在获准 Linux 目标上核对宿主或 VM 的原生 x86_64 归属、管理接入及 Docker daemon 独享性。以下命令在该目标内运行，`m0_context` 必须为已确认的本批 Docker context，并核对其 endpoint 指向本机的任务专用 daemon。`uname` 应返回 `Linux x86_64`，Docker 服务端应返回 `linux/amd64`。另核对任务 CPU、内存和镜像 / 卷实际落盘分区的可用容量。平台、daemon 归属、配额或清理窗口无法确认时停止。
+
+   ```bash
+   uname -sm
+   docker context inspect "${m0_context:?}" --format '{{.Endpoints.docker.Host}}'
+   docker --context "$m0_context" version --format '{{.Server.Os}}/{{.Server.Arch}} Engine={{.Server.Version}} API={{.Server.APIVersion}}'
+   docker --context "$m0_context" info --format '{{.ID}} CPUs={{.NCPU}} Memory={{.MemTotal}} Data={{.DockerRootDir}}'
+   docker --context "$m0_context" compose version --short
+   ```
+
+2. 按静态核对记录中的仓库和 `linux/amd64` 子 manifest，用 `docker --context "$m0_context" pull --platform linux/amd64 <仓库>@sha256:<子 manifest>` 拉取四个镜像。用 `docker --context "$m0_context" image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}} {{json .RepoDigests}}' <仓库>@sha256:<子 manifest>` 检查每个镜像的平台、config ID 与仓库摘要。记录注册前的 Runner 配置摘要。绑定唯一标签 `ubuntu-24.04:docker://docker.io/gitea/runner-images@sha256:2ab47e089354b21919f911cb1d5d633f9ff8e68cc270d5e2abc0c91af32f927a`，设置 `runner.capacity: 1`、`runner.timeout: 8m`、`runner.patch_actions: false`、`runner.tool_cache_mode: none`、`cache.enabled: false`、`container.privileged: false` 和 `container.docker_host: "-"`。`container.network` 指向本批 job 内网，`container.valid_volumes` 仅许可含系统公开根及任务 CA 的文件只读挂载。Runner 进程与 job 分别核对证书信任；job 的 `GIT_SSL_CAINFO`、`NODE_EXTRA_CA_CERTS` 指向只读证书文件。代理按目标实际地址配置，库内 `forge.m0.test` 直接访问。 [固定 Runner 配置](https://gitea.com/gitea/runner/src/commit/ffd80101a317d6c3ef922dfb4856b629b3d60064/internal/pkg/config/config.example.yaml)
+3. 独立读者按 `main` 的完整 SHA 回读原始 YAML，核对固定摘要及派发前的运行集合。派发前在本批 daemon 监听 `docker --context "$m0_context" events --filter type=container --filter event=start --format '{{.Actor.ID}}'`。按事件 ID 读取容器 `.Image` 并与固定 job 镜像 config ID 精确匹配。关联 Runner 日志和实际 job 后，核对 `.HostConfig.Privileged`、`.HostConfig.NetworkMode` 和挂载，确认仅接入 job 内网、无 daemon socket、唯一 bind mount 为只读任务 CA。读取同一 job 的 `uname -sm`、Git 与可用 Node 运行时。观察进程随本批结束退出。 [Docker 事件过滤](https://docs.docker.com/reference/cli/docker/system/events/)
+4. 普通写者单次派发。独立读者按回执和仓库路径核对 run / attempt / job、完整 SHA、终态与 `fixture=m0-toolchain-01 source_sha=<完整 SHA>`，提取同一 job 的 Go、Node、npm 版本及仓库外读取拒绝。出现缺失或不一致时保留实际回执并沿用下文对账条件。导出后注销本批 Runner，回读注册、任务容器、网络、卷和本批文件的清理结果。
+
 ## 执行顺序和验收
 
 以下 API 路径以本批 `/api/v1/repos/{owner}/{repo}/actions` 为前缀。先记录工作流 ID、待触发的实际 Git ref / SHA、触发时间和触发前的相关 run 集合。每个场景使用独立 ref 或 marker，写请求各发一次。 [Gitea 28.2.0 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json)
