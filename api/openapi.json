@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RadishForge API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check HTTP service liveness",
+        "description": "A successful response confirms that the HTTP service can handle requests. Dependency readiness is evaluated separately.",
+        "responses": {
+          "200": {
+            "description": "The HTTP service is responding.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "ok"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

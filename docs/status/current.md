@@ -1,6 +1,6 @@
 # 当前状态
 
-更新日期：2026-11-30。M0 首批复现组合已按协议环境、工作流环境及发行候选列明。原生 amd64 镜像元数据已核对，已同步[架构与进度图](../architecture/architecture-map.html)。产品阶段仍为 M0。
+更新日期：2026-11-30。M0 仍待正式收口。按所有者要求，M1-01 中独立于外部取证的 Go 服务与 OpenAPI 工程切片已启动，进度已同步到[架构与进度图](../architecture/architecture-map.html)。
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
@@ -125,9 +125,9 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **补原生 amd64 的基础工作流。** 已准备只读预检、四镜像核对和单次派发取证步骤。本机无独享原生 amd64 环境。已核对私有测试仓的 GitHub 托管 x64 单次 VM 路径，待对应授权和实际环境预检。原始镜像样例的 Docker daemon 访问边界另行评审。 [首批操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管执行位置评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审)
-2. **收口 GitHub 普通角色对照。** 取得独立测试身份与获准仓库后，按固定 REST 版本补写入、越权和撤权读回。首版承诺变更由所有者明确决定。 [角色条件](../records/2026-11-17-m0-rest-evidence-review.md) · [差异分组](../architecture/github-compatibility.md#closeout-disposition)
-3. **评审 M0 出口并交接 M1。** 满足[唯一阶段出口](../planning/acceptance.md#m0-exit)才进入原定工程、身份与仓库基础；否则列具名阻塞和解除条件，不新增采用准备阶段。
+1. **继续 M1-01 工程基础。** Go HTTP 服务和 `GET /api/v1/health` 已落地并完成本机进程实测。接续自有 PostgreSQL 连接和显式迁移，再由自有 OpenAPI 生成 TypeScript 客户端并接入 React，按 BASE-02 验证。 [首批工程记录](../records/2026-11-30-m1-http-foundation.md) · [推进顺序](../planning/roadmap.md#外部取证等待期间的开发)
+2. **外部条件具备后补 M0 实测。** 原生 amd64 等待获准的独享目标，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+3. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
 

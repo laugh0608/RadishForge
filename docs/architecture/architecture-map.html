@@ -184,7 +184,7 @@ noscript {display: block; padding: 1em}
 </footer>
 <script type="application/json" id="map-data">
 {
-  "focus": "freeze",
+  "focus": "service",
   "route": ["git-refs", "builds", "artifacts", "publisher", "environment"],
   "reviewed": "2026-11-30",
   "states": {
@@ -209,6 +209,8 @@ noscript {display: block; padding: 1em}
     "baseline": {"label": "候选组合与隔离方案", "href": "../planning/m0-s01-baseline.md"},
     "first-support-combination": {"label": "M0 首批组合核对与收口顺序", "href": "../records/2026-11-30-m0-first-support-combination.md"},
     "arch": {"label": "总体架构", "href": "overview.md"},
+    "app-entry": {"label": "Go HTTP 服务入口", "href": "../../cmd/radishforge/main.go"},
+    "app-openapi": {"label": "自有 OpenAPI 契约", "href": "../../api/openapi.json"},
     "model": {"label": "领域模型与权威数据", "href": "domain-model.md"},
     "iam": {"label": "身份与访问控制", "href": "identity-access.md"},
     "ui": {"label": "工作台与 Issue", "href": "workbench-and-issues.md"},
@@ -262,8 +264,8 @@ noscript {display: block; padding: 1em}
     "security": {"label": "安全报告渠道", "href": "../../SECURITY.md"}
   },
   "nodes": [
-    {"id": "forge", "parent": null, "title": "RadishForge", "status": "进行中", "stages": ["M0"], "note": "自托管研发工作台。Gitea 保存研发事实，Go 服务编排发布和部署，React 提供统一入口。当前已有治理工具和上游协议探针，自有应用尚待 M1 启动。", "sources": ["now", "arch", "road"], "upstream": {}, "tasks": []},
-    {"id": "TOP-BASE", "parent": "forge", "title": "底座与工程基础", "status": "进行中", "stages": ["M0", "M1"], "note": "Gitea 提供公开协议。自有 API、数据库与事件处理规划为模块化单体。当前运行证据来自隔离验证环境。", "sources": ["arch", "model", "baseline"], "upstream": {}, "tasks": []},
+    {"id": "forge", "parent": null, "title": "RadishForge", "status": "进行中", "stages": ["M0", "M1"], "note": "自托管研发工作台。M0 继续补证，M1-01 的独立工程切片已交付首个 Go HTTP 入口与自有契约。", "sources": ["now", "arch", "road"], "upstream": {}, "tasks": []},
+    {"id": "TOP-BASE", "parent": "forge", "title": "底座与工程基础", "status": "进行中", "stages": ["M0", "M1"], "note": "Gitea 提供公开协议。自有模块化单体已建立 HTTP 入口，接续 PostgreSQL、显式迁移与工作台客户端。", "sources": ["arch", "model", "baseline"], "upstream": {}, "tasks": []},
     {"id": "TOP-IAM", "parent": "forge", "title": "身份与访问", "status": "进行中", "stages": ["M0", "M1"], "note": "OIDC 确认用户身份，Gitea 用户授权决定资源访问范围。已验证固定版上游的部分行为，会话与绑定留在 M1。", "sources": ["iam", "contract"], "upstream": {"TOP-BASE": "公开接口与实例身份"}, "tasks": []},
     {"id": "TOP-WORKBENCH", "parent": "forge", "title": "项目、工作台与 Issue", "status": "待开始", "stages": ["M1", "M2"], "note": "工作台将一个项目的仓库、Issue 和交付链路放在同一上下文。页面尚待实现，Issue 上游契约已有独立证据。", "sources": ["ui", "issue"], "upstream": {"TOP-IAM": "会话与逐资源权限"}, "tasks": []},
     {"id": "TOP-COMPAT", "parent": "forge", "title": "Actions 与 GitHub 兼容", "status": "进行中", "stages": ["M0", "M3"], "note": "分别核对工作流、API 与 Webhook、权限语义。arm64 私有运行已有证据，原生 job 只读权限及环境审批仍约束首版范围。", "sources": ["compat", "policy", "m0"], "upstream": {"TOP-BASE": "Gitea 与 Runner 候选组合"}, "tasks": []},
@@ -280,7 +282,7 @@ noscript {display: block; padding: 1em}
     {"id": "native", "parent": "gitea", "title": "原生页面、SSH 与导航扩展", "status": "待开始", "stages": ["M1"], "note": "工作台将高级 PR 评审、冲突处理和原生日志导向底座；Git HTTP / SSH 与原生站点保留各自入口。", "sources": ["arch", "ui"], "upstream": {"git-refs": "仓库与 ref 上下文"}, "tasks": []},
     {"id": "adapter", "parent": "gitea", "title": "Go 公开协议适配层", "status": "待开始", "stages": ["M1"], "note": "ForgeConnection 标识底座实例；适配层负责 DTO、能力探测、超时和错误映射。仅使用公开协议。", "sources": ["arch", "model"], "upstream": {"gitea": "公开 REST、Git 与 Registry 契约"}, "tasks": []},
     {"id": "forgejo", "parent": "gitea", "title": "Forgejo 独立适配", "status": "远期规划", "stages": ["后续"], "note": "后续独立核对版本、协议、权限与迁移。首版支持目标为 Gitea。", "sources": ["road", "arch"], "upstream": {}, "tasks": []},
-    {"id": "service", "parent": "TOP-BASE", "title": "Go API 与后台任务", "status": "待开始", "stages": ["M1"], "note": "同一服务承载用户请求与持久化作业。正式 OpenAPI 描述自有 /api/v1，生成工作台的 TypeScript 客户端。", "sources": ["arch", "tasks"], "upstream": {"adapter": "上游 DTO 与错误", "pg": "自有事实与事务"}, "tasks": ["M1-01"]},
+    {"id": "service", "parent": "TOP-BASE", "title": "Go API 与后台任务", "status": "进行中", "stages": ["M1"], "note": "Go HTTP 入口、显式监听配置及首个 OpenAPI 存活操作已实现。自有数据库、依赖就绪与 TypeScript 客户端接入待完成。", "sources": ["app-entry", "app-openapi", "tasks"], "upstream": {"adapter": "上游 DTO 与错误", "pg": "自有事实与事务"}, "tasks": ["M1-01"]},
     {"id": "pg", "parent": "TOP-BASE", "title": "PostgreSQL 自有数据", "status": "待开始", "stages": ["M1"], "note": "自有库保存绑定、关联、清单、操作记录和审计。与 Gitea 使用独立数据库和身份，自有迁移通过 ledger 跟踪。", "sources": ["model", "ops"], "upstream": {}, "tasks": []},
     {"id": "audit", "parent": "pg", "title": "操作审计与授权依据", "status": "待开始", "stages": ["M1", "M4", "M5"], "note": "AuditEvent 记录发起人、授权、资源、请求关联和结果。发布与部署的操作历史需要在恢复后可追踪。", "sources": ["model", "flow"], "upstream": {"pg": "持久化存储"}, "tasks": []},
     {"id": "webhooks", "parent": "TOP-BASE", "title": "事件、队列与对账", "status": "待开始", "stages": ["M1"], "note": "Gitea Webhook 验签后持久化才应答。EventInbox / Job 负责去重、租约、有限重试和失败记录。", "sources": ["arch", "model"], "upstream": {"pg": "事务与租约", "gitea": "上游投递标识和事件"}, "tasks": ["M1-04"]},

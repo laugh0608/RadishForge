@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-状态：设计，尚未实现。采用模块化单体，首版只验收 Gitea；Forgejo 是后续独立适配目标。
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已实现 Go HTTP 入口和存活探针，其余组件按对应任务推进。
 
 ```mermaid
 flowchart TB
@@ -38,6 +38,8 @@ flowchart TB
 
 工作台仅访问自有 `/api/v1`，由正式 OpenAPI 生成 TypeScript 客户端。外部兼容 API 使用独立入口 / 契约，不把自有业务 API 伪装成 GitHub；具体策略见[GitHub 兼容](github-compatibility.md)。
 
+首个自有操作 `GET /api/v1/health` 用于检查 HTTP 进程存活，后续独立定义依赖就绪检查。OpenAPI 契约已入库，客户端生成随工作台接入。 [自有 OpenAPI](../../api/openapi.json) · [Go 服务入口](../../cmd/radishforge/main.go)
+
 Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建议工作台与 Gitea 独立 origin，避免路径重写破坏 Git、Registry、回调和附件 URL；最终域名由安装配置提供。前端运行时公开配置不能包含秘密。
 
 ## 状态同步
@@ -58,7 +60,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 
 ## 未来源码布局
 
-以下目录尚未创建，属于后续工程任务：
+`cmd/radishforge/` 已包含 HTTP 服务入口，`api/` 已维护自有契约，`tests/contracts/` 保存上游验证夹具。源码布局随功能交付落实。
 
 ```text
 apps/web/                  React 工作台
