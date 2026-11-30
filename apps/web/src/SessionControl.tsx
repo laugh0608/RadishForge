@@ -3,7 +3,7 @@ import { getSession } from './api/generated';
 
 type SessionState = 'hidden' | 'sign-in' | 'signed-in' | 'unknown';
 
-export function SessionControl() {
+export function useSessionState() {
   const [session, setSession] = useState<SessionState>('hidden');
 
   useEffect(() => {
@@ -24,6 +24,10 @@ export function SessionControl() {
     return () => controller.abort();
   }, []);
 
+  return session;
+}
+
+export function SessionControl({ session }: { session: SessionState }) {
   if (session === 'hidden') return null;
   if (session === 'unknown') return <span className="session-control" role="status">登录状态无法确认</span>;
 

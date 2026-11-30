@@ -24,6 +24,12 @@ func Register(mux *http.ServeMux, s *Service) {
 		mux.HandleFunc("POST /api/v1/auth/login", s.login)
 		mux.HandleFunc("GET "+callbackPath, s.callback)
 		mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
+		if s.binding != nil {
+			mux.HandleFunc("GET /api/v1/auth/gitea", s.getBinding)
+			mux.HandleFunc("POST /api/v1/auth/gitea/start", s.startBinding)
+			mux.HandleFunc("GET "+bindingCallbackPath, s.bindingCallback)
+			mux.HandleFunc("POST /api/v1/auth/gitea/confirm", s.confirmGiteaBinding)
+		}
 	}
 }
 

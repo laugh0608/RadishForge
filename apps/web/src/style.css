@@ -84,13 +84,18 @@ button:not([aria-disabled="true"]):hover { background: #efe9f8; }
 button:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
 button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 
-.status-panel {
+.status-panel, .binding-panel {
   overflow: hidden;
   border: 1px solid #e1dceb;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 22px #2a154009;
 }
+
+.binding-panel { margin-block-start: 22px; padding: 22px 25px; }
+.binding-panel form { display: inline-block; margin: 14px 12px 0 0; }
+.binding-account { color: #201d2a; overflow-wrap: anywhere; font-weight: 650; }
+.binding-account span { color: #625b71; font-weight: 500; }
 
 .status-list { list-style: none; margin: 0; padding: 0; }
 
@@ -136,5 +141,5 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 @media (max-width: 540px) {
   .layout { width: calc(100% - 32px); }
   .page-heading { align-items: flex-start; flex-direction: column; }
-  .status-row, .check-time { padding-inline: 16px; }
+  .status-row, .check-time, .binding-panel { padding-inline: 16px; }
 }

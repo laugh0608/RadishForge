@@ -103,6 +103,108 @@
         }
       }
     },
+    "/api/v1/auth/gitea": {
+      "get": {
+        "operationId": "getGiteaBinding",
+        "summary": "Read the confirmed or pending Gitea account for this workbench session",
+        "responses": {
+          "200": {
+            "description": "The configured instance and any visible account binding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["instance_id"],
+                  "properties": {
+                    "instance_id": { "type": "string" },
+                    "binding": {
+                      "type": "object",
+                      "required": ["user_id", "login"],
+                      "properties": { "user_id": { "type": "string" }, "login": { "type": "string" } }
+                    },
+                    "candidate": {
+                      "type": "object",
+                      "required": ["user_id", "login", "confirmation"],
+                      "properties": {
+                        "user_id": { "type": "string" },
+                        "login": { "type": "string" },
+                        "confirmation": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request host does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "503": { "description": "The binding or workbench session could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/start": {
+      "post": {
+        "operationId": "startGiteaBinding",
+        "summary": "Start identity-only authorization at the configured Gitea instance",
+        "responses": {
+          "303": { "description": "Navigate to Gitea to verify the selected account." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The current state does not allow a new binding." },
+          "503": { "description": "The instance or binding could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/callback": {
+      "get": {
+        "operationId": "completeGiteaAuthorization",
+        "summary": "Validate the Gitea response and prepare an account for explicit confirmation",
+        "parameters": [
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "error", "in": "query", "schema": { "type": "string" } },
+          { "name": "iss", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "303": { "description": "Navigate back to the candidate account for review." },
+          "400": { "description": "The callback is invalid, expired or already consumed." },
+          "401": { "description": "The session, grant or Gitea identity was rejected." },
+          "403": { "description": "The request host does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The current binding request changed or expired during verification." },
+          "503": { "description": "Gitea or the workbench store is unavailable." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/confirm": {
+      "post": {
+        "operationId": "confirmGiteaBinding",
+        "summary": "Save the reviewed Gitea account for this workbench identity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["confirmation"],
+                "properties": { "confirmation": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": { "description": "Binding saved. Navigate back to the workbench." },
+          "400": { "description": "The confirmation is invalid." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The candidate changed, expired or the account is already claimed." },
+          "503": { "description": "The workbench could not confirm that the binding was saved." }
+        }
+      }
+    },
     "/api/v1/ready": {
       "get": {
         "operationId": "getReadiness",

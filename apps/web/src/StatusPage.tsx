@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { SessionControl } from './SessionControl';
+import { SessionControl, useSessionState } from './SessionControl';
+import { GiteaBinding } from './GiteaBinding';
 import { checkAPI, checkDatabase } from './api/status';
 import type { APIStatus, DatabaseStatus } from './api/status';
 
@@ -30,6 +31,7 @@ const statusText = {
 const timeFormat = new Intl.DateTimeFormat('zh-CN', { timeStyle: 'medium' });
 
 export function StatusPage() {
+  const session = useSessionState();
   const [request, setRequest] = useState(0);
   const [snapshot, setSnapshot] = useState<StatusSnapshot | null>(null);
 
@@ -69,7 +71,7 @@ export function StatusPage() {
           <span className="brand-mark" aria-hidden="true">RF</span>
           <span>RadishForge</span>
           <span className="brand-section">工作台</span>
-          <SessionControl />
+          <SessionControl session={session} />
         </div>
       </header>
       <main className="layout content" aria-labelledby="status-title">
@@ -101,6 +103,7 @@ export function StatusPage() {
             ) : '正在检查'}
           </div>
         </section>
+        {session === 'signed-in' ? <GiteaBinding /> : null}
       </main>
     </>
   );

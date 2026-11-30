@@ -46,12 +46,16 @@ type Service struct {
 	issuer       string
 	publicOrigin string
 	publicScheme string
+	binding      *giteaBinding
 }
 
 // Open enables OIDC only when an administrator configures an issuer explicitly.
 func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 	path, configured := os.LookupEnv(configEnv)
 	if !configured {
+		if _, defined := os.LookupEnv(bindingConfigEnv); defined {
+			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", bindingConfigEnv)
+		}
 		return nil, nil
 	}
 	if db == nil {
@@ -61,12 +65,34 @@ func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", configEnv, err)
 	}
+	transport, err := secureTransport(cfg.IssuerCAFile)
+	if err != nil {
+		return nil, err
+	}
+	service, err := connect(ctx, db, cfg, transport)
+	if err != nil {
+		return nil, err
+	}
+	service.binding, err = openGiteaBinding(ctx, service.publicOrigin)
+	if err != nil {
+		return nil, err
+	}
+	if service.binding != nil && service.oauth.ClientID == service.binding.oauth.ClientID {
+		issuer, _ := url.Parse(service.issuer) // connect has already validated the issuer.
+		if origin(issuer) == service.binding.base {
+			return nil, errors.New("workbench login and Gitea binding require separate OAuth clients")
+		}
+	}
+	return service, nil
+}
+
+func secureTransport(caFile string) (*http.Transport, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	transport.TLSHandshakeTimeout = 4 * time.Second
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	if cfg.IssuerCAFile != "" {
-		pem, err := readBoundedFile(cfg.IssuerCAFile, 64<<10)
+	if caFile != "" {
+		pem, err := readBoundedFile(caFile, 64<<10)
 		if err != nil {
 			return nil, fmt.Errorf("OIDC issuer CA: %w", err)
 		}
@@ -76,21 +102,26 @@ func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 		}
 		transport.TLSClientConfig.RootCAs = roots
 	}
-	return connect(ctx, db, cfg, transport)
+	return transport, nil
 }
 
 func readConfig(path string) (config, error) {
 	var cfg config
+	err := readJSONConfig(path, &cfg)
+	return cfg, err
+}
+
+func readJSONConfig(path string, target any) error {
 	data, err := readBoundedFile(path, 16<<10)
 	if err != nil {
-		return cfg, err
+		return err
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&cfg); err != nil || decoder.Decode(new(any)) != io.EOF {
-		return cfg, errors.New("expected one OIDC configuration JSON object with known fields")
+	if err := decoder.Decode(target); err != nil || decoder.Decode(new(any)) != io.EOF {
+		return errors.New("expected one configuration JSON object with known fields")
 	}
-	return cfg, nil
+	return nil
 }
 
 func readBoundedFile(path string, limit int64) ([]byte, error) {
@@ -124,11 +155,7 @@ func connect(ctx context.Context, db *pgxpool.Pool, cfg config, transport http.R
 	if strings.TrimSpace(cfg.ClientID) == "" || strings.TrimSpace(cfg.ClientSecret) == "" {
 		return nil, errors.New("OIDC client_id and client_secret are required")
 	}
-	client := &http.Client{
-		Transport:     issuerTransport{origin: origin(issuer), next: transport},
-		Timeout:       5 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := issuerClient(issuer, transport)
 	provider, err := oidc.NewProvider(oidc.ClientContext(ctx, client), cfg.Issuer)
 	if err != nil {
 		return nil, errors.New("could not discover the configured OIDC issuer")
@@ -187,6 +214,14 @@ type issuerTransport struct {
 	next   http.RoundTripper
 }
 
+func issuerClient(issuer *url.URL, transport http.RoundTripper) *http.Client {
+	return &http.Client{
+		Transport:     issuerTransport{origin: origin(issuer), next: transport},
+		Timeout:       5 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
 func (transport issuerTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	if origin(request.URL) != transport.origin || request.URL.User != nil {
 		return nil, errProviderUnavailable
@@ -205,18 +240,30 @@ func (transport issuerTransport) RoundTrip(request *http.Request) (*http.Respons
 
 func (s *Service) exchange(ctx context.Context, code, verifier, nonce string) (string, error) {
 	ctx = oidc.ClientContext(ctx, s.client)
-	oauthToken, err := s.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
+	oauthToken, err := exchangeCode(ctx, &s.oauth, code, verifier)
+	if err != nil {
+		return "", err
+	}
+	return verifyIdentity(ctx, s.verifier, oauthToken, s.issuer, s.oauth.ClientID, nonce)
+}
+
+func exchangeCode(ctx context.Context, config *oauth2.Config, code, verifier string) (*oauth2.Token, error) {
+	oauthToken, err := config.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		if errors.Is(err, errProviderUnavailable) || errors.Is(err, context.DeadlineExceeded) {
-			return "", errProviderUnavailable
+			return nil, errProviderUnavailable
 		}
-		return "", errIdentityRejected
+		return nil, errIdentityRejected
 	}
+	return oauthToken, nil
+}
+
+func verifyIdentity(ctx context.Context, verifier *oidc.IDTokenVerifier, oauthToken *oauth2.Token, issuer, clientID, nonce string) (string, error) {
 	raw, ok := oauthToken.Extra("id_token").(string)
 	if !ok || raw == "" {
 		return "", errIdentityRejected
 	}
-	token, err := s.verifier.Verify(ctx, raw)
+	token, err := verifier.Verify(ctx, raw)
 	if err != nil {
 		if errors.Is(err, errProviderUnavailable) || errors.Is(err, context.DeadlineExceeded) {
 			return "", errProviderUnavailable
@@ -226,9 +273,9 @@ func (s *Service) exchange(ctx context.Context, code, verifier, nonce string) (s
 	var claims struct {
 		AuthorizedParty string `json:"azp"`
 	}
-	if token.Issuer != s.issuer || token.Subject == "" || len(token.Subject) > 255 ||
+	if token.Issuer != issuer || token.Subject == "" || len(token.Subject) > 255 ||
 		subtle.ConstantTimeCompare([]byte(token.Nonce), []byte(nonce)) != 1 || token.Claims(&claims) != nil ||
-		((len(token.Audience) > 1 || claims.AuthorizedParty != "") && claims.AuthorizedParty != s.oauth.ClientID) {
+		((len(token.Audience) > 1 || claims.AuthorizedParty != "") && claims.AuthorizedParty != clientID) {
 		return "", errIdentityRejected
 	}
 	if token.AccessTokenHash != "" && token.VerifyAccessToken(oauthToken.AccessToken) != nil {
