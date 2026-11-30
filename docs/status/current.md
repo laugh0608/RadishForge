@@ -1,10 +1,10 @@
 # 当前状态
 
-更新日期：2026-11-30。M0 仍待正式收口。M1-01 已通过本机 BASE-02 集成验收，M1-02 的标准 OIDC 登录、回调校验和服务端会话已通过合成发行方、Chrome 与隔离 PostgreSQL 验证。 [架构与进度图](../architecture/architecture-map.html) · [会话记录](../records/2026-11-30-m1-oidc-session.md)
+更新日期：2026-11-30。M0 仍待正式收口。M1-01 已通过本机 BASE-02 集成验收。M1-02 的工作台 OIDC 会话已提交，固定版 Gitea 28.2.0 的显式账号绑定已在本地工作区实测，代码待提交。 [当日提交回顾](../records/2026-11-30-day-review.md) · [架构与进度图](../architecture/architecture-map.html) · [M1-02 接续事项](#m1-02-接续事项)
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
-11 月 24 日收工。主线 CI 门禁已验收，G23 目标缺失时零发布 PATCH，专用 arm64 VM 上的私有工作流已贯通至单镜像和 Release 附件。`162d0e7` 记录了固定模板的只读入口。M0 继续进行，下次先评审首版是否接受受控模板。 [当日提交与证据复核](../records/2026-11-24-day-review.md) · [接续事项与验收条件](../planning/m0-validation.md#接续事项)
+11 月 24 日收工。主线 CI 门禁已验收，G23 目标缺失时零发布 PATCH，专用 arm64 VM 上的私有工作流已贯通至单镜像和 Release 附件。`162d0e7` 记录了固定模板的只读入口，首版范围于 11 月 30 日确认。 [当日提交与证据复核](../records/2026-11-24-day-review.md) · [接续事项与验收条件](../planning/m0-validation.md#接续事项)
 
 11 月 30 日，单一私有 Issue 列表固定模板通过三组 arm64 准入对照。普通写者成功派发获准模板，改动模板和 `runs-on` 的负例共 11 项，独立读者逐项确认零新增 run / job。首次派发的 CA 挂载失败保留，补齐单文件只读挂载后以同一 SHA 成功新派发。本批资源已清理。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md)
 
@@ -18,7 +18,7 @@
 
 2026-11-04 收工时，生命周期、Issue、静态准备、Release 与 OCI 已分别由 `78d11a2`、`a6eca0d`、`c825fb2`、`c77b29e`、`01eb1b0` 保存，records 保留各自导出快照。63 项本地测试通过，最终 OCI / Release / Issue / profiles 真实流程分别保留 4 / 5 / 12 / 1 条差异退出 2，七批资源清理读回通过。当日提交与代码 / 文档复核见[收工回顾](../records/2026-11-04-day-review.md)。
 
-2026-11-10 所有者确认按“关键取舍 → 最小 Runner 链路 → 定向补证与组合 → 阶段评审”收口，保留原 M0-S01—S04。G26 / G27 具体取舍仍待确认；当前 Runner / Actions 仍暂停，不进入 M1。本次只更新文档，未恢复环境操作或提交 / 推送授权。 [规划记录](../records/2026-11-10-m0-closeout-planning.md)
+2026-11-10 所有者确认按“关键取舍 → 最小 Runner 链路 → 定向补证与组合 → 阶段评审”收口，保留原 M0-S01—S04。当时 G26 / G27 取舍、Runner 恢复和阶段晋级留待分别确认。 [规划记录](../records/2026-11-10-m0-closeout-planning.md)
 
 2026-11-17 已交付[基础 Runner 操作单](../../tests/contracts/m0/compat/runner-runbook.md)，固定首轮样例和候选 job 镜像的 amd64 Digest，写明私有检出、触发关联、失败、取消 / 重跑、失联、权限与清理。只读确认本机 OrbStack daemon 为 Linux arm64；实际 amd64 宿主、执行配置及运行授权待确认。 [静态准备记录](../records/2026-11-17-m0-runner-preparation.md)
 
@@ -43,9 +43,9 @@ COMP-01 已复核双端 REST 证据，并只读确认 GitHub 个人私有测试�
 - 本地治理检查工具使用 Python 3.9+ 标准库，产品栈不变；检查器和故障回归结果见[治理记录](../records/2026-10-29-governance-foundation.md)。
 - M0-S01 已选择[首个候选组合](../planning/m0-s01-baseline.md)：Gitea 28.2.0-rootless、PostgreSQL 18.6-bookworm 已在本机原生 Linux arm64 镜像运行并取得部分真实证据；后续 UTM 专用 VM 已用 Runner 5.2.4 跑通[首条 arm64 私有工作流](../records/2026-11-24-m0-runner-arm64.md)。Go 1.27.3、Node 24.22.2 / npm 11.19.1、Engine 29.9.2 / Compose 5.6.1 的发行组合仍未最终冻结。
 - 本机实际 context 为已运行的 OrbStack `orbstack`，daemon Engine 29.8.2 / Compose 5.5.0；保留现有版本，不改全局 context。已新增[M0 隔离配置与探针](../../tests/contracts/m0/README.md)，仅回环端口、独立项目 / 网络 / 卷、任务专用 CA，无 Runner / socket / privileged。不是专用 VM 或 amd64 / 发行组合通过证据。
-- [本机验证](../records/2026-11-01-m0-local-validation.md)已覆盖 TLS、PKCE / ID Token 签名与声明、普通用户私有资源、Issue 创建 / 评论 / 关闭 / 回读、只读 scope、跨用户隔离、资源撤权及删除 OAuth 应用后的 Token 拒绝。两发行方同邮箱身份输入可区分，但自有绑定 / 会话没有实现。
+- [本机验证](../records/2026-11-01-m0-local-validation.md)已覆盖 TLS、PKCE / ID Token 签名与声明、普通用户私有资源、Issue 创建 / 评论 / 关闭 / 回读、只读 scope、跨用户隔离、资源撤权及删除 OAuth 应用后的 Token 拒绝。两发行方同邮箱身份输入可区分。产品侧会话和绑定证据见上方 M1 记录。
 - 原始三项 scope 差异仍保留，并在无 cookie 的 API 传输下回归复现：public-only 原组合 UserInfo 403，常见 OIDC / 未知 scope 均可读私有仓库。不能以受控客户端通过改写上游行为或标整项 IAM / BASE / COMP 通过。
-- 已按[ADR 0003](../adr/0003-gitea-authorization-profiles.md)收敛三种[授权组合](../../tests/contracts/m0/gitea-auth-profile.json)：身份登录、资源只读、Issue 写入；M0 工具在联网前拒绝未知 / 缺失 / 额外 scope、错误用途 / issuer，并回读 confidential client、callback、同意设置与实际 grant scope。身份组合 UserInfo 200 / 私有资源 403，资源组合的只读 / 写入边界已验证；这些控制尚未进入 M1 Go 服务。
+- 已按[ADR 0003](../adr/0003-gitea-authorization-profiles.md)收敛最初三种[授权组合](../../tests/contracts/m0/gitea-auth-profile.json)。M0 工具在联网前拒绝未知、缺失或额外 scope 及错误用途 / issuer，并回读客户端、callback、同意设置与实际 grant scope。身份组合 UserInfo 200、私有资源 403，本地待提交的绑定切片已接入该身份用途。资源只读和 Issue 写入继续保留 M0 上游证据。
 - Release 切片新增第四种独立 `release_write = openid read:user write:repository`，原三种组合和客户端 / 安全 / TTL 设置逐项核对未变。新用途的显式同意、实际 grant、在线账号、阶段刷新与普通角色均实测；它是宽于 Release 按钮的仓库 scope，不授权 package / OCI。边界及未实现部分见[ADR 0005](../adr/0005-release-authorization-and-reconciliation.md)。
 - [11 月 1 日生命周期证据](../records/2026-11-01-m0-auth-profile-validation.md)覆盖拒绝同意、client secret、callback、刷新客户端绑定 / 轮换 / 重放 / 不扩权、资源撤权 / 应用删除和真实 access token 过期，保留禁用账号仍可 refresh 与过期 introspection 401 两项差异，流程完成但退出 2；该历史结果不改写。
 - [11 月 4 日对照验证](../records/2026-11-04-m0-lifecycle-validation.md)复现两项差异，并定位 introspection 正文 `token` 被通用鉴权先处理的问题。受控 JSON schema 2 要求新实例关闭表单 / 查询串资源鉴权并回读配置；过期目标 Token 返回 inactive，错误客户端 secret 401。禁用账号仍可刷新 / introspection active，但在线账号 403，凭据复核拒绝；上游签发差异继续保留，不能宣称原生修复。
@@ -59,7 +59,7 @@ COMP-01 已复核双端 REST 证据，并只读确认 GitHub 个人私有测试�
 - [M0-S04 差异基线](../architecture/github-compatibility.md#m0-现有差异基线)现汇总 3 条 scope、2 条生命周期、1 条公开单用户撤销接口缺口、12 条 Issue、5 条 Release 及 4 条 OCI 差异，共 27 条；26 条定位到原始 gap，接口缺口单列，复现不重复计数。沿用 ADR 0003—0006，尚未冻结完整 GitHub 兼容范围或批准阶段晋级；早先快照不回写。
 - 固定版包清理规则约束计划清理，直接覆盖和显式删除另走包写权限。Registry JWT 校验不回查来源 PAT，实测原 Bearer 换出的后继保留用户和 `write:package` scope，`nbf` / `exp` 均晚 3 秒。真实到期、原 JWT 到期后后继的实际可用性及连续换发待验，总体远端失效窗口仍无可承诺上限。后续交付按已确认的 G26 受控保留及 G27 产品侧停用方案推进。 [ADR 0006 首版承诺](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)
 - G27 已静态核查 Harbor 项目机器人与逐请求撤销。若未来要求有界远端失效，再验证停用后无法取得有权后继、已签 Bearer 的实际窗口，以及逐请求方案对全部访问路径的控制。 [G27 方案核查](../records/2026-11-09-m0-registry-revocation-options.md)
-- 11 月 1 日及 11 月 4 日任务资源均已清理；先前生命周期 / Issue / Release 各批和本批 OCI / 共享回归七批的容器 / 网络 / 卷读回均为 0，本批任务镜像标签 / 镜像读回为 0。`.local/m0` 凭据 / 证书 / 客户端 / Buildx 状态已移除，18443 / 19443 / 18543 已释放，无本任务运行服务。共享镜像与 BuildKit 缓存保留，未触碰其他项目资源。尚无自有业务工程、产品依赖、自有数据库或产品容器发行配置。
+- 11 月 1 日及 11 月 4 日任务资源均已清理。生命周期 / Issue / Release 与 OCI / 共享回归七批的容器、网络、卷读回均为 0，任务镜像读回为 0。`.local/m0` 的本批凭据、证书、客户端和 Buildx 状态已移除，18443 / 19443 / 18543 已释放。共享镜像与 BuildKit 缓存保留。当前自有 Go、React 和 PostgreSQL 入口见 [BASE-02 记录](../records/2026-11-30-m1-web-foundation.md)，正式容器发行配置归 M6。
 - master / dev 的初始共同基线为 `c2764aa278cbed9aab3faf6f43a0556e80e623f4`。origin 为 `https://github.com/laugh0608/RadishForge.git`，保持 public 可见性。本地 master / dev 分别跟踪 origin/master / origin/dev。暂无 Tag、镜像或 Release，候选域名待配置。 [初始化记录](../records/2026-10-29-local-git-bootstrap.md) · [远端记录](../records/2026-10-29-remote-governance.md)
 - 2026-11-24，[PR #1](https://github.com/laugh0608/RadishForge/pull/1) 以 merge commit `dd88e4b` 合入 master，dev 已快进回流并推送。回流后在同一提交上手动运行 `PR Checks`，治理检查、70 项 Python 测试与 `Candidate Quality` 均通过。 [手动 CI](https://github.com/laugh0608/RadishForge/actions/runs/45386088275) · [验收记录](../records/2026-11-24-candidate-quality.md)
 - 远端默认分支为 master，Ruleset `26129324` 已启用 strict `Candidate Quality`，来源为 GitHub Actions App `15368`。原删除、非快进、PR 和会话解决要求均保留，仍为 0 个额外审批、无 bypass。允许 merge / rebase，禁用 squash，关闭自动合并和自动删源分支。dev 无有效 Ruleset。
@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **接续 M1-02 显式 Gitea 账号绑定。** 将已有工作台会话与目标 Gitea 账号分别验证，按底座实例和上游稳定用户 ID 建立绑定；再接凭据加密及停用。Radish 发行方和仓库权限继续按各自合同联测。 [身份与访问](../architecture/identity-access.md) · [任务清单](../planning/tasks.md)
+1. **推进 M1-02。** 先收口已实测的账号绑定代码，再实现独立的资源只读授权、加密保存与停用。 [M1-02 接续事项](#m1-02-接续事项)
 2. **外部条件具备后补 M0 实测。** 原生 amd64 等待获准的独享目标，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 3. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。
 
@@ -138,5 +138,11 @@ M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持�
 治理线：G0-01 和 G0-03 已完成。G0-02 的推送、配套设置和基础 Ruleset 已完成配置读回，安全报告渠道与独立账号的权限及拒绝行为待验。M0 仍按产品验收证据推进。 [CI 取证](../records/2026-11-24-candidate-quality.md)
 
 仍待决定 / 取证：候选组合其余能力与最终支持冻结、发行目标平台验收、job 镜像及首批 Action / API 范围、安全报告渠道、真实域名和发行渠道。本机 arm64 的部分运行证据已经取得，不外推发行支持。不以这些未定项阻止本地治理交付。
+
+### M1-02 接续事项
+
+1. 复核显式绑定的工作区差异，将 Go、OpenAPI、迁移与 React 实现作为独立提交收口。已有 Gitea 28.2.0、Chrome 与 PostgreSQL 实测记录。 [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
+2. 接入独立 confidential client 的 `resource_read`。首次授权和凭据刷新均核对实际 scope、在线账号以及同一 Gitea 实例的已绑定稳定用户 ID。先验收普通用户读取私有仓库，同时覆盖错绑账号、scope 过宽和权限无法核实的拒绝路径。 [受控授权组合](../architecture/identity-access.md#gitea-受控授权组合)
+3. 用独立于数据库的服务端密钥加密保存 access / refresh Token，接入本地停用。验证失权、新请求被拒、停用后晚到的回调或刷新无法恢复授权，以及未取得上游撤销结果时保留未知状态。Radish 发行方继续按独立会话合同联测。 [生命周期与撤销边界](../architecture/identity-access.md#上游资源授权) · [撤销时序验收](../records/2026-11-17-m0-oauth-revocation-timing-review.md)
 
 详细任务见[任务清单](../planning/tasks.md)；历史证据见[规划记录](../records/2026-10-29-planning-bootstrap.md)、[治理记录](../records/2026-10-29-governance-foundation.md)、[本地初始化记录](../records/2026-10-29-local-git-bootstrap.md)和[远端配置记录](../records/2026-10-29-remote-governance.md)。

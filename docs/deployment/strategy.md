@@ -58,6 +58,17 @@ GRANT UPDATE (idle_expires_at) ON TABLE radishforge.auth_sessions TO radishforge
 
 将发行方配置和客户端秘密通过进程的受限文件注入。部署反向代理保留浏览器 Host，并使用确切的 HTTPS 工作台 origin。回调访问日志剔除查询参数。 [OIDC 配置与会话合同](../architecture/identity-access.md#oidc-配置与会话合同)
 
+### 启用 Gitea 账号绑定
+
+本节配置已随绑定代码在隔离工作区验证。启用需要包含 `0003_gitea_bindings.sql` 的构建，代码目前待提交。迁移角色应用该迁移后，为 API 角色补充绑定事务与记录的最小权限。Gitea 使用独立数据库和角色。 [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.gitea_binding_flows TO radishforge_api;
+GRANT SELECT, INSERT ON TABLE radishforge.identity_bindings TO radishforge_api;
+```
+
+在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/m0/gitea-auth-profile.json)
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

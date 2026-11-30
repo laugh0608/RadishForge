@@ -1,6 +1,6 @@
 # OIDC、账号绑定与访问控制
 
-OIDC 是首版要求。M1-02 已实现工作台 OIDC 登录、回调校验和服务端会话。外部身份认证与 Gitea API 授权分别建模，显式绑定和资源 Token 生命周期按后续切片推进。 [本机 Gitea 上游证据](../records/2026-11-01-m0-local-validation.md)
+OIDC 是首版要求。M1-02 的工作台 OIDC 登录和服务端会话已提交。显式 Gitea 绑定已在本地工作区实测，代码待提交。资源授权及其凭据生命周期按后续切片推进。 [会话实测](../records/2026-11-30-m1-oidc-session.md) · [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
 
 ## 登录流程
 
@@ -17,6 +17,14 @@ Radish OIDC 是首个家族联测对象，但不成为部署硬依赖。没有�
 登录与退出使用同源 POST。OIDC 事务绑定发起浏览器，保存随机 state 的摘要、nonce 和 PKCE verifier，五分钟过期。回调按 state 和浏览器标识原子消费事务后才交换授权码。签名、issuer、audience、必要 `azp`、过期、nonce 或提供的 `at_hash` 校验失败时拒绝建立会话。 [回调与会话入口](../../internal/identity/http.go) · [PKCE RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)
 
 会话按 `issuer + sub` 保存，数据库只保存随机会话标识的摘要。每次登录轮换标识，浏览器仅取得 Secure、HttpOnly、SameSite=Lax 的独立 Cookie。空闲上限为 30 分钟，绝对上限为 12 小时。API 会话查询只公开登录可用性与认证状态。退出撤销当前工作台会话，发行方浏览器会话由发行方管理。OIDC 访问、刷新和 ID Token 不写入会话或发给前端。 [会话持久化](../../migrations/0002_identity_sessions.sql) · [自有 OpenAPI](../../api/openapi.json)
+
+## 显式 Gitea 账号绑定
+
+绑定切片依赖已启用的工作台 OIDC。通过 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE` 登记一个已核实的 Gitea 实例。受限 JSON 包含稳定的 `instance_id`、与 Gitea 签名声明一致的 HTTPS `issuer`、独立的 `client_id` / `client_secret` 和可选的私有 `issuer_ca_file`。`issuer` 使用站点根地址。回调登记为工作台公开 origin 下的 `/api/v1/auth/gitea/callback`。底座替换须使用新的实例 ID。 [部署配置](../deployment/strategy.md#启用-gitea-账号绑定) · [Gitea OAuth 入口](https://docs.gitea.com/development/oauth2-provider/)
+
+工作台登录用户通过同源 POST 发起授权。Go 按当前会话、实例和随机 state 记录五分钟事务，使用 PKCE S256 与 nonce。回调按原会话原子消费事务，验证 RS256 签名、issuer、audience、nonce 和 Token 声明。通过认证的 introspection 还须返回 active、相同主体及完整的身份 scope。Go 再通过同源 Bearer 请求核对精确版 `28.2.0` 与 `GET /api/v1/user` 的稳定正整数 ID，两个来源的主体一致才进入待确认。 [RFC 7662](https://www.rfc-editor.org/rfc/rfc7662.html)
+
+回到工作台后，用户核对 Gitea 登录名和稳定 ID，再提交确认。确认句柄仅在原会话有效，重选账号会替换上一事务。确认在同一 PostgreSQL 事务中消费候选与写入绑定，按 `工作台 issuer + sub + 实例 ID` 和 `实例 ID + Gitea 用户 ID` 约束唯一性。账号名只作显示快照。授权码交换所得的访问、刷新和 ID Token 在本请求结束后丢弃，前端只获得账号快照和待确认句柄。 [自有数据模型](domain-model.md)
 
 ## 上游资源授权
 
@@ -41,7 +49,7 @@ Release 草稿的按 ID 详情、列表与 REST 附件元数据要求仓库写 s
 
 校验完整组合而非仅校验单个名称：缺少 public-only 的合法名称组合也必须拒绝；创建应用、授权和刷新前均拒绝未知 / 缺失 / 额外 / 重复 scope 或错误 issuer。授权后核对实际 grant scope、签名身份和在线账号；刷新成功或 introspection HTTP 200 不代表凭据可用，缺失 / 非对象 / inactive 元数据、账号不符、拒绝或无法核实均停止。资源访问继续按实际上游对象权限判断，刷新不得恢复已撤销权限。
 
-该边界目前在 M0 验证工具落地，尚未进入 M1 Go 服务；不能据此声称产品已阻止任意客户端构造宽 scope 请求，或把上游差异改成原生兼容成功。30 秒 Token 等参数仅用于隔离生命周期测试，正式会话 / Token 生命周期另定。
+本地绑定切片已实测身份用途的完整 scope 校验。资源用途和刷新仍由 M0 工具提供上游证据。Gitea 对其他客户端请求的原生 scope 处理见 M0 差异记录。30 秒 Token 等参数仅用于隔离生命周期测试，正式资源 Token 生命周期另定。
 
 2026-11-04 的[生命周期切片](../records/2026-11-04-m0-lifecycle-validation.md)进一步界定 introspection 的表单参数与通用鉴权冲突。受控配置显式关闭表单 / 查询串资源 Token 鉴权，回读实际设置；正确客户端查询过期目标 Token 与错误客户端凭据分别处理。禁用账号仍可能刷新并得到 active metadata，在线账号复核继续作为必要拒绝边界；401 原因不明、网络未知和响应结构错误不进入可用状态。具体决定、并发刷新和历史差异保留见[ADR 0003 生命周期补充](../adr/0003-gitea-authorization-profiles.md#2026-11-04-生命周期补充决定)。
 

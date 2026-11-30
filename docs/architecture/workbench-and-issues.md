@@ -1,12 +1,14 @@
 # 工作台与 Issue
 
-最小工作台已接入自有 API 的运行状态和条件启用的 OIDC 登录入口，项目、账号绑定与 Issue 页面按后续任务交付。已有 [M0 Issue 上游契约证据](../records/2026-11-04-m0-issue-validation.md)。Web-first，PC、窄屏和键盘均纳入验收。
+最小工作台已接入自有 API 的运行状态和条件启用的 OIDC 登录。显式 Gitea 账号绑定已在本地工作区通过浏览器实测，代码待提交。项目与 Issue 页面按后续任务交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
 React 工作台通过由 OpenAPI 生成的 TypeScript 客户端同时读取 `/api/v1/health` 和 `/api/v1/ready`。页面显示检查中、正常、数据库未就绪和响应无法确认。用户可手动重新检查，焦点留在按钮，检查完成后由状态区域播报结果。公网生产安装和项目页面仍按对应阶段验收。 [本地运行入口](../../README.md#本地运行-react-工作台) · [状态页面](../../apps/web/src/StatusPage.tsx)
 
 登录控件通过生成客户端读取 `/api/v1/auth/session`，在登录启用时显示同源提交的登录或退出按钮。登录交给登记的发行方，退出只终止当前工作台会话。 [登录控件](../../apps/web/src/SessionControl.tsx) · [会话合同](identity-access.md#oidc-配置与会话合同)
+
+Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生授权后，回到工作台核对登录名和稳定 ID，选择确认或重新授权。成功后显示已绑定账号及仓库访问另行授权的提示。 [绑定合同](identity-access.md#显式-gitea-账号绑定) · [浏览器实测](../records/2026-11-30-m1-gitea-binding.md)
 
 ## 导航与页面
 

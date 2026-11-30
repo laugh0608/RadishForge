@@ -6,6 +6,8 @@ M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CL
 
 OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
 
+在含待提交绑定代码的工作区，定向测试使用已迁移的隔离 `rf_bind_test` 数据库。通过 `RADISHFORGE_GITEA_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_GITEA_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaBinding ./internal/identity`。测试覆盖旧 state、并发认领、确认重放和过期。浏览器另与固定版 Gitea 验证原生同意、账号核对和明确确认。 [绑定验证记录](../records/2026-11-30-m1-gitea-binding.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-账号绑定)
+
 | 层级 | 范围 | 证据 |
 | --- | --- | --- |
 | 文档 | 链接、任务与验收编号、状态一致、来源日期、根入口同步 | 本地文档检查记录 |
