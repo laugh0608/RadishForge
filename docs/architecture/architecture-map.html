@@ -184,7 +184,7 @@ noscript {display: block; padding: 1em}
 </footer>
 <script type="application/json" id="map-data">
 {
-  "focus": "read-template",
+  "focus": "freeze",
   "route": ["git-refs", "builds", "artifacts", "publisher", "environment"],
   "reviewed": "2026-11-30",
   "states": {
@@ -207,6 +207,7 @@ noscript {display: block; padding: 1em}
     "exit": {"label": "M0 阶段出口", "href": "../planning/acceptance.md#m0-exit"},
     "m0": {"label": "M0 子专题与接续事项", "href": "../planning/m0-validation.md#接续事项"},
     "baseline": {"label": "候选组合与隔离方案", "href": "../planning/m0-s01-baseline.md"},
+    "first-support-combination": {"label": "M0 首批组合核对与收口顺序", "href": "../records/2026-11-30-m0-first-support-combination.md"},
     "arch": {"label": "总体架构", "href": "overview.md"},
     "model": {"label": "领域模型与权威数据", "href": "domain-model.md"},
     "iam": {"label": "身份与访问控制", "href": "identity-access.md"},
@@ -267,11 +268,11 @@ noscript {display: block; padding: 1em}
     {"id": "TOP-DELIVERY", "parent": "forge", "title": "制品、发布与部署", "status": "进行中", "stages": ["M0", "M3", "M4", "M5"], "note": "arm64 单镜像已关联到私有 Release。跨组件清单、产品发布器、环境锁与受控部署将按 M3 至 M5 交付。", "sources": ["flow", "image"], "upstream": {"TOP-COMPAT": "构建来源与运行记录", "TOP-IAM": "制品、发布和环境授权"}, "tasks": []},
     {"id": "TOP-OPS", "parent": "forge", "title": "自部署与生命周期", "status": "待开始", "stages": ["M6"], "note": "在干净宿主上安装、升级并恢复一套自托管实例。现有 Compose 和 VM 只用于 M0 取证。", "sources": ["ops", "accept"], "upstream": {"TOP-DELIVERY": "可追溯的交付主路径", "TOP-BASE": "版本与数据边界"}, "tasks": []},
     {"id": "TOP-GOV", "parent": "forge", "title": "开发与仓库治理", "status": "进行中", "stages": ["P0", "G0"], "note": "规划、本地治理与主线 CI 已落地。独立账号对基础保护的行为验收和安全报告渠道仍待补齐。", "sources": ["tasks", "ci", "remote"], "upstream": {}, "tasks": []},
-    {"id": "M0-S01", "parent": "TOP-BASE", "title": "底座组合与验证环境", "status": "进行中", "stages": ["M0"], "note": "冻结前分别核对候选来源、平台、镜像 Digest 与执行配置。当前有两套 arm64 环境，发行组合仍待评审。", "sources": ["baseline", "now"], "upstream": {}, "tasks": ["M0-01"]},
+    {"id": "M0-S01", "parent": "TOP-BASE", "title": "底座组合与验证环境", "status": "进行中", "stages": ["M0"], "note": "OrbStack 协议与 UTM arm64 工作流的复现组合已列明。amd64 输入元数据已核对，原生运行和发行组合仍待验证。", "sources": ["baseline", "first-support-combination", "now"], "upstream": {}, "tasks": ["M0-01"]},
     {"id": "protocol-lab", "parent": "M0-S01", "title": "OrbStack 协议环境", "status": "范围已验", "stages": ["M0"], "note": "固定 Gitea 28.2.0-rootless 与 PostgreSQL 18.6-bookworm，覆盖回环 TLS、合成账号和私有资源。环境按批清理。", "sources": ["protocol", "m0tools"], "upstream": {}, "tasks": []},
     {"id": "runner-lab", "parent": "M0-S01", "title": "UTM arm64 工作流环境", "status": "范围已验", "stages": ["M0"], "note": "专用 Linux arm64 来宾固定 Gitea、Runner 5.2.4 和 job 镜像，普通写者触发私有工作流，独立读者核对日志。", "sources": ["runner", "baseline"], "upstream": {}, "tasks": []},
-    {"id": "amd64", "parent": "M0-S01", "title": "原生 amd64 对照", "status": "待取证", "stages": ["M0"], "note": "等待独享 Linux amd64 执行目标，固定原生 job 工具链并对照首批样例。arm64 的运行记录限于已测平台。", "sources": ["m0", "baseline"], "upstream": {}, "tasks": []},
-    {"id": "freeze", "parent": "M0-S01", "title": "支持组合冻结", "status": "待决定", "stages": ["M0"], "note": "阶段评审确认可声明的平台、工具链、镜像 Digest 和首批支持范围。未取证的组合单列。", "sources": ["exit", "now"], "upstream": {"runner-lab": "已测工作流平台", "protocol-lab": "已测协议平台", "M0-S04": "兼容子集与关键缺口"}, "tasks": []},
+    {"id": "amd64", "parent": "M0-S01", "title": "原生 amd64 对照", "status": "待取证", "stages": ["M0"], "note": "已核对五个 amd64 镜像的子 manifest 和 config。取得独享原生 Linux amd64 目标后先执行原样工具链，镜像原件的 Docker daemon 边界另行评审。", "sources": ["first-support-combination", "runner"], "upstream": {}, "tasks": []},
+    {"id": "freeze", "parent": "M0-S01", "title": "支持组合冻结", "status": "待决定", "stages": ["M0"], "note": "已列明复现版本、Digest、平台与执行边界。取得原生 amd64 和 GitHub 普通角色证据后，按 M0 出口评审可声明的支持组合。", "sources": ["first-support-combination", "exit", "now"], "upstream": {"runner-lab": "已测工作流平台", "protocol-lab": "已测协议平台", "M0-S04": "兼容子集与关键缺口"}, "tasks": []},
     {"id": "gitea", "parent": "TOP-BASE", "title": "Gitea 权威数据与公开入口", "status": "进行中", "stages": ["M0", "M1"], "note": "Git、Issue、PR、Actions、Packages 与 Release 的权威数据归独立 Gitea。产品仅经公开接口交换数据。", "sources": ["arch", "model", "protocol"], "upstream": {"protocol-lab": "固定版本的实测实例"}, "tasks": []},
     {"id": "git-refs", "parent": "gitea", "title": "Git、仓库与固定引用", "status": "范围已验", "stages": ["M0"], "note": "隔离仓库的 HTTPS 推送、分支与 Tag、按完整提交 SHA 检出已有实测。SSH 和完整代码浏览随产品验收。", "sources": ["rest", "runner", "runs"], "upstream": {}, "tasks": []},
     {"id": "native", "parent": "gitea", "title": "原生页面、SSH 与导航扩展", "status": "待开始", "stages": ["M1"], "note": "工作台将高级 PR 评审、冲突处理和原生日志导向底座；Git HTTP / SSH 与原生站点保留各自入口。", "sources": ["arch", "ui"], "upstream": {"git-refs": "仓库与 ref 上下文"}, "tasks": []},

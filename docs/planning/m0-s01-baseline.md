@@ -2,6 +2,20 @@
 
 初始核查日期：2026-11-01（Asia/Shanghai）；2026-11-04 同步后续取证入口，不表示重新核查全部候选来源。任务 M0-01 进行中；本页维护官方来源、候选和隔离方案；已按用户要求调整为本机 Docker 优先，支持组合仍需按实际证据最终冻结。范围沿用[M0 子专题计划](m0-validation.md)；初始静态取证见[来源记录](../records/2026-11-01-m0-s01-review.md)和[元数据](../records/2026-11-01-m0-s01-sources.json)，本机准备与协议结果见[本机验证记录](../records/2026-11-01-m0-local-validation.md)，后续身份 / Issue / Release / OCI 范围见[当日回顾](../records/2026-11-04-day-review.md)。
 
+## 首批组合与支持边界
+
+2026-11-30，以下输入用于 M0 后续复现。沿用两套环境各自的版本、平台和执行配置。更改候选时按受影响的路径复验。 [组合核对与完整 Digest](../records/2026-11-30-m0-first-support-combination.md)
+
+| 用途 | 复现组合与证据范围 |
+| --- | --- |
+| 上游身份与协议 | OrbStack `linux/arm64`，Engine `29.8.2` / Compose `5.5.0`，Gitea `28.2.0-rootless`、PostgreSQL `18.6-bookworm`。固定镜像 index 与受控 OAuth 配置，覆盖已归档的普通用户、身份、Issue、Release、OCI 切片。 [本机契约入口](../../tests/contracts/m0/README.md) |
+| 工作流与制品 | UTM `4.7.5`、Debian 13 `20261123-2671`、`linux/arm64`、Engine `26.1.5+dfsg1` / API `1.45`、同版 Gitea 与 PostgreSQL、基础 Runner `5.2.4`、固定 arm64 job 镜像。单镜像组合使用独立 rootless BuildKit `0.35.1`。首版受控手动派发固定模板、只读入口和仓库级 Runner，原生 `environment` 审批依赖按明确拒绝处理。 [Runner 与镜像](../../tests/contracts/m0/compat/runner-runbook.md) · [首版兼容边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
+| 应用工具链 | Go `1.27.3`、Node `24.22.2`、npm `11.19.1` 已在 arm64 工作流 job 验证，作为 M1 工程候选。 [工具链实测](../records/2026-11-24-m0-runner-arm64.md) |
+| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对。先在获准独享 daemon 上运行原样工具链工作流，镜像原件的 Docker daemon 访问边界单独审查。 [amd64 输入与顺序](../../tests/contracts/m0/compat/runner-runbook.md#固定输入与待回填项) |
+| 发行目标候选 | 保留 Linux x86_64、Engine `29.9.2` / Compose `5.6.1` 的规划参考。正式支持使用明确选定并实测的版本，安装、升级及恢复按 M6 验收。 [部署策略](../deployment/strategy.md) |
+
+GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/m0/compat/README.md)
+
 ## 候选选择
 
 以下是首个验证候选，不是已支持版本或安装指令。保留精确版本，实际使用时同时固定制品校验值；变更候选先记录原因与受影响契约，不自动追踪 `latest`。

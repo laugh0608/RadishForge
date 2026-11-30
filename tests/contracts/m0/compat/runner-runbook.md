@@ -94,6 +94,8 @@ python3 scripts/m0_image_source.py "$pulled_image_dir" "$workflow_digest" "$comm
 
 job 镜像来源为 Gitea 官方镜像。Docker Hub 返回的 index 为 `sha256:139605d4a6ab61e48dfd7687b11184881c2d7fcf06bf739e9cadb34f73deb51d`，已校验 index / 子 manifest 响应字节、Registry 摘要及镜像配置摘要。配置声明版号 `v26.11.16`、源码修订 `e5e94cda9983fdef6ce541b216d36be73240d8ab` 和 MIT，镜像内组件另循各自许可。amd64 压缩层合计 582,964,476 字节，实际运行时与镜像拉取仍待目标机验证。 [发行说明](https://blog.gitea.com/runner-images-ubuntu-26.04/) · [镜像源码修订](https://gitea.com/gitea/runner-images/src/commit/e5e94cda9983fdef6ce541b216d36be73240d8ab)
 
+2026-11-30 已核对 Gitea、PostgreSQL、Runner、job 与 BuildKit 的 `linux/amd64` 子 manifest 和 config。首个原生 amd64 批次只使用前四个镜像，运行一条原样工具链工作流，无 Registry 写凭据。原始镜像工作流显式使用 `docker-container` driver，其独立 Docker daemon 访问边界待评审。受限 BuildKit 适配如入选，另存样例差异和运行结果。 [完整静态 Digest 和压缩层预算](../../../../docs/records/2026-11-30-m0-first-support-combination.md#amd64-固定输入的静态核对) · [原始镜像工作流](m0-image.yml)
+
 ## 隔离与操作前检查
 
 1. 候选预算为 4 vCPU、6 GiB 内存、12 GiB 可用磁盘、2 GiB 外部下载、90 分钟总窗口，末段预留 15 分钟导出和清理。Runner 容量 1，单 job 上限建议 8 分钟，失联单批观察上限 15 分钟。根据目标机实际镜像、工具链和链路复核，超预算即停。拉取前明确下载坐标、目标 daemon 的数据目录、缓存归属及清理方式。

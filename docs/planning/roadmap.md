@@ -8,6 +8,8 @@ M0 已取得 Gitea Runner 在专用 arm64 VM 上的首条私有工作流证据�
 
 固定模板的单一私有 Issue 列表在 arm64 上通过手动派发准入验证，已确认作为首版「需适配」路径。依赖原生环境审批的单字段变体已取得受控仓库拒绝及零新增 run / job 证据，最终支持组合仍按 M0 出口收口。 [受控模板准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [环境字段拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md)
 
+首批复现组合已区分 arm64 协议、arm64 工作流和发行候选，amd64 输入已完成镜像元数据核对。原生 amd64 工作流和 GitHub 普通角色仍待实测。 [首批组合与边界](m0-s01-baseline.md#首批组合与支持边界)
+
 G0 已启用 GitHub 主线必需检查，并完成合入、回流及手动 CI 验收。 [验收记录](../records/2026-11-24-candidate-quality.md)
 
 | 阶段 | 目标与可展示结果 | 依赖 / 出口 |
