@@ -62,6 +62,18 @@ python3 scripts/m0_image_source.py "$pulled_image_dir" "$workflow_digest" "$comm
 2. 用[固定配置](arm64-readgate.conf)启动临时入口，核验配置摘要、上游 TLS、匿名读取和方法拒绝。按[实测记录](../../../../docs/records/2026-11-24-m0-arm64-readgate.md)固定 nginx 包。为本仓库注册单槽 Runner，标签 `rf-readonly-arm64` 绑定本操作单的 arm64 job 镜像；job 禁用 Docker socket，丢弃全部 capabilities，启用 no-new-privileges。唯一 bind mount 为只读任务 CA。
 3. 普通写者将[工作流](m0-readgate-arm64.yml)装入合成私有仓库，创建种子 Issue；独立读者核对源码与初始对象。写者派发一次。读者在终态核对 SHA、run / attempt / job、日志和对象集合。按派发前日志偏移核对入口仅转发一次 GET；拒绝的 POST 应无上游状态，写者从控制网提交同一合成内容后才出现第二条 Issue。导出摘要并按本操作单注销 Runner、停止入口、移除 VM。
 
+### 受控模板的调度前准入
+
+本批对应 M0-04。2026-11-30 已在单一私有 Issue 列表候选上完成三组实测，沿用上节模板、只读入口和仓库级 Runner。固定版派发以请求中的分支或 Tag 解析目标提交，再从该提交读取 YAML。OpenAPI 请求正文只声明 `ref` 和 `inputs`，没有模板摘要或 Runner 配置摘要参数。Gitea 的两个默认发现目录都要纳入保护。 [实测及清理](../../../../docs/records/2026-11-30-m0-arm64-template-admission.md) · [固定 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json) · [派发实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/services/actions/workflow.go) · [默认发现目录](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/modules/setting/actions.go)
+
+1. 使用 `owner/private-source` 的新隔离仓库。所有者布置固定模板与种子 Issue，公开 API 读回初始完整 SHA、模板 SHA-256 `7d92ba457009cf5df81ca446b3d23705c7e65eaf9097c5b77a6b483907b11b3a`、入口配置 SHA-256 `3d849801e85a1bd7a0a609b40d9dfcb1601d3ea668141f2fb945a0b12546ad72`、所有初始可派发 refs 和空运行集合。仅该模板声明 `workflow_dispatch`。读回有效发现目录、scoped workflow 来源及可见 Runner，确认没有额外工作流、继承 Runner、已有队列或历史重跑。正向派发前核对只读入口 TLS 和执行网隔离。
+2. 由所有者通过 `/branch_protections` 设置 `rule_name: '**'`、`protected_file_patterns: '.github/workflows/**;.gitea/workflows/**'`、`enable_push: true`，关闭 force push 和普通写者豁免。通过 `/tag_protections` 设置 `name_pattern: '/^.*$/'`，仅允许所有者修改 Tag。读回有效规则及次序。Runner 配置置于写者不可写的任务路径，启动前核对实际配置文件摘要、挂载、标签及 job 镜像 Digest，运行期间保持同一配置。用有 Code / Actions 写权限的普通写者提交一处无关文件的常规改动，确认角色与正向通道；另用独立读者查询运行与 job，所有者核对 Runner 管理设置。 [分支与文件匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_branch.go) · [Tag 匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_tag.go)
+3. **获准模板。** Runner 启动配置在 `container.valid_volumes` 中仅许可任务 CA 源文件的 `:ro` 挂载，并核对实际 job 内的 `/rf-ca.pem`。写者手动派发已读回的分支一次。独立读者按回执核对 `head_sha`、模板原始字节、run / attempt / job、Runner ID、终态和只读日志标记。出现源 SHA、镜像或配置不一致时保存首次回读并停止。 [固定 Runner 配置说明](https://gitea.com/gitea/runner/src/commit/ffd80101a317d6c3ef922dfb4856b629b3d60064/internal/pkg/config/config.example.yaml)
+4. **改动模板。** 写者用两个无副作用提交分别尝试变更现有模板的显示名、在备用发现目录增加等效合成模板。覆盖已保护分支上的更新、含 `/` 的新分支创建和受保护的新 Tag，另以 Contents API 对现有模板做一次相同改动的拒绝对照。用真实拒绝回执和独立 ref 回读确认未进入可派发集合。对拒绝创建的完整 ref 使用原生 API 手动派发对账，保留错误原因与 run / job 集合前后差值。
+5. **选择其他执行配置。** 写者提交仅变更 `runs-on` 的合成版本，分别核对模板更新被拒和已注册的 Runner 配置保持原摘要；同一身份调用仓库级 Runner 注册令牌入口，预期拒绝，由所有者核对 Runner 集合。独立读者再次核对零新增 run / job。仅因没有匹配 Runner 而排队仍算准入失败。
+
+普通写者能够新增可派发的未审阅模板、调度未获准配置，或出现任何未经准入的 run / job 时，停止后续派发并记录具体入口、状态和解除条件。响应丢失先按唯一 ref、SHA 和运行集合只读对账，无法归因时保留未知且零自动重试。结束沿用本操作单的 Runner 注销、VM 和端口清理条件。该切片仅评价已测手动派发路径；环境审批和其它兼容用例按各自验收执行。
+
 ## 固定输入与待回填项
 
 | 输入 | 本批候选与核对方式 |

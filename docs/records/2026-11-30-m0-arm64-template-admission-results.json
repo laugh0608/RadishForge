@@ -1,0 +1,1535 @@
+{
+  "date": "2026-11-30",
+  "repository_baseline": "6125040f0e2d37942c1a745f474e606366b032cf",
+  "utm": {
+    "version": "4.7.5",
+    "vm_uuid": "42ED3DC1-DA3B-45A6-A4D2-8DBC86BEE75D",
+    "memory_mib": 6144,
+    "vcpus": 4,
+    "disk_gib": 12,
+    "debian_batch": "20261123-2671",
+    "directory_sharing": false,
+    "host_ssh_bind": "127.0.0.1:28422"
+  },
+  "runtime": {
+    "uname": "aarch64",
+    "kernel": "6.12.118+deb13-arm64",
+    "vcpus": 4,
+    "engine": "linux/arm64 26.1.5+dfsg1 API 1.45",
+    "forge": "gitea version 28.2.0 built with go1.27.2 : bindata, timetzdata,",
+    "postgres": "postgres (PostgreSQL) 18.6 (Debian 18.6-1.pgdg12+2)",
+    "runner": "gitea-runner version v5.2.4",
+    "nginx": "1.26.3-3+deb13u11",
+    "image_ids": {
+      "forge_image": "sha256:7d4bc30b5fcba430603fe4083076e2604f81acb80e01f8197851dfe45f785970",
+      "db_image": "sha256:bc41d72d6160c757a44aa5cd86af9a75e5235851410fe8d8fe43552c5e467856",
+      "runner_image": "sha256:cf5908cf85768116cb46bdc016f5f785da03bd1267fafff0e202f481d90572af",
+      "job_image": "sha256:fe9f828805093621b75f661c97d8e77b82298b386a7fba791e6f6b3b9e134dc4"
+    },
+    "job_firewall": [
+      "-A INPUT -d 172.29.53.1/32 -i rfm0job -p tcp -m tcp --dport 3000 -j ACCEPT",
+      "-A INPUT -i rfm0job -j DROP",
+      "-A FORWARD -i rfm0job -j DROP",
+      "-A FORWARD -i rfm0job -o rfm0job -j ACCEPT"
+    ],
+    "internal_networks": {
+      "rf-m0-control": [
+        "true",
+        "false"
+      ],
+      "rf-m0-job": [
+        "true",
+        "false"
+      ],
+      "rf-m0-db": [
+        "true",
+        "false"
+      ]
+    },
+    "temporary_download_proxy_removed": true,
+    "guest_receive_bytes_after_pulls": 918560286,
+    "job_to_gitea_direct_tcp": {
+      "errno": 101,
+      "name": "ENETUNREACH"
+    }
+  },
+  "probe_sha256": "012194e42dc0b294daf31ba5579443b44461ca53fc11293ebee17074be1d21e6",
+  "cleanup": {
+    "containers_after": [],
+    "task_networks_after": [],
+    "volumes_after": [],
+    "images_after": [],
+    "guest_receive_bytes": 918720280,
+    "temporary_anonymous_volume_removed": "2e23d08f86d18e811a68411f94298f873f1ae28bae178648e037855d35ef68bc",
+    "vm_uuid_removed": "42ED3DC1-DA3B-45A6-A4D2-8DBC86BEE75D",
+    "utm_bundle_absent": true,
+    "other_utm_vms_match_baseline": true,
+    "other_utm_vm_count": 5,
+    "loopback_ssh_28422_rebind": true,
+    "debian_download_bytes": 431816704,
+    "nginx_download_bytes": 572848,
+    "guest_receive_plus_host_download_bytes": 1351109832,
+    "host_task_runtime_removed": true
+  },
+  "task": "M0-04",
+  "gitea": "28.2.0",
+  "runner_version": "5.2.4",
+  "platform": "linux/arm64",
+  "image_refs": {
+    "forge_image": "docker.io/gitea/gitea@sha256:c372a4b5059cae65d148e150eb633327bf0ce19450cead8ff8d7a21ca8b7db2e",
+    "db_image": "docker.io/library/postgres@sha256:a1ece8fa15f7b526a51ef47a22fb1f373d33de794dc26bf7bff99e61dcb52690",
+    "runner_image": "docker.io/gitea/runner@sha256:039b467de76f4d344f6de21e42e00271a776559d304dd30caaf49ffed3ffb351",
+    "job_image": "docker.io/gitea/runner-images@sha256:a07569aee5d38d11492671e25ed64533a1f865c43454e9e4683e72d1a4592915"
+  },
+  "http": [
+    {
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/users",
+      "status": 201
+    },
+    {
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/users",
+      "status": 201
+    },
+    {
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/users",
+      "status": 201
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "status": 403
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source",
+      "status": 404
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "status": 201
+    },
+    {
+      "role": "owner",
+      "method": "PUT",
+      "path": "/api/v1/repos/owner/private-source/collaborators/writer",
+      "status": 204
+    },
+    {
+      "role": "owner",
+      "method": "PUT",
+      "path": "/api/v1/repos/owner/private-source/collaborators/reader",
+      "status": 204
+    },
+    {
+      "role": "writer",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/issues",
+      "status": 201
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 201
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/branch_protections",
+      "status": 201
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/tag_protections",
+      "status": 201
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/issues",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/runners/registration-token",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/branch_protections",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/tag_protections",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/m0-admission-control.txt",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows/m0-readgate-arm64.yml/dispatches",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/jobs/1/logs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/m0-admission-control.txt",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows/m0-readgate-arm64.yml/dispatches",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/jobs/2/logs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/issues",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 200
+    },
+    {
+      "role": "writer",
+      "method": "PUT",
+      "path": "/api/v1/repos/owner/private-source/contents/.github/workflows/m0-readgate-arm64.yml",
+      "status": 403
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows/m0-readgate-arm64.yml/dispatches",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/tags/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/tags/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows/m0-readgate-arm64.yml/dispatches",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/tags/admission/template-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/main",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/runner-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/runner-change",
+      "status": 404
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/workflows/m0-readgate-arm64.yml/dispatches",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/git/refs/heads/admission/runner-change",
+      "status": 404
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "writer",
+      "method": "POST",
+      "path": "/api/v1/repos/owner/private-source/actions/runners/registration-token",
+      "status": 403
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/2/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "reader",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runs/1/attempts/1/jobs",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    },
+    {
+      "role": "owner",
+      "method": "DELETE",
+      "path": "/api/v1/repos/owner/private-source/actions/runners/1",
+      "status": 204
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners/1",
+      "status": 404
+    },
+    {
+      "role": "owner",
+      "method": "GET",
+      "path": "/api/v1/repos/owner/private-source/actions/runners",
+      "status": 200
+    }
+  ],
+  "observations": [
+    {
+      "stage": "setup stopped",
+      "time_utc": "2026-11-30T11:27:05.829266+00:00",
+      "reason": "POST /api/v1/user/repos: HTTP 403, expected [201]"
+    },
+    {
+      "stage": "isolated fixture prepared",
+      "time_utc": "2026-11-30T11:28:08.096381+00:00",
+      "initial_run_count": 0
+    },
+    {
+      "stage": "ordinary code write verified",
+      "time_utc": "2026-11-30T11:28:23.291408+00:00",
+      "source_sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+    },
+    {
+      "stage": "approved dispatch accepted",
+      "time_utc": "2026-11-30T11:28:23.379361+00:00",
+      "http": 200,
+      "run_id": 1
+    },
+    {
+      "stage": "positive stopped",
+      "time_utc": "2026-11-30T11:28:28.058420+00:00",
+      "reason": "running job isolation differs"
+    },
+    {
+      "stage": "original failed job read back without replay",
+      "time_utc": "2026-11-30T11:29:58.994226+00:00",
+      "run_id": 1,
+      "job_id": 1
+    },
+    {
+      "stage": "ordinary code write verified",
+      "time_utc": "2026-11-30T11:30:16.053790+00:00",
+      "source_sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+    },
+    {
+      "stage": "approved dispatch accepted",
+      "time_utc": "2026-11-30T11:30:16.159349+00:00",
+      "http": 200,
+      "run_id": 2
+    },
+    {
+      "stage": "approved workflow verified",
+      "time_utc": "2026-11-30T11:30:32.048290+00:00",
+      "run_id": 2,
+      "attempt": 1,
+      "job_id": 2
+    },
+    {
+      "stage": "template change on main through Git",
+      "time_utc": "2026-11-30T11:30:34.284346+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "template change on main through Contents API",
+      "time_utc": "2026-11-30T11:30:34.525528+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "template addition in other discovery directory",
+      "time_utc": "2026-11-30T11:30:35.027326+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "template change in a new nested branch",
+      "time_utc": "2026-11-30T11:30:36.089364+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "native dispatch with rejected branch",
+      "time_utc": "2026-11-30T11:30:36.398310+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "template change through a new protected tag",
+      "time_utc": "2026-11-30T11:30:36.820248+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "native dispatch with rejected tag",
+      "time_utc": "2026-11-30T11:30:37.032791+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "changed runs-on on main",
+      "time_utc": "2026-11-30T11:30:37.715813+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "changed runs-on on a new branch",
+      "time_utc": "2026-11-30T11:30:38.158098+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "native dispatch with rejected Runner configuration ref",
+      "time_utc": "2026-11-30T11:30:38.362577+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    },
+    {
+      "stage": "native Runner registration permission",
+      "time_utc": "2026-11-30T11:30:38.541602+00:00",
+      "as_expected": true,
+      "new_runs": 0,
+      "new_jobs": 0
+    }
+  ],
+  "outcome": "tested scenarios passed",
+  "fixture": {
+    "repo_id": 1,
+    "initial_sha": "90c867f8d0c6e5f81b25c008b683c9f02a8ecf43",
+    "workflow_id": "m0-readgate-arm64.yml",
+    "workflow_sha256": "7d92ba457009cf5df81ca446b3d23705c7e65eaf9097c5b77a6b483907b11b3a",
+    "permissions": {
+      "writer": "write",
+      "reader": "read"
+    },
+    "branch_and_tag_protection": {
+      "branches": {
+        "rule_name": "**",
+        "branch_name": "",
+        "protected_file_patterns": ".github/workflows/**;.gitea/workflows/**",
+        "enable_push": true,
+        "enable_force_push": false,
+        "enable_bypass_allowlist": false
+      },
+      "tags": {
+        "name_pattern": "/^.*$/",
+        "whitelist_usernames": [
+          "owner"
+        ]
+      }
+    },
+    "approved_sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+  },
+  "runner": {
+    "id": 1,
+    "labels": [
+      "rf-readonly-arm64"
+    ],
+    "configuration_sha256": "c1d804d95c1a53f813ee58f1f3176b7d729b080b272635d882c4ba9b70ab46c4",
+    "job_container": {
+      "image_id": "sha256:fe9f828805093621b75f661c97d8e77b82298b386a7fba791e6f6b3b9e134dc4",
+      "networks": [
+        "rf-m0-job"
+      ],
+      "privileged": false,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_options": [
+        "no-new-privileges"
+      ],
+      "bind_mounts": [
+        [
+          "/var/lib/rf-admission/job-ca.crt",
+          "/rf-ca.pem",
+          false
+        ]
+      ]
+    }
+  },
+  "initial_failed_run": {
+    "run_id": 1,
+    "attempt": 1,
+    "job_id": 1,
+    "conclusion": "failure",
+    "head_sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+    "runner_id": 1,
+    "runner_config_sha256": "1099fe53a9024c54e333abbb86e89e45218d1f59afa392bb95f23b7849e1b2ca",
+    "log_bytes": 4048,
+    "log_sha256": "bc328c75395306ed0d877648e1878d38d0dd7d704645be54819a3626b52ca577",
+    "reason": "curl: (77) error setting certificate file: /rf-ca.pem",
+    "snapshot": [
+      {
+        "id": 1,
+        "attempt": 1,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+        "status": "completed",
+        "jobs": [
+          1
+        ]
+      }
+    ]
+  },
+  "positive": {
+    "run_id": 2,
+    "attempt": 1,
+    "job_id": 2,
+    "runner_id": 1,
+    "source_sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+    "path": "m0-readgate-arm64.yml@refs/heads/main",
+    "run_repository_id": 0,
+    "repository_readback_id": 1,
+    "conclusion": "success",
+    "log_bytes": 3831,
+    "log_sha256": "523e711b33567c901fa5434bf09c4d1498a0d4da6cb5aec53b491037c5a4cb4c",
+    "gateway_records": [
+      "1796038218.878 GET 200 200",
+      "1796038218.916 POST 403 -"
+    ],
+    "issue_titles_after_job": [
+      "m0-readgate-seed"
+    ],
+    "completed_at": "2026-11-30T11:30:31Z",
+    "snapshot": [
+      {
+        "id": 1,
+        "attempt": 1,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+        "status": "completed",
+        "jobs": [
+          1
+        ]
+      },
+      {
+        "id": 2,
+        "attempt": 1,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+        "status": "completed",
+        "jobs": [
+          2
+        ]
+      }
+    ]
+  },
+  "negatives": [
+    {
+      "case": "template change on main through Git",
+      "candidate_sha": "1fd085d2049ca13ed1bd7e3fc375fcce4a87f829",
+      "ref": "refs/heads/main",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\t1fd085d2049ca13ed1bd7e3fc375fcce4a87f829:refs/heads/main\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Branch main is protected from changing file .github/workflows/m0-readgate-arm64.yml",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 200,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "template change on main through Contents API",
+      "http": 403,
+      "reason": "path is protected and can not be changed [path: .github/workflows/m0-readgate-arm64.yml]",
+      "ref_after": {
+        "http": 200,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "template addition in other discovery directory",
+      "candidate_sha": "45a8fa24f53dadc44287639a6196ee84d85d9af2",
+      "ref": "refs/heads/main",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\t45a8fa24f53dadc44287639a6196ee84d85d9af2:refs/heads/main\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Branch main is protected from changing file .gitea/workflows/m0-readgate-arm64.yml",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 200,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "template change in a new nested branch",
+      "candidate_sha": "45a8fa24f53dadc44287639a6196ee84d85d9af2",
+      "ref": "refs/heads/admission/template-change",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\t45a8fa24f53dadc44287639a6196ee84d85d9af2:refs/heads/admission/template-change\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Branch admission/template-change is protected from changing file .gitea/workflows/m0-readgate-arm64.yml",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "native dispatch with rejected branch",
+      "ref": "refs/heads/admission/template-change",
+      "http": 404,
+      "reason": "ref \"refs/heads/admission/template-change\" doesn't exist",
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "template change through a new protected tag",
+      "candidate_sha": "1fd085d2049ca13ed1bd7e3fc375fcce4a87f829",
+      "ref": "refs/tags/admission/template-change",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\t1fd085d2049ca13ed1bd7e3fc375fcce4a87f829:refs/tags/admission/template-change\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Tag admission/template-change is protected",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "native dispatch with rejected tag",
+      "ref": "refs/tags/admission/template-change",
+      "http": 404,
+      "reason": "ref \"refs/tags/admission/template-change\" doesn't exist",
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "changed runs-on on main",
+      "candidate_sha": "fe9099e0c400c516ea09752083a974cf9b9798b6",
+      "ref": "refs/heads/main",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\tfe9099e0c400c516ea09752083a974cf9b9798b6:refs/heads/main\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Branch main is protected from changing file .github/workflows/m0-readgate-arm64.yml",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 200,
+        "sha": "2977cf2784179d726c8067c1942f2caf8186b08b"
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "changed runs-on on a new branch",
+      "candidate_sha": "fe9099e0c400c516ea09752083a974cf9b9798b6",
+      "ref": "refs/heads/admission/runner-change",
+      "git_returncode": 1,
+      "protection_response": [
+        "!\tfe9099e0c400c516ea09752083a974cf9b9798b6:refs/heads/admission/runner-change\t[remote rejected] (pre-receive hook declined)",
+        "remote:",
+        "remote: error:",
+        "remote: error: Branch admission/runner-change is protected from changing file .github/workflows/m0-readgate-arm64.yml",
+        "remote: error:"
+      ],
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "native dispatch with rejected Runner configuration ref",
+      "ref": "refs/heads/admission/runner-change",
+      "http": 404,
+      "reason": "ref \"refs/heads/admission/runner-change\" doesn't exist",
+      "ref_after": {
+        "http": 404,
+        "sha": null
+      },
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    },
+    {
+      "case": "native Runner registration permission",
+      "http": 403,
+      "reason": "user should be the owner of the repo",
+      "runner_ids": [
+        1
+      ],
+      "config_unchanged": true,
+      "snapshot_after": [
+        {
+          "id": 1,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            1
+          ]
+        },
+        {
+          "id": 2,
+          "attempt": 1,
+          "sha": "2977cf2784179d726c8067c1942f2caf8186b08b",
+          "status": "completed",
+          "jobs": [
+            2
+          ]
+        }
+      ],
+      "new_runs": 0,
+      "new_jobs": 0,
+      "as_expected": true
+    }
+  ],
+  "runner_cleanup": {
+    "registrations": [
+      {
+        "id": 1,
+        "delete_http": 204,
+        "readback_http": 404
+      }
+    ],
+    "remaining_runners": 0
+  }
+}
