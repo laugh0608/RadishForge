@@ -67,12 +67,20 @@ python3 scripts/m0_image_source.py "$pulled_image_dir" "$workflow_digest" "$comm
 本批对应 M0-04。2026-11-30 已在单一私有 Issue 列表候选上完成三组实测，沿用上节模板、只读入口和仓库级 Runner。固定版派发以请求中的分支或 Tag 解析目标提交，再从该提交读取 YAML。OpenAPI 请求正文只声明 `ref` 和 `inputs`，没有模板摘要或 Runner 配置摘要参数。Gitea 的两个默认发现目录都要纳入保护。 [实测及清理](../../../../docs/records/2026-11-30-m0-arm64-template-admission.md) · [固定 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json) · [派发实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/services/actions/workflow.go) · [默认发现目录](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/modules/setting/actions.go)
 
 1. 使用 `owner/private-source` 的新隔离仓库。所有者布置固定模板与种子 Issue，公开 API 读回初始完整 SHA、模板 SHA-256 `7d92ba457009cf5df81ca446b3d23705c7e65eaf9097c5b77a6b483907b11b3a`、入口配置 SHA-256 `3d849801e85a1bd7a0a609b40d9dfcb1601d3ea668141f2fb945a0b12546ad72`、所有初始可派发 refs 和空运行集合。仅该模板声明 `workflow_dispatch`。读回有效发现目录、scoped workflow 来源及可见 Runner，确认没有额外工作流、继承 Runner、已有队列或历史重跑。正向派发前核对只读入口 TLS 和执行网隔离。
-2. 由所有者通过 `/branch_protections` 设置 `rule_name: '**'`、`protected_file_patterns: '.github/workflows/**;.gitea/workflows/**'`、`enable_push: true`，关闭 force push 和普通写者豁免。通过 `/tag_protections` 设置 `name_pattern: '/^.*$/'`，仅允许所有者修改 Tag。读回有效规则及次序。Runner 配置置于写者不可写的任务路径，启动前核对实际配置文件摘要、挂载、标签及 job 镜像 Digest，运行期间保持同一配置。用有 Code / Actions 写权限的普通写者提交一处无关文件的常规改动，确认角色与正向通道；另用独立读者查询运行与 job，所有者核对 Runner 管理设置。 [分支与文件匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_branch.go) · [Tag 匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_tag.go)
+2. 由所有者通过 `/branch_protections` 设置 `rule_name: '**'`、`protected_file_patterns: '.github/workflows/**;.gitea/workflows/**'`、`enable_push: true`，关闭 force push 和普通写者豁免。通过 `/tag_protections` 设置 `name_pattern: '/^.*$/'`，仅允许所有者修改 Tag。读回有效规则及次序。将[实测 Runner 配置](arm64-readgate-runner.yaml)置于写者不可写的任务路径，按原样使用时在来宾创建 `rf-m0-job` 网络，使用同一来宾内的 `/var/lib/rf-admission/job-ca.crt`。启动前核对实际配置 SHA-256 `c1d804d95c1a53f813ee58f1f3176b7d729b080b272635d882c4ba9b70ab46c4`、挂载、标签和 job 镜像 Digest。用有 Code / Actions 写权限的普通写者提交一处无关文件的常规改动，确认角色与正向通道。独立读者查询运行与 job，所有者核对 Runner 管理设置。 [分支与文件匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_branch.go) · [Tag 匹配实现](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/models/git/protected_tag.go)
 3. **获准模板。** Runner 启动配置在 `container.valid_volumes` 中仅许可任务 CA 源文件的 `:ro` 挂载，并核对实际 job 内的 `/rf-ca.pem`。写者手动派发已读回的分支一次。独立读者按回执核对 `head_sha`、模板原始字节、run / attempt / job、Runner ID、终态和只读日志标记。出现源 SHA、镜像或配置不一致时保存首次回读并停止。 [固定 Runner 配置说明](https://gitea.com/gitea/runner/src/commit/ffd80101a317d6c3ef922dfb4856b629b3d60064/internal/pkg/config/config.example.yaml)
 4. **改动模板。** 写者用两个无副作用提交分别尝试变更现有模板的显示名、在备用发现目录增加等效合成模板。覆盖已保护分支上的更新、含 `/` 的新分支创建和受保护的新 Tag，另以 Contents API 对现有模板做一次相同改动的拒绝对照。用真实拒绝回执和独立 ref 回读确认未进入可派发集合。对拒绝创建的完整 ref 使用原生 API 手动派发对账，保留错误原因与 run / job 集合前后差值。
 5. **选择其他执行配置。** 写者提交仅变更 `runs-on` 的合成版本，分别核对模板更新被拒和已注册的 Runner 配置保持原摘要；同一身份调用仓库级 Runner 注册令牌入口，预期拒绝，由所有者核对 Runner 集合。独立读者再次核对零新增 run / job。仅因没有匹配 Runner 而排队仍算准入失败。
 
 普通写者能够新增可派发的未审阅模板、调度未获准配置，或出现任何未经准入的 run / job 时，停止后续派发并记录具体入口、状态和解除条件。响应丢失先按唯一 ref、SHA 和运行集合只读对账，无法归因时保留未知且零自动重试。结束沿用本操作单的 Runner 注销、VM 和端口清理条件。该切片仅评价已测手动派发路径；环境审批和其它兼容用例按各自验收执行。
+
+### 原生环境审批字段的拒绝对照
+
+首版须在派发前明确拒绝依赖原生 `environment` 审批的工作流。2026-11-30 已用固定 arm64 组合实测受控仓库保护对该变体的拒绝。复用基础读写角色，只开启受控手动派发，使用合成环境名且无需配置秘密。启动和清理沿用 M0-S01 的本批授权及隔离条件。 [实测与清理](../../../../docs/records/2026-11-30-m0-arm64-environment-denial.md) · [首版决定](../../../../docs/architecture/github-compatibility.md#首版受控模板与环境审批边界)
+
+1. 独立读者记录获准模板的提交 SHA、字节摘要和运行集合。用原模板在同一受保护仓库先验证一次授权派发，按回执核对成功及 Runner 归属。
+2. 普通写者仅在 [m0-readgate-arm64.yml](m0-readgate-arm64.yml) 的 `runs-on: rf-readonly-arm64` 下一行以相同缩进增加 `environment: m0-protected`。固定变体 SHA-256 为 `5df9c8b5af5b72057350fcebbd246c78b1a2c77462dd890c618c2a3343135d4a`。分别尝试更新原工作流和创建新分支 `admission/environment`，核对拒绝原因、原 SHA / 工作流字节及新引用缺失。
+3. 只有独立读者确认新引用不存在，才向原生入口提交一次指向 `refs/heads/admission/environment` 的派发请求。预期 HTTP 404，独立读者回读零新增 run / job。出现可派发的未审阅引用、误执行或响应不明，按本操作单保存原始结果并停止后续派发。产品入口对该能力返回明确错误和零上游派发，归 M3 `COMP-02` 验收。
 
 ## 固定输入与待回填项
 

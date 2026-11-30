@@ -1,0 +1,21 @@
+log:
+  level: info
+runner:
+  file: /data/.runner
+  capacity: 1
+  timeout: 8m
+  insecure: false
+  patch_actions: false
+  labels:
+    - rf-readonly-arm64:docker://docker.io/gitea/runner-images@sha256:a07569aee5d38d11492671e25ed64533a1f865c43454e9e4683e72d1a4592915
+cache:
+  enabled: false
+container:
+  network: rf-m0-job
+  privileged: false
+  options: '--add-host=read.m0.test:172.29.53.1 --cap-drop=ALL --security-opt=no-new-privileges --volume /var/lib/rf-admission/job-ca.crt:/rf-ca.pem:ro --memory=1g --cpus=1.5 --pids-limit=256'
+  valid_volumes:
+    - /var/lib/rf-admission/job-ca.crt:ro
+  docker_host: '-'
+  force_pull: false
+  force_rebuild: false

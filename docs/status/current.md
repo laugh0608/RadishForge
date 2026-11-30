@@ -1,12 +1,14 @@
 # 当前状态
 
-更新日期：2026-11-30。本次完成固定 arm64 组合下受控模板的调度前准入取证，已同步[架构与进度图](../architecture/architecture-map.html)。产品阶段仍为 M0。
+更新日期：2026-11-30。固定 arm64 组合下，受控模板准入及原生环境审批字段的拒绝均已完成取证，已同步[架构与进度图](../architecture/architecture-map.html)。产品阶段仍为 M0。
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
 11 月 24 日收工。主线 CI 门禁已验收，G23 目标缺失时零发布 PATCH，专用 arm64 VM 上的私有工作流已贯通至单镜像和 Release 附件。`162d0e7` 记录了固定模板的只读入口。M0 继续进行，下次先评审首版是否接受受控模板。 [当日提交与证据复核](../records/2026-11-24-day-review.md) · [接续事项与验收条件](../planning/m0-validation.md#接续事项)
 
-11 月 30 日，单一私有 Issue 列表固定模板通过三组 arm64 准入对照。普通写者成功派发获准模板，改动模板和 `runs-on` 的负例共 11 项，独立读者逐项确认零新增 run / job。首次派发的 CA 挂载失败保留，补齐单文件只读挂载后以同一 SHA 成功新派发。本批资源已清理，候选支持范围待评审。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md)
+11 月 30 日，单一私有 Issue 列表固定模板通过三组 arm64 准入对照。普通写者成功派发获准模板，改动模板和 `runs-on` 的负例共 11 项，独立读者逐项确认零新增 run / job。首次派发的 CA 挂载失败保留，补齐单文件只读挂载后以同一 SHA 成功新派发。本批资源已清理。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md)
+
+同日完成 M0 出口复核。所有者确认采纳该固定模板作为首版「需适配」路径，依赖原生 `environment` 审批的工作流须在派发前明确拒绝。复核后已用固定 Runner 配置实测单字段变体，模板更新 403、分支创建被拒、派发 404，独立读者确认零新增 run / job。最终支持组合仍待冻结。 [首版边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) · [拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md) · [出口复核](../records/2026-11-30-m0-exit-review.md)
 
 2026-11-17 收工前已保存 12 个提交，完成基础 Runner 操作单、OCI 与 Release 定向取证、G06 自助撤销重启复测及 GitHub 参考权限复查。70 项本地测试通过，OrbStack 本批资源已清理。 [提交回顾与收工交接](../records/2026-11-17-day-review.md)
 
@@ -100,7 +102,9 @@ Gitea 对照已由 `d6bd77a` 保存。GitHub 所有者只读 PAT 已实测读取
 
 2026-11-24 所有者另行确认 arm64 专用 VM 路线，授权新建并启动一台 UTM VM、执行首条合成私有工作流及清理。首批已提交 `2151b93`，随后按所有者要求完成 arm64 生命周期批和清理。失联样例中 job 容器先结束，Gitea 在 Runner 退出 11 分 14 秒后记录失败。原生 amd64 兼容验收单列。产品业务工程、宿主工具升级、生产凭据、发布与部署仍按原阶段安排。 [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
 
-2026-11-30 所有者授权在约定预算内新建一台临时 UTM arm64 VM，完成合成私有仓库三组准入实测、归档和清理。保持使用固定版本和 Digest。Runner 注销、来宾资源、VM、临时目录与回环端口均完成清理读回。工作区更改尚未暂存、提交或推送。 [准入与清理记录](../records/2026-11-30-m0-arm64-template-admission.md)
+2026-11-30 所有者授权在约定预算内新建一台临时 UTM arm64 VM，完成合成私有仓库三组准入实测、归档和清理。保持使用固定版本和 Digest。Runner 注销、来宾资源、VM、临时目录与回环端口均完成清理读回。随后按授权在本地 `dev` 提交 `b921c99`。出口复核使用已归档证据与公开契约，后续真实负例仍按 M0-S01 确认本批运行范围。 [准入与清理记录](../records/2026-11-30-m0-arm64-template-admission.md)
+
+2026-11-30 所有者另行授权沿用原资源上限和隔离范围，新建临时 UTM arm64 VM 执行 `environment` 单字段负例及正向对照。取证完成后注销 Runner，确认来宾资源归零、临时 VM 和宿主目录已移除、回环端口已释放。 [本批清理读回](../records/2026-11-30-m0-arm64-environment-denial.md#清理)
 
 ## 当前验证入口
 
@@ -119,7 +123,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **评审首版受控模板支持范围。** 单一列表候选已有调度前准入实测。明确是否采纳这一固定手动派发、仓库保护和 Runner 管理配置，以及仍待验的入口。环境审批按独立的批准、拒绝和秘密隔离条件验收。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [接续事项与验收条件](../planning/m0-validation.md#接续事项)
+1. **收敛首批支持组合。** 以已验收的 arm64 手动派发范围为依据，核对精确版本、平台、Digest、Runner 配置和入口。`environment` 单字段变体的受控仓库拒绝已取证，产品侧拒绝归 M3，手动生产部署的授权与凭据隔离归 M5。 [拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md) · [出口复核](../records/2026-11-30-m0-exit-review.md)
 2. **收口对应权限与平台条件。** GitHub 普通写者及撤权需要独立测试身份与获准仓库；原生 amd64 工作流需要独享的 Linux amd64 目标。条件具备后做对应实测，调整首版承诺须由所有者明确决定。 [差异分组](../architecture/github-compatibility.md#closeout-disposition)
 3. **评审 M0 出口并交接 M1。** 满足[唯一阶段出口](../planning/acceptance.md#m0-exit)才进入原定工程、身份与仓库基础；否则列具名阻塞和解除条件，不新增采用准备阶段。
 

@@ -6,7 +6,7 @@ M0-S04 已固定首批 REST、CLI 与工作流输入。REST 已取得 GitHub 所
 
 M0 已取得 Gitea Runner 在专用 arm64 VM 上的首条私有工作流证据。分支和 Tag 触发、主动失败、取消 / 重跑及 Runner 失联均有独立运行记录。单镜像 Digest 与 Release 已由普通读者独立核对，四份兼容样例已按原件梳理。同组取消已验证，job 权限和环境审批仍约束 M0 出口。M1—M6 待阶段评审。 [arm64 策略实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
 
-固定模板的单一私有 Issue 列表在 arm64 上通过手动派发准入验证，包含获准执行及模板 / Runner 配置变更的拒绝证据。首版支持范围与环境审批仍需按 M0 出口评审。 [受控模板准入实测](../records/2026-11-30-m0-arm64-template-admission.md)
+固定模板的单一私有 Issue 列表在 arm64 上通过手动派发准入验证，已确认作为首版「需适配」路径。依赖原生环境审批的单字段变体已取得受控仓库拒绝及零新增 run / job 证据，最终支持组合仍按 M0 出口收口。 [受控模板准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [环境字段拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md)
 
 G0 已启用 GitHub 主线必需检查，并完成合入、回流及手动 CI 验收。 [验收记录](../records/2026-11-24-candidate-quality.md)
 
