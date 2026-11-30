@@ -1,6 +1,6 @@
 # 2026-11-30 提交回顾与收工交接
 
-以北京时间的提交日期核对本地 Git。收工文档提交前，从前一提交 `1ee77ee` 到 `4bd50b4` 共 10 个当日提交。Gitea 绑定的实现已在随后的工作区实测，代码待提交。
+以北京时间的提交日期核对本地 Git。首轮收工复核覆盖从 `1ee77ee` 之后至 `4bd50b4` 的 10 个提交。随后保存收工文档，复核绑定实测代码与工作区逐字节一致，并单独提交绑定实现。
 
 ## 当日提交
 
@@ -16,15 +16,17 @@
 | `d931f40` | 接入自有 PostgreSQL、显式 `migrate apply / verify` 和只读 `GET /api/v1/ready`。隔离环境覆盖迁移重复执行、并发、回滚、校验和与只读 API 角色。 [迁移实测](2026-11-30-m1-postgres-migrations.md) |
 | `286d2b2` | 接入 React / TypeScript 状态工作台，同源调用由 OpenAPI 生成的客户端。Chrome、Go 服务和隔离 PostgreSQL 跑通 BASE-02。 [工作台实测](2026-11-30-m1-web-foundation.md) |
 | `4bd50b4` | 接入标准 OIDC 授权码、PKCE、回调校验、服务端会话与本地退出。使用合成发行方、Chrome 与隔离 PostgreSQL 验证。Radish 发行方与多发行方行为待验。 [会话实测](2026-11-30-m1-oidc-session.md) |
+| `92be362` | 保存首轮 10 个提交的收工复核，同步架构图、验收与后续事项。 |
+| `c1ad6b2` | 保存已实测的显式 Gitea 绑定，包括 Go、React、OpenAPI、迁移与定向回归。 [绑定实测](2026-11-30-m1-gitea-binding.md) |
 
 ## 代码、文档与证据复核
 
 - 复算固定 Runner YAML 的 SHA-256，与两份 M0 实测 JSON 的记录一致。两批的正向 SHA 和成功终态均一致，11 项准入负例和 3 项审批字段负例均为零新增 run / job。清理回执显示本批 VM、容器、网络、卷、镜像和任务目录均已清理，回环端口可重新绑定。 [准入结果](2026-11-30-m0-arm64-template-admission-results.json) · [审批字段结果](2026-11-30-m0-arm64-environment-denial-results.json)
 - 对照 Go 路由、迁移 CLI、OpenAPI 和 React 生成客户端，核对存活与数据库就绪、迁移与运行角色分工、同源代理及 OIDC 会话。根入口和正式专题已记录当前可运行范围。本地开发工具链与 M0 固定版工作流、发行候选各使用自己的证据。 [总体架构](../architecture/overview.md) · [本地入口](../../README.md) · [部署策略](../deployment/strategy.md)
-- 对照待提交的绑定回调、确认事务、迁移与 React 页面，核对绑定只在原会话确认后保存、账号唯一性与短期凭据处置。工作区已完成真实 Gitea 授权和浏览器确认，使用预置工作台会话夹具。任务、验收与架构图标明代码状态，架构图将资源授权设为接续焦点。 [绑定记录](2026-11-30-m1-gitea-binding.md) · [验收矩阵](../planning/acceptance.md) · [架构与进度图](../architecture/architecture-map.html)
+- 对照绑定回调、确认事务、迁移与 React 页面，核对绑定只在原会话确认后保存、账号唯一性与短期凭据处置。真实 Gitea 授权和浏览器确认使用预置工作台会话夹具。任务、验收与架构图同步了绑定证据，架构图将资源授权设为接续焦点。 [绑定记录](2026-11-30-m1-gitea-binding.md) · [验收矩阵](../planning/acceptance.md) · [架构与进度图](../architecture/architecture-map.html)
 
 ## 收工与接续
 
 收工复核使用本地 Git 对象和归档证据。仓库治理、74 项本地检查与 HTML 地图脚本语法通过，另核对仅叠加本批文档的快照，确认全部本地文件链接可解析。先前绑定批的 Go 测试、前端构建、真实隔离实测和资源清理保留在该批记录。
 
-下次先收口已实测的 Gitea 绑定代码，再接独立 `resource_read`、凭据加密与本地停用。原生 amd64、GitHub 普通角色补证及最终支持冻结按 M0 出口继续。收工提交只保存文档，未推送。 [M1-02 接续事项](../status/current.md#m1-02-接续事项) · [M0 接续事项](../planning/m0-validation.md#接续事项)
+下次接独立 `resource_read`、凭据加密与本地停用。原生 amd64、GitHub 普通角色补证及最终支持冻结按 M0 出口继续。绑定实现与收工文档分别保存在本地提交，未推送。 [M1-02 接续事项](../status/current.md#m1-02-接续事项) · [M0 接续事项](../planning/m0-validation.md#接续事项)

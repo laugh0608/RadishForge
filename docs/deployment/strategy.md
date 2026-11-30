@@ -60,7 +60,7 @@ GRANT UPDATE (idle_expires_at) ON TABLE radishforge.auth_sessions TO radishforge
 
 ### 启用 Gitea 账号绑定
 
-本节配置已随绑定代码在隔离工作区验证。启用需要包含 `0003_gitea_bindings.sql` 的构建，代码目前待提交。迁移角色应用该迁移后，为 API 角色补充绑定事务与记录的最小权限。Gitea 使用独立数据库和角色。 [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
+迁移角色应用 `0003_gitea_bindings.sql` 后，为 API 角色补充绑定事务与记录的最小权限。Gitea 使用独立数据库和角色。 [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.gitea_binding_flows TO radishforge_api;

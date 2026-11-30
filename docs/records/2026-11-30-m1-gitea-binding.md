@@ -1,6 +1,6 @@
 # 2026-11-30 M1-02 显式 Gitea 账号绑定
 
-以本地 `dev` 的 `4bd50b4` 为基线，验证随后的工作区改动。收工时 Go、React、OpenAPI 绑定操作与 `migrations/0003_gitea_bindings.sql` 仍待提交。Go 将固定身份用途的 Gitea OAuth 回调转换为待确认账号。用户在工作台核对登录名和稳定 ID 后提交绑定。PostgreSQL 按工作台身份和底座实例、底座实例和上游账号分别约束唯一性。授权码交换所得 Token 当次使用后丢弃。 [绑定合同](../architecture/identity-access.md#显式-gitea-账号绑定) · [当日回顾](2026-11-30-day-review.md)
+以本地 `dev` 的 `4bd50b4` 为实测基线。验证后的 Go、React、OpenAPI 和迁移代码以相同内容保存在 `c1ad6b2`。Go 将固定身份用途的 Gitea OAuth 回调转换为待确认账号。用户在工作台核对登录名和稳定 ID 后提交绑定。PostgreSQL 按工作台身份和底座实例、底座实例和上游账号分别约束唯一性。授权码交换所得 Token 当次使用后丢弃。 [绑定合同](../architecture/identity-access.md#显式-gitea-账号绑定) · [当日回顾](2026-11-30-day-review.md)
 
 本机运行 Go `1.26.3 darwin/arm64`、Chrome `158.0.8127.38`、OrbStack `linux/arm64` 和缓存的固定镜像。
 

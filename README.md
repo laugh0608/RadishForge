@@ -81,6 +81,6 @@ npm run dev
 
 完成自有数据库迁移后，为 API 角色授予两张会话表的对应权限。注册 OIDC confidential client，并将浏览器可访问的精确回调地址登记为 `<工作台 origin>/api/v1/auth/oidc/callback`。用受限文件保存 `issuer`、`client_id`、`client_secret` 和 `redirect_uri`，将文件路径设在 Go 进程的 `RADISHFORGE_OIDC_CONFIG_FILE`。私有发行方 CA 可通过 `issuer_ca_file` 配置。工作台会按配置显示登录和退出入口。 [OIDC 配置与会话合同](docs/architecture/identity-access.md#oidc-配置与会话合同) · [数据库角色](docs/deployment/strategy.md#启用-oidc-会话)
 
-显式 Gitea 账号绑定已在本地工作区实测，代码尚待提交。绑定使用专用 OAuth 客户端，用户在工作台核对目标账号后明确确认。 [绑定合同](docs/architecture/identity-access.md#显式-gitea-账号绑定) · [实测记录](docs/records/2026-11-30-m1-gitea-binding.md)
+Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE`。启用后，用户在工作台核对目标账号并明确确认。 [绑定配置](docs/architecture/identity-access.md#显式-gitea-账号绑定) · [数据库授权](docs/deployment/strategy.md#启用-gitea-账号绑定)
 
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。

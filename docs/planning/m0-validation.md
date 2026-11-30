@@ -184,7 +184,7 @@ G24 / G25 的跨命名空间与独立只读凭据对照已并入 G26 短测。�
 
 GitHub 个人测试仓库已通过只读预检，协作者列表只有所有者。暂不注册机器账号，普通写者与移除协作者后的访问继续待验证。原生 amd64 Runner 按[分步恢复条件](m0-s01-baseline.md#runner-resumption)确认平台与运行授权。 [REST 证据复核](../records/2026-11-17-m0-rest-evidence-review.md) · [普通角色取证手册](../../tests/contracts/m0/compat/rest-runbook.md#普通角色取证的目标选择)
 
-外部 M0 取证等待期间，开发接续已实测的账号绑定与 M1-02 资源只读授权、凭据加密和停用。阶段评审仍按 M0 出口执行。 [M1-02 接续事项](../status/current.md#m1-02-接续事项) · [阶段出口](acceptance.md#m0-exit)
+外部 M0 取证等待期间，开发接续 M1-02 资源只读授权、凭据加密和停用。阶段评审仍按 M0 出口执行。 [M1-02 接续事项](../status/current.md#m1-02-接续事项) · [阶段出口](acceptance.md#m0-exit)
 
 ### 单用户 grant 撤销补证条件
 

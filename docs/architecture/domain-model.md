@@ -1,6 +1,6 @@
 # 领域模型与权威数据
 
-自有库已提交迁移账本、一次性 OIDC 登录事务和工作台会话。登录事务与会话通过随机标识摘要定位，会话身份键为 `issuer + sub`。本地待提交的绑定迁移新增 Gitea 绑定事务和账号绑定表，已在隔离 PostgreSQL 验证。资源凭据与其他业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定记录](../records/2026-11-30-m1-gitea-binding.md)
+自有库已有迁移账本、一次性 OIDC 登录事务、工作台会话、Gitea 绑定事务和账号绑定表。登录事务与会话通过随机标识摘要定位，会话身份键为 `issuer + sub`。资源凭据与其他业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql)
 
 ## 权威来源
 
