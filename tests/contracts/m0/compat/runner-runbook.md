@@ -124,6 +124,16 @@ job 镜像来源为 Gitea 官方镜像。Docker Hub 返回的 index 为 `sha256:
 
    按独立读者身份读到 run、attempt 与 job 后，先归档它们的关联、终态和结论。再分别记录日志读取的调用角色、HTTP 状态、响应大小限制以及可得日志的摘要。状态不符和超过大小限制分别报告，避免其中一个检查失败时丢失已验证的运行证据。 [托管复测的日志取证边界](../../../../docs/records/2026-12-07-m0-hosted-x64-retry.md)
 
+### 托管 x64 日志取证草稿
+
+将[复测记录](../../../../docs/records/2026-12-07-m0-hosted-x64-retry.md)中外层完整 SHA 对应的 `.github/workflows/m0-hosted-x64.yml` 读回任务目录。指定本批未使用过的临时分支，离线应用[取证补丁](m0-hosted-x64-readback.patch)。只有归档摘要匹配时才生成草稿，保留单次推送触发、外层空权限、27 分钟 job 上限及固定内层夹具。实际运行仍按对应批次授权。 [生成脚本](../../../../scripts/m0_hosted_x64_draft.py)
+
+```bash
+python3 -B scripts/m0_hosted_x64_draft.py "$m0_archived_workflow" --branch "$m0_branch" > "$m0_workflow_draft"
+```
+
+`M0_INNER` 先保存已关联的 run、attempt、job 及终态。`M0_LOG_READBACK` 分别记录读者和仓库外身份的读回结果。读者日志仍限 1,000,000 字节，超限保留 `HTTP 200` 和已读字节数。状态不符时不读取响应体，传输失败单独标明。工具链验收仍要求原样例成功、日志标记吻合和预期拒绝均取得证据。 [本地验证](../../../../docs/records/2026-12-07-m0-x64-log-readback.md)
+
 ## 执行顺序和验收
 
 以下 API 路径以本批 `/api/v1/repos/{owner}/{repo}/actions` 为前缀。先记录工作流 ID、待触发的实际 Git ref / SHA、触发时间和触发前的相关 run 集合。每个场景使用独立 ref 或 marker，写请求各发一次。 [Gitea 28.2.0 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json)
