@@ -6,7 +6,7 @@ M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CL
 
 OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
 
-Gitea 账号绑定定向测试使用已迁移的隔离 `rf_bind_test` 数据库。通过 `RADISHFORGE_GITEA_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_GITEA_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaBinding ./internal/identity`。测试覆盖旧 state、并发认领、确认重放和过期。浏览器另与固定版 Gitea 验证原生同意、账号核对和明确确认。 [绑定验证记录](../records/2026-11-30-m1-gitea-binding.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-账号绑定)
+Gitea 账号绑定定向测试使用已迁移的隔离 `rf_bind_test` 数据库。通过 `RADISHFORGE_GITEA_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_GITEA_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaBinding ./internal/identity`。测试覆盖旧 state、并发认领、确认重放、过期、解绑跨身份拒绝、关联授权清除和晚到结果拒绝。浏览器另与固定版 Gitea 验证原生同意、账号核对、确认绑定与解绑。 [绑定验证记录](../records/2026-11-30-m1-gitea-binding.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-账号绑定)
 
 Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及对应最小授权。通过 `RADISHFORGE_RESOURCE_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_RESOURCE_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaResource -v ./internal/identity`。PostgreSQL 测试用受控 TLS 替身固定超时、错误授权和竞态。真实 Gitea 另以普通协作者及无仓库权限的独立账号，核对私有仓库读取、自然到期后的轮换、实际撤权和本地停用。 [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-资源只读授权)
 

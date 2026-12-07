@@ -9,6 +9,7 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/oauth2"
 )
 
@@ -137,6 +138,31 @@ func (s *Service) confirmGiteaBinding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/#gitea-binding", http.StatusSeeOther)
+}
+
+func (s *Service) unbindGiteaAccount(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	session := s.requestBindingSession(ctx, w, r)
+	if session == nil {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2048)
+	if r.ParseForm() != nil || len(r.PostForm["binding_id"]) != 1 {
+		http.Error(w, "invalid Gitea unbind confirmation", http.StatusBadRequest)
+		return
+	}
+	id := r.PostForm.Get("binding_id")
+	var parsed pgtype.UUID
+	if len(id) != 36 || parsed.Scan(id) != nil || parsed.String() != id {
+		http.Error(w, "invalid Gitea unbind confirmation", http.StatusBadRequest)
+		return
+	}
+	if err := s.unbindAccount(ctx, session, id); err != nil {
+		writeBindingError(w, err)
+		return
+	}
+	http.Redirect(w, r, "/#gitea-unbound", http.StatusSeeOther)
 }
 
 func writeBindingError(w http.ResponseWriter, err error) {

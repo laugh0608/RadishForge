@@ -10,7 +10,7 @@
 | 工作流文件、运行、任务、日志 | Gitea / Runner | 运行引用、关联、查询水位 |
 | 镜像内容、包版本、Digest、Release 正文与附件 | Gitea / Registry | 内容引用和发布快照 |
 | OIDC 外部身份 | 发行方 | issuer + sub 绑定；不以邮箱为主键 |
-| 工作台会话、显式 Gitea 账号绑定 | RadishForge | 会话、实例与账号稳定 ID、登录名快照、验证时的 Gitea issuer、绑定时间 |
+| 工作台会话、显式 Gitea 账号绑定 | RadishForge | 会话、实例与账号稳定 ID、登录名快照、验证时的 Gitea issuer、绑定时间、每次确认生成的 `binding_id` |
 | 工作台资源只读授权 | RadishForge | 每个绑定的一条本地记录，保存用途对应的客户端、授权状态与版本；仅可用状态带有加密凭据、密钥 ID 和 access Token 到期时间 |
 | 资源授权 | RadishForge / Gitea | 规划保存加密凭据和产品侧停用状态，上游授权与对象权限由 Gitea 判定 |
 | 个人项目及其组件关联 | RadishForge | 以工作台 issuer 与 subject 归属，保存本地名称、底座实例及上游仓库稳定 ID |

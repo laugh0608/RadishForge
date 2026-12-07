@@ -60,11 +60,11 @@ GRANT UPDATE (idle_expires_at) ON TABLE radishforge.auth_sessions TO radishforge
 
 ### 启用 Gitea 账号绑定
 
-迁移角色应用 `0003_gitea_bindings.sql` 后，为 API 角色补充绑定事务与记录的最小权限。Gitea 使用独立数据库和角色。 [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [绑定实测](../records/2026-11-30-m1-gitea-binding.md)
+迁移角色应用当前迁移后，为 API 角色补充绑定事务与记录的最小权限。升级时，`0007_gitea_unbind.sql` 给已有绑定分配标识。部署提供解绑的 API 前，须为原 API 角色补 `identity_bindings` 的 `DELETE` 权限。Gitea 使用独立数据库和角色。 [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [解绑迁移](../../migrations/0007_gitea_unbind.sql)
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.gitea_binding_flows TO radishforge_api;
-GRANT SELECT, INSERT ON TABLE radishforge.identity_bindings TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.identity_bindings TO radishforge_api;
 ```
 
 在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/m0/gitea-auth-profile.json)

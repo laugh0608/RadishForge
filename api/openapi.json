@@ -117,6 +117,7 @@
                   "required": ["instance_id"],
                   "properties": {
                     "instance_id": { "type": "string" },
+                    "binding_id": { "type": "string", "format": "uuid", "description": "Identifies this confirmed binding for explicit unlinking." },
                     "binding": {
                       "type": "object",
                       "required": ["user_id", "login"],
@@ -202,6 +203,33 @@
           "404": { "description": "Gitea account binding is not configured." },
           "409": { "description": "The candidate changed, expired or the account is already claimed." },
           "503": { "description": "The workbench could not confirm that the binding was saved." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/unbind": {
+      "post": {
+        "operationId": "unbindGiteaAccount",
+        "summary": "Remove the confirmed Gitea account and its local resource grant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["binding_id"],
+                "properties": { "binding_id": { "type": "string", "format": "uuid" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": { "description": "The local binding was removed. Navigate back to the workbench." },
+          "400": { "description": "The unlink confirmation is invalid." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The reviewed binding no longer exists or has changed." },
+          "503": { "description": "The workbench could not confirm that the binding was removed." }
         }
       }
     },

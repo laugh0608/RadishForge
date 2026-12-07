@@ -18,6 +18,7 @@ type bindingCandidate struct {
 type bindingStatus struct {
 	InstanceID string            `json:"instance_id"`
 	Binding    *giteaAccount     `json:"binding,omitempty"`
+	BindingID  string            `json:"binding_id,omitempty"`
 	Candidate  *bindingCandidate `json:"candidate,omitempty"`
 }
 
@@ -37,11 +38,11 @@ func (s *Service) bindingStatus(ctx context.Context, session []byte) (bindingSta
 	result := bindingStatus{InstanceID: s.binding.instanceID}
 	var binding giteaAccount
 	err := s.db.QueryRow(ctx, `
-SELECT b.user_id::text, b.login
+SELECT b.user_id::text, b.login, b.binding_id::text
 FROM radishforge.auth_sessions a JOIN radishforge.identity_bindings b
     ON b.workbench_issuer = a.issuer AND b.workbench_subject = a.subject AND b.instance_id = $3
 WHERE a.session_hash = $1 AND a.issuer = $2 AND a.idle_expires_at > statement_timestamp()`,
-		session, s.issuer, s.binding.instanceID).Scan(&binding.ID, &binding.Login)
+		session, s.issuer, s.binding.instanceID).Scan(&binding.ID, &binding.Login, &result.BindingID)
 	if err == nil {
 		result.Binding = &binding
 		return result, nil
@@ -65,22 +66,22 @@ WHERE f.session_hash = $1 AND a.issuer = $2 AND f.instance_id = $3 AND f.issuer 
 }
 
 func (s *Service) beginBinding(ctx context.Context, session, state []byte, nonce, verifier string) error {
-	result, err := s.db.Exec(ctx, `
+	return s.changeBinding(ctx, session, func(tx pgx.Tx, subject string) error {
+		result, err := tx.Exec(ctx, `
 INSERT INTO radishforge.gitea_binding_flows
     (state_hash, session_hash, instance_id, issuer, phase, nonce, code_verifier, expires_at)
-SELECT $3, a.session_hash, $4, $5, 'authorizing', $6, $7, statement_timestamp() + make_interval(secs => $8)
-FROM radishforge.auth_sessions a
-WHERE a.session_hash = $1 AND a.issuer = $2 AND a.idle_expires_at > statement_timestamp()
-AND NOT EXISTS (SELECT 1 FROM radishforge.identity_bindings b
-                WHERE b.workbench_issuer = a.issuer AND b.workbench_subject = a.subject AND b.instance_id = $4)
+SELECT $4, $1, $5, $6, 'authorizing', $7, $8, statement_timestamp() + make_interval(secs => $9)
+WHERE NOT EXISTS (SELECT 1 FROM radishforge.identity_bindings b
+                  WHERE (b.workbench_issuer, b.workbench_subject, b.instance_id) = ($2, $3, $5))
 ON CONFLICT (session_hash, instance_id) DO UPDATE
 SET state_hash = EXCLUDED.state_hash, issuer = EXCLUDED.issuer, phase = 'authorizing', nonce = EXCLUDED.nonce,
     code_verifier = EXCLUDED.code_verifier, user_id = NULL, login = NULL, expires_at = EXCLUDED.expires_at`,
-		session, s.issuer, state, s.binding.instanceID, s.binding.issuer, nonce, verifier, loginLifetime.Seconds())
-	if err == nil && result.RowsAffected() != 1 {
-		return errBindingConflict
-	}
-	return err
+			session, s.issuer, subject, state, s.binding.instanceID, s.binding.issuer, nonce, verifier, loginLifetime.Seconds())
+		if err == nil && result.RowsAffected() != 1 {
+			return errBindingConflict
+		}
+		return err
+	})
 }
 
 func (s *Service) consumeBinding(ctx context.Context, session, state []byte) (nonce, verifier string, err error) {
@@ -110,14 +111,7 @@ AND f.phase = 'verifying' AND f.expires_at > statement_timestamp()`,
 }
 
 func (s *Service) confirmBinding(ctx context.Context, session, state []byte) error {
-	return pgx.BeginTxFunc(ctx, s.db, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
-		var subject string
-		if err := tx.QueryRow(ctx, `
-SELECT subject FROM radishforge.auth_sessions
-WHERE session_hash = $1 AND issuer = $2 AND idle_expires_at > statement_timestamp()
-FOR KEY SHARE`, session, s.issuer).Scan(&subject); err != nil {
-			return err
-		}
+	return s.changeBinding(ctx, session, func(tx pgx.Tx, subject string) error {
 		var id int64
 		var login string
 		if err := tx.QueryRow(ctx, `
@@ -135,6 +129,54 @@ VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`, s.issuer, subject, s.bi
 		}
 		return err
 	})
+}
+
+func (s *Service) unbindAccount(ctx context.Context, session []byte, bindingID string) error {
+	return s.changeBinding(ctx, session, func(tx pgx.Tx, subject string) error {
+		// Removing the exact binding cascades to all credentials and resource flows for it.
+		deleted, err := tx.Exec(ctx, `
+DELETE FROM radishforge.identity_bindings
+WHERE (workbench_issuer, workbench_subject, instance_id, binding_id) = ($1, $2, $3, $4::text::uuid)`,
+			s.issuer, subject, s.binding.instanceID, bindingID)
+		if err != nil {
+			return err
+		}
+		if deleted.RowsAffected() != 1 {
+			return pgx.ErrNoRows
+		}
+		_, err = tx.Exec(ctx, `
+DELETE FROM radishforge.gitea_binding_flows f USING radishforge.auth_sessions a
+WHERE f.session_hash = a.session_hash AND (a.issuer, a.subject, f.instance_id) = ($1, $2, $3)`,
+			s.issuer, subject, s.binding.instanceID)
+		return err
+	})
+}
+
+func (s *Service) changeBinding(ctx context.Context, session []byte, change func(pgx.Tx, string) error) error {
+	return pgx.BeginTxFunc(ctx, s.db, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
+		var subject string
+		if err := tx.QueryRow(ctx, `
+SELECT subject FROM radishforge.auth_sessions
+WHERE session_hash = $1 AND issuer = $2 AND idle_expires_at > statement_timestamp()
+FOR KEY SHARE`, session, s.issuer).Scan(&subject); err != nil {
+			return err
+		}
+		if err := lockGiteaBinding(ctx, tx, s.issuer, subject, s.binding.instanceID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT subject FROM radishforge.auth_sessions
+WHERE session_hash = $1 AND issuer = $2 AND idle_expires_at > statement_timestamp()`, session, s.issuer).Scan(&subject); err != nil {
+			return err
+		}
+		return change(tx, subject)
+	})
+}
+
+// Serialize binding changes and new resource flows across all sessions of an identity.
+func lockGiteaBinding(ctx context.Context, tx pgx.Tx, issuer, subject, instance string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(
+jsonb_build_array('radishforge:gitea-binding', $1::text, $2::text, $3::text)::text, 0))`, issuer, subject, instance)
+	return err
 }
 
 func confirmationHash(value string) []byte {

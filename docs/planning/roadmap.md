@@ -49,7 +49,7 @@ M1-01 已在本机跑通 React、生成的 OpenAPI 客户端、Go 服务和隔�
 
 M1-03 已交付个人项目、组件与既有仓库关联，使用稳定 ID 浏览代码并核对当前权限。M1-04 已取得单仓库分支的原生事件接收、持久化、去重和对账证据。M0 出口和 M1 阶段评审仍按验收矩阵执行，后续产品功能沿原定依赖推进。 [项目验证](../records/2026-12-07-m1-project-repositories.md) · [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) · [任务清单](tasks.md)
 
-2026-12-07 已完成 M1 首轮阶段复核。从 OIDC 登录到私有代码的连续路径及双发行方隔离通过。下一项本地工作为 M1-02 显式解绑；M1 阶段晋级继续等待 IAM-02 相关验收与 M0 正式出口。 [复核记录](../records/2026-12-07-m1-stage-review.md) · [M0 出口](acceptance.md#m0-exit)
+2026-12-07 已完成 M1 首轮阶段复核。从 OIDC 登录到私有代码的连续路径及双发行方隔离通过。接续的 M1-02 显式解绑也已通过实测。M1 阶段晋级继续等待 IAM-02 相关验收与 M0 正式出口。 [复核记录](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [M0 出口](acceptance.md#m0-exit)
 
 ## 工作量预算
 

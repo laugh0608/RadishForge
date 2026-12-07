@@ -7,8 +7,12 @@ type BindingState = GetGiteaBindingResponse | 'unavailable' | null;
 
 export function GiteaBinding() {
   const [state, setState] = useState<BindingState>(null);
+  const [reviewingUnbind, setReviewingUnbind] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const unbindButton = useRef<HTMLButtonElement>(null);
+  const cancelUnbind = useRef<HTMLButtonElement>(null);
   const hasAccount = state !== null && state !== 'unavailable' && Boolean(state.binding ?? state.candidate);
+  const justUnbound = state !== null && state !== 'unavailable' && !hasAccount && window.location.hash === '#gitea-unbound';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,8 +29,12 @@ export function GiteaBinding() {
   }, []);
 
   useEffect(() => {
-    if (hasAccount && window.location.hash === '#gitea-binding') heading.current?.focus();
-  }, [hasAccount]);
+    if (justUnbound || (hasAccount && window.location.hash === '#gitea-binding')) heading.current?.focus();
+  }, [hasAccount, justUnbound]);
+
+  useEffect(() => {
+    if (reviewingUnbind) cancelUnbind.current?.focus();
+  }, [reviewingUnbind]);
 
   if (!state) return null;
   if (state === 'unavailable') return <p className="binding-panel" role="status">暂时无法读取 Gitea 绑定状态。</p>;
@@ -35,6 +43,7 @@ export function GiteaBinding() {
   return (
     <section className="binding-panel" aria-labelledby="gitea-binding">
       <h2 id="gitea-binding" ref={heading} tabIndex={-1}>Gitea 账号</h2>
+      {justUnbound ? <p role="status">已解除 Gitea 绑定并清除工作台的资源授权。</p> : null}
       <p>{state.instance_id}</p>
       {account ? (
         <>
@@ -54,6 +63,23 @@ export function GiteaBinding() {
         </form>
       )}
       {state.binding ? <GiteaResource /> : null}
+      {state.binding && state.binding_id ? (
+        <>
+          <button ref={unbindButton} type="button" aria-expanded={reviewingUnbind} aria-controls="gitea-unbind-review"
+            hidden={reviewingUnbind} onClick={() => setReviewingUnbind(true)}>解除 Gitea 绑定</button>
+          <section id="gitea-unbind-review" aria-label="解除 Gitea 绑定" hidden={!reviewingUnbind}>
+            <p>解绑后，工作台会清除该账号的本地资源授权和凭据。项目及组件关联会保留。Gitea 上的授权状态仍未知。</p>
+            <form method="post" action="/api/v1/auth/gitea/unbind">
+              <input type="hidden" name="binding_id" value={state.binding_id} />
+              <button ref={cancelUnbind} type="button" onClick={() => {
+                setReviewingUnbind(false);
+                requestAnimationFrame(() => unbindButton.current?.focus());
+              }}>取消</button>
+              <button type="submit">确认解除绑定</button>
+            </form>
+          </section>
+        </>
+      ) : null}
     </section>
   );
 }

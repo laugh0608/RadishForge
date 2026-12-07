@@ -120,4 +120,5 @@ func TestGiteaBindingPostgres(t *testing.T) {
 			t.Fatalf("expired candidate was consumed: %v", err)
 		}
 	}
+	t.Run("explicit unlink", func(t *testing.T) { testGiteaUnbind(t, pool, owner) })
 }

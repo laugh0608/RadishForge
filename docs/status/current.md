@@ -1,6 +1,6 @@
 # 当前状态
 
-更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离已复核。显式解绑及 M0 出口仍待收口，M1 暂不晋级。Radish 发行方联测后置。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [架构与进度图](../architecture/architecture-map.html)
+更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑已通过定向验收。M0 出口仍待收口，M1 暂不晋级。Radish 发行方联测后置。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [架构与进度图](../architecture/architecture-map.html)
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
@@ -125,9 +125,8 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **接续 M1-02 显式解绑。** 按 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md#验收范围与阶段条件)核对本地解绑、关联授权停用及迟到结果拒绝。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
-2. **外部条件具备后补 M0 实测。** 原生 amd64 等待获准的独享目标，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
-3. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。
+1. **外部条件具备后补 M0 实测。** 原生 amd64 等待获准的独享目标，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
 
@@ -142,6 +141,6 @@ M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持�
 ### M1-02 接续事项
 
 1. 2026-12-07 所有者确认保留标准 OIDC 会话合同，Radish 发行方联测后置。本轮实测两套合成发行方，并在同一库核对同主体同邮箱的身份隔离。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md)
-2. 资源授权本地停用已验，下一步实现并验收显式账号解绑。完整 IAM-02 的缓存及后台作业失权随相应能力继续验证。Gitea 28.2.0 的原生上游撤销与本地停用分别取证，G06 公开接口缺口保留。 [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [撤销时序](../records/2026-11-17-m0-oauth-revocation-timing-review.md)
+2. 显式账号解绑已验，覆盖本地授权清除、私有读取拒绝及解绑后重新授权。完整 IAM-02 的缓存及后台作业失权随相应能力继续验证。Gitea 28.2.0 的原生上游撤销与本地停用分别取证，G06 公开接口缺口保留。 [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [撤销时序](../records/2026-11-17-m0-oauth-revocation-timing-review.md)
 
 详细任务见[任务清单](../planning/tasks.md)；历史证据见[规划记录](../records/2026-10-29-planning-bootstrap.md)、[治理记录](../records/2026-10-29-governance-foundation.md)、[本地初始化记录](../records/2026-10-29-local-git-bootstrap.md)和[远端配置记录](../records/2026-10-29-remote-governance.md)。
