@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **补齐 M0 的 amd64 和 GitHub 普通角色实测。** 托管 x64 已获准单跑一次，原生 amd64 宿主和四个固定镜像均已读回。出站代理启动失败，内层 Runner 尚未注册或派发。已复现代理二进制执行权限问题，操作单已补打包核对。临时分支已删除，Actions 已恢复关闭。再次实测待夹具修正及新的单次运行授权。GitHub 普通角色仍等待独立测试身份。 [托管 x64 实测](../records/2026-12-07-m0-hosted-x64.md) · [预检验证](../records/2026-12-07-m0-amd64-preflight.md) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+1. **补齐 M0 的 amd64 和 GitHub 普通角色实测。** 代理 `0755` 打包已经本地非 root 验证。托管复测通过代理健康检查，普通写者派发了唯一 run 并观测到原生 x64 job 容器。日志读回的状态与长度检查未能区分失败原因，工具链与日志权限待补证。临时分支已删除，Actions 已恢复关闭。GitHub 普通角色仍等待独立测试身份。 [托管 x64 复测](../records/2026-12-07-m0-hosted-x64-retry.md) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。

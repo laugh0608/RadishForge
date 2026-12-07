@@ -122,6 +122,8 @@ job 镜像来源为 Gitea 官方镜像。Docker Hub 返回的 index 为 `sha256:
 3. 独立读者按 `main` 的完整 SHA 回读原始 YAML，核对固定摘要及派发前的运行集合。派发前在本批 daemon 监听 `docker --context "$m0_context" events --filter type=container --filter event=start --format '{{.Actor.ID}}'`。按事件 ID 读取容器 `.Image`，与同一 daemon 预检记录的 job 镜像 `image_id` 核对，并读回容器使用的镜像引用。关联 Runner 日志和实际 job 后，核对 `.HostConfig.Privileged`、`.HostConfig.NetworkMode` 和挂载，确认仅接入 job 内网、无 daemon socket、唯一 bind mount 为只读任务 CA。读取同一 job 的 `uname -sm`、Git 与可用 Node 运行时。观察进程随本批结束退出。 [Docker 事件过滤](https://docs.docker.com/reference/cli/docker/system/events/)
 4. 普通写者单次派发。独立读者按回执和仓库路径核对 run / attempt / job、完整 SHA、终态与 `fixture=m0-toolchain-01 source_sha=<完整 SHA>`，提取同一 job 的 Go、Node、npm 版本及仓库外读取拒绝。出现缺失或不一致时保留实际回执并沿用下文对账条件。导出后注销本批 Runner，回读注册、任务容器、网络、卷和本批文件的清理结果。
 
+   按独立读者身份读到 run、attempt 与 job 后，先归档它们的关联、终态和结论。再分别记录日志读取的调用角色、HTTP 状态、响应大小限制以及可得日志的摘要。状态不符和超过大小限制分别报告，避免其中一个检查失败时丢失已验证的运行证据。 [托管复测的日志取证边界](../../../../docs/records/2026-12-07-m0-hosted-x64-retry.md)
+
 ## 执行顺序和验收
 
 以下 API 路径以本批 `/api/v1/repos/{owner}/{repo}/actions` 为前缀。先记录工作流 ID、待触发的实际 Git ref / SHA、触发时间和触发前的相关 run 集合。每个场景使用独立 ref 或 marker，写请求各发一次。 [Gitea 28.2.0 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json)
