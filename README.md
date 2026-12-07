@@ -4,7 +4,7 @@
 
 RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScript / React 工作台，连接 Git、Issue、PR、Actions、镜像、Release 和环境部署。优先通过公开协议与接口扩展，首版目标为不修改 Gitea 核心；Forgejo 保留为后续独立验证的适配目标。
 
-当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。已取得身份生命周期、普通用户权限、Issue、Release、OCI、arm64 私有工作流及单镜像 Release 来源关联的上游证据。M1-01 已建立自有 Go API、PostgreSQL 迁移、TypeScript 客户端生成入口及最小 React 工作台。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。实际状态、下一步与当前授权边界见[当前状态](docs/status/current.md)。
+当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。M0 已取得身份、普通用户权限、Issue、Release、OCI 和 arm64 工作流证据。托管 amd64 的原样工具链在 Node 安装步骤失败，仍待补证。M1 已接入 Go API、PostgreSQL 迁移、标准 OIDC、Gitea 显式绑定与解绑、个人项目和仓库只读浏览，以及单仓库分支的事件与对账。M0 出口和 M1 阶段晋级仍按验收矩阵评审。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。 [当前状态](docs/status/current.md)
 
 ## 已确认方向
 
@@ -81,7 +81,7 @@ npm run dev
 
 完成自有数据库迁移后，为 API 角色授予两张会话表的对应权限。注册 OIDC confidential client，并将浏览器可访问的精确回调地址登记为 `<工作台 origin>/api/v1/auth/oidc/callback`。用受限文件保存 `issuer`、`client_id`、`client_secret` 和 `redirect_uri`，将文件路径设在 Go 进程的 `RADISHFORGE_OIDC_CONFIG_FILE`。私有发行方 CA 可通过 `issuer_ca_file` 配置。工作台会按配置显示登录和退出入口。 [OIDC 配置与会话合同](docs/architecture/identity-access.md#oidc-配置与会话合同) · [数据库角色](docs/deployment/strategy.md#启用-oidc-会话)
 
-Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE`。启用后，用户在工作台核对目标账号并明确确认。 [绑定配置](docs/architecture/identity-access.md#显式-gitea-账号绑定) · [数据库授权](docs/deployment/strategy.md#启用-gitea-账号绑定)
+Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE`。用户核对目标账号并确认后建立绑定，也可在工作台显式解绑。解绑清除本地资源授权和凭据，保留工作台会话与项目关联，Gitea 上游授权状态仍为未知。已启用绑定的环境升级时，迁移角色应用 `0007_gitea_unbind.sql`，再为 API 角色补充 `identity_bindings` 的 `DELETE` 权限。 [绑定配置](docs/architecture/identity-access.md#显式-gitea-账号绑定) · [数据库授权](docs/deployment/strategy.md#启用-gitea-账号绑定)
 
 绑定完成后，可用独立 OAuth 客户端、数据库迁移和服务端密钥启用资源只读授权。用户在工作台授权后可读取指定仓库的基础信息，也可以停用工作台访问。 [配置与密钥](docs/deployment/strategy.md#启用-gitea-资源只读授权)
 

@@ -22,7 +22,7 @@ M0 固定首批样例，M3 完成首版验收。2026-11-09 核对官方仍支持
 
 | 原件 | Gitea 28.2.0 / Runner 5.2.4 · Linux arm64 | COMP-01 尚缺的证据 |
 | --- | --- | --- |
-| `m0-toolchain.yml` | 原件通过私有 checkout、Go / Node / npm 版本断言和 marker 核对。Runner 标签绑定固定 arm64 job 镜像。 [运行记录](../records/2026-11-24-m0-runner-arm64.md) | 原生 amd64 及 GitHub 托管端的原件运行 |
+| `m0-toolchain.yml` | 原件通过私有 checkout、Go / Node / npm 版本断言和 marker 核对。Runner 标签绑定固定 arm64 job 镜像。 [运行记录](../records/2026-11-24-m0-runner-arm64.md) | 托管原生 amd64 中，Gitea 内层检出和 `setup-go` 成功，`setup-node` 失败，版本断言跳过。需补齐错误日志与原件成功结果，GitHub 参考端的原件运行亦待验证。 [托管 x64 日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
 | `m0-image.yml` | 已验证 Git 检出、rootless BuildKit、按 Digest 晋级和独立读者下载。arm64 夹具用 Git / buildctl 替换原件的 Action 步骤。 [夹具与原件的差别](../records/2026-11-24-m0-arm64-image-release.md) | 原件使用 `docker-container`，先明确独立 Docker daemon 接入边界，再在原生目标取证 checkout、login、setup-buildx 和 build-push，双端核对 Digest 与源码。 [组合核对](../records/2026-11-30-m0-first-support-combination.md#收口顺序) |
 | `m0-policy.yml` | job 权限验收失败。已核实仓库权限上限的继承与持久性，[关闭仓库 Actions 可拒绝手动派发](../records/2026-11-24-m0-actions-settings.md)。另一个固定模板通过[只读列表入口](../records/2026-11-24-m0-arm64-readgate.md)取得拒绝和零新增证据，作为需适配候选。候选原生不支持环境审批。同组第二次派发自动取消活动 job 并成功结束。 [逐项结果](../records/2026-11-24-m0-arm64-actions-policy.md) | 原生 amd64、GitHub 普通身份和具备所选审批规则的参考环境 |
 | `m0-fork.yml` | 待验证。同仓 PR 与受控 fork PR 需要成对核对事件、审批设置及合成 canary 的可见性。 | 两端的私有仓库、获准的独立贡献者及配对 PR 记录 |
@@ -42,7 +42,7 @@ M0 固定首批样例，M3 完成首版验收。2026-11-09 核对官方仍支持
 | 基本执行 | needs、if、matrix、env、outputs、服务容器、失败传播与取消 | 待验证 |
 | 表达式 / context | github / gitea context 的实际字段、SHA、ref、actor、event payload | 待验证 |
 | Checkout | actions/checkout 精确版；私有仓库、submodule、LFS、fetch-depth | 待验证 |
-| 工具链 | setup-go、setup-node 精确版；Node 运行时、缓存与出网 | 待验证 |
+| 工具链 | setup-go、setup-node 精确版；Node 运行时、缓存与出网 | 固定 Gitea arm64 私有工作流已通过。托管原生 amd64 当前在 `setup-node` 失败，出网与安装失败原因待取证。 |
 | 镜像构建 | docker/login-action、setup-buildx-action、build-push-action；精确 Digest 输出 | 待验证 |
 | 缓存 / 附件 | cache、upload-artifact、download-artifact 各版本协议、下载权限和保留期 | 待验证 |
 | 复用 | composite Action、reusable workflow、输入 / 秘密传递 | 待验证 |

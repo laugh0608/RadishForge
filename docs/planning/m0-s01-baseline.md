@@ -11,7 +11,7 @@
 | 上游身份与协议 | OrbStack `linux/arm64`，Engine `29.8.2` / Compose `5.5.0`，Gitea `28.2.0-rootless`、PostgreSQL `18.6-bookworm`。固定镜像 index 与受控 OAuth 配置，覆盖已归档的普通用户、身份、Issue、Release、OCI 切片。 [本机契约入口](../../tests/contracts/m0/README.md) |
 | 工作流与制品 | UTM `4.7.5`、Debian 13 `20261123-2671`、`linux/arm64`、Engine `26.1.5+dfsg1` / API `1.45`、同版 Gitea 与 PostgreSQL、基础 Runner `5.2.4`、固定 arm64 job 镜像。单镜像组合使用独立 rootless BuildKit `0.35.1`。首版受控手动派发固定模板、只读入口和仓库级 Runner，原生 `environment` 审批依赖按明确拒绝处理。 [Runner 与镜像](../../tests/contracts/m0/compat/runner-runbook.md) · [首版兼容边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
 | 应用工具链 | Go `1.27.3`、Node `24.22.2`、npm `11.19.1` 已在 arm64 工作流 job 验证，作为 M1 工程候选。 [工具链实测](../records/2026-11-24-m0-runner-arm64.md) |
-| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对。先在获准独享 daemon 上运行原样工具链工作流，镜像原件的 Docker daemon 访问边界单独审查。 [amd64 输入与顺序](../../tests/contracts/m0/compat/runner-runbook.md#固定输入与待回填项) |
+| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对，首批四个镜像已在托管 x64 实测。Gitea 原样工具链中检出和 `setup-go` 成功，`setup-node` 失败并跳过最终断言。镜像原件的 Docker daemon 访问边界单独审查。 [输入与顺序](../../tests/contracts/m0/compat/runner-runbook.md#固定输入与待回填项) · [托管实测](../records/2026-12-07-m0-x64-log-readback-run.md) |
 | 发行目标候选 | 保留 Linux x86_64、Engine `29.9.2` / Compose `5.6.1` 的规划参考。正式支持使用明确选定并实测的版本，安装、升级及恢复按 M6 验收。 [部署策略](../deployment/strategy.md) |
 
 GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/m0/compat/README.md)

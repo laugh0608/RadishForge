@@ -1,6 +1,6 @@
 # 当前状态
 
-更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑通过定向验收并已提交为 `e5344e9`。M0 出口仍待收口，M1 暂不晋级。Radish 发行方联测后置。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [架构与进度图](../architecture/architecture-map.html)
+更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑通过定向验收并已提交为 `e5344e9`。托管 x64 日志取证已提交为 `574ad38`。M0 出口仍待收口，M1 暂不晋级，Radish 发行方联测后置。 [当日提交回顾](../records/2026-12-07-day-review.md) · [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [架构与进度图](../architecture/architecture-map.html)
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
@@ -125,8 +125,8 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **定位 amd64 工具链失败并补 GitHub 普通角色实测。** 单次托管 x64 实测中，内层检出和 `setup-go` 成功，`setup-node` 失败，最终版本断言未执行。仓库外 run、attempt、job 日志三项已验证为 `404`。独立读者日志超过现有读取上限。接下来先准备有界的失败日志取证，再按已取得的 Node 安装错误处理并复测。GitHub 普通角色仍等待独立测试身份。 [托管 x64 日志取证实测](../records/2026-12-07-m0-x64-log-readback-run.md) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
-2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
+1. **先定位 amd64 的 `setup-node` 失败。** 本地准备有界日志取证并验证超限与截断行为，再在获准的单次运行中提取脱敏错误段。保留已取证的内层终态和仓库外三项 `404` 对照，按实际错误确定修正与复测范围。 [下批建议](../planning/m0-validation.md#下批建议) · [托管 x64 实测](../records/2026-12-07-m0-x64-log-readback-run.md)
+2. **补 GitHub 普通角色并评审 M0 出口。** 独立身份及目标仓库获准后，核对普通角色的读写和撤权。正向工具链与普通角色证据齐备后，按验收矩阵评审首批支持组合。M2 的 Issue 主路径仍依赖 M1。 [角色条件](../records/2026-11-17-m0-rest-evidence-review.md) · [M0 出口](../planning/acceptance.md#m0-exit)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
 
