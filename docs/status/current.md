@@ -121,11 +121,11 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 专用 arm64 VM 已跑通普通写者提交 → run / attempt → 私有镜像 Digest → Release / 附件，独立读者已按 Digest 拉取并核对镜像及附件字节。生命周期批已提交 `6b15b67`，制品、权限和设置读回已提交 `f4ea207`。M0-S04 已按四份原件梳理取证范围。同组自动取消通过，job 权限验收失败，候选原生不支持所需环境审批。新仓库继承的权限上限已通过重启读回，停用 Actions 时普通写者手动派发为 403、零新增 run。 [权限配置与手动派发停止条件](../records/2026-11-24-m0-actions-settings.md) · [arm64 权限与并发实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [四份原始样例的证据范围](../architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
 
-`RadishForge-Test` 权限复查已提交 `3111071`。暂不注册机器账号，普通写者和移除协作者后的访问继续待验证。组织仓库的 `Read` / `Write` 仍按私有组织条件补证。 [角色复查](../records/2026-11-17-m0-rest-evidence-review.md#个人仓库普通写者复查)
+`RadishForge-Test` 权限复查已提交 `3111071`。2026-12-07 用固定 REST `2026-03-10` 只读回查。仓库 ID 仍为 `1451320859`，私有、默认分支 `main`，Actions 关闭。分页共读到一名协作者，为所有者，普通协作者为零。暂不注册机器账号，普通写者和撤权后的访问继续待验证。组织仓库的 `Read` / `Write` 仍按私有组织条件补证。 [角色复查](../records/2026-11-17-m0-rest-evidence-review.md#个人仓库普通写者复查)
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **外部条件具备后补 M0 实测。** 原生 amd64 首条工作流的只读预检已实现，本机 arm64 按预期被拒。待获准的原生独享目标运行预检并执行工作流，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [预检验证](../records/2026-12-07-m0-amd64-preflight.md) · [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+1. **外部条件具备后补 M0 实测。** 原生 amd64 首条工作流的只读预检已提交为 `acbd337`。本机只读复查仍是 Darwin arm64，三个 Docker context 均为本机 Unix socket，当前 OrbStack daemon 为 `linux/arm64`。待获准的独享原生目标运行预检并执行工作流。已评审的托管 x64 候选待授权在测试仓临时启用 Actions、推送独立分支、单次运行与清理。GitHub 普通角色仍等待独立测试身份。 [预检验证](../records/2026-12-07-m0-amd64-preflight.md) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
