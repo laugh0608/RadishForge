@@ -1,0 +1,25 @@
+{
+  "workflow_sha256": "b23089bdfcd477055e324a323c4996bed422af0ae7b57e835a8b949ae4768894",
+  "images": [
+    {
+      "repository": "gitea/gitea",
+      "manifest": "sha256:dbfe22e3478e391f0b3bd2eac8df024657aa3c52da2af23ea77530e73caf5f7d",
+      "config": "sha256:59da66858680ede18c275c2f1d656ebdcdc4ce6600dab94e4e14263bf181e317"
+    },
+    {
+      "repository": "library/postgres",
+      "manifest": "sha256:41a369edc91d9bdd7a58be6bc71ea0f8f7a3f49e82818a9f0829021ea7840b7c",
+      "config": "sha256:dc3f873bf9f13956c6821197edd8e0224b93086f3312830faf5d76699d43710b"
+    },
+    {
+      "repository": "gitea/runner",
+      "manifest": "sha256:7ca211c42399fc372f18d46940ac9f3876ff5f506e5f920378f0b864740e0f8b",
+      "config": "sha256:5144f99fb6d4336b85cb9e78b30039a3212110f830b00a7496ff48d420507aef"
+    },
+    {
+      "repository": "gitea/runner-images",
+      "manifest": "sha256:2ab47e089354b21919f911cb1d5d633f9ff8e68cc270d5e2abc0c91af32f927a",
+      "config": "sha256:5b1ce525331ef84acdd412e2150ac0274ddfffb2e1051c218dab1b3c24bab1c0"
+    }
+  ]
+}

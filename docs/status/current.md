@@ -1,6 +1,6 @@
 # 当前状态
 
-更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑已通过定向验收。M0 出口仍待收口，M1 暂不晋级。Radish 发行方联测后置。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [架构与进度图](../architecture/architecture-map.html)
+更新日期：2026-12-07。M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑通过定向验收并已提交为 `e5344e9`。M0 出口仍待收口，M1 暂不晋级。Radish 发行方联测后置。 [M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [架构与进度图](../architecture/architecture-map.html)
 
 规划阅读链：[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。本文汇总当前重点，任务状态不在此另建副本；规则统一及本批验证见[记录](../records/2026-11-01-planning-rules-alignment.md)。
 
@@ -115,7 +115,7 @@ python3 scripts/check-repo.py
 python3 -B -m unittest discover -s scripts/tests -v
 ```
 
-以上验证本地治理及 M0 scope、Issue / Release / OCI 输入 / 对账、客户端隔离、二进制和 HTTP 失败决策，当前共 74 项本地测试，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 复用同一入口。上游协议通过 [M0 契约入口](../../tests/contracts/m0/README.md) 在获准隔离环境中另行取证，涉及 Docker、网络和合成数据写入。
+以上验证本地治理及 M0 scope、Issue / Release / OCI 输入 / 对账、客户端隔离、amd64 预检、二进制和 HTTP 失败决策，当前共 78 项本地测试，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 复用同一入口。上游协议通过 [M0 契约入口](../../tests/contracts/m0/README.md) 在获准隔离环境中另行取证，涉及 Docker、网络和合成数据写入。
 
 ## 下一步
 
@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **外部条件具备后补 M0 实测。** 原生 amd64 等待获准的独享目标，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管评审](../records/2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+1. **外部条件具备后补 M0 实测。** 原生 amd64 首条工作流的只读预检已实现，本机 arm64 按预期被拒。待获准的原生独享目标运行预检并执行工作流，托管 x64 候选已有评审。GitHub 普通角色等待独立测试身份与获准仓库，按固定 REST 版本补写入、越权和撤权读回。 [预检验证](../records/2026-12-07-m0-amd64-preflight.md) · [原生操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
