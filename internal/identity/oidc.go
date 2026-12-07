@@ -46,13 +46,18 @@ type Service struct {
 	issuer       string
 	publicOrigin string
 	publicScheme string
-	binding      *giteaBinding
+	binding      *giteaOAuth
+	resources    *resourceAuthorization
 }
 
 // Open enables OIDC only when an administrator configures an issuer explicitly.
 func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 	path, configured := os.LookupEnv(configEnv)
+	resourcePath, resourcesConfigured := os.LookupEnv(resourceConfigEnv)
 	if !configured {
+		if resourcesConfigured {
+			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", resourceConfigEnv)
+		}
 		if _, defined := os.LookupEnv(bindingConfigEnv); defined {
 			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", bindingConfigEnv)
 		}
@@ -81,6 +86,11 @@ func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 		issuer, _ := url.Parse(service.issuer) // connect has already validated the issuer.
 		if origin(issuer) == service.binding.base {
 			return nil, errors.New("workbench login and Gitea binding require separate OAuth clients")
+		}
+	}
+	if resourcesConfigured {
+		if err := service.openResourceAuthorization(ctx, resourcePath); err != nil {
+			return nil, fmt.Errorf("%s: %w", resourceConfigEnv, err)
 		}
 	}
 	return service, nil

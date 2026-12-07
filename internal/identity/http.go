@@ -30,6 +30,9 @@ func Register(mux *http.ServeMux, s *Service) {
 			mux.HandleFunc("GET "+bindingCallbackPath, s.bindingCallback)
 			mux.HandleFunc("POST /api/v1/auth/gitea/confirm", s.confirmGiteaBinding)
 		}
+		if s.resources != nil {
+			s.registerResources(mux)
+		}
 	}
 }
 

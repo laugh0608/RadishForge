@@ -37,7 +37,7 @@ type giteaConfig struct {
 	IssuerCAFile string `json:"issuer_ca_file,omitempty"`
 }
 
-type giteaBinding struct {
+type giteaOAuth struct {
 	instanceID string
 	issuer     string
 	base       string
@@ -51,7 +51,7 @@ type giteaAccount struct {
 	Login string `json:"login"`
 }
 
-func openGiteaBinding(ctx context.Context, publicOrigin string) (*giteaBinding, error) {
+func openGiteaBinding(ctx context.Context, publicOrigin string) (*giteaOAuth, error) {
 	path, defined := os.LookupEnv(bindingConfigEnv)
 	if !defined {
 		return nil, nil
@@ -67,7 +67,7 @@ func openGiteaBinding(ctx context.Context, publicOrigin string) (*giteaBinding, 
 	return configureGitea(ctx, cfg, publicOrigin, transport)
 }
 
-func configureGitea(ctx context.Context, cfg giteaConfig, publicOrigin string, transport http.RoundTripper) (*giteaBinding, error) {
+func configureGitea(ctx context.Context, cfg giteaConfig, publicOrigin string, transport http.RoundTripper) (*giteaOAuth, error) {
 	issuer, err := parseHTTPS(cfg.Issuer)
 	if err != nil || issuer.RawQuery != "" || issuer.ForceQuery ||
 		(issuer.Path != "" && issuer.Path != "/") || !instanceIDPattern.MatchString(cfg.InstanceID) ||
@@ -77,7 +77,7 @@ func configureGitea(ctx context.Context, cfg giteaConfig, publicOrigin string, t
 	client := issuerClient(issuer, transport)
 	base := origin(issuer)
 	keySet := oidc.NewRemoteKeySet(oidc.ClientContext(ctx, client), base+"/login/oauth/keys")
-	return &giteaBinding{
+	return &giteaOAuth{
 		instanceID: cfg.InstanceID, issuer: cfg.Issuer, base: base, client: client,
 		verifier: oidc.NewVerifier(cfg.Issuer, keySet, &oidc.Config{ClientID: cfg.ClientID, SupportedSigningAlgs: []string{oidc.RS256}}),
 		oauth: oauth2.Config{
@@ -91,7 +91,7 @@ func configureGitea(ctx context.Context, cfg giteaConfig, publicOrigin string, t
 	}, nil
 }
 
-func (g *giteaBinding) checkVersion(ctx context.Context, accessToken string) error {
+func (g *giteaOAuth) checkVersion(ctx context.Context, accessToken string) error {
 	var result struct {
 		Version string `json:"version"`
 	}
@@ -104,18 +104,28 @@ func (g *giteaBinding) checkVersion(ctx context.Context, accessToken string) err
 	return nil
 }
 
-func (g *giteaBinding) account(ctx context.Context, code, verifier, nonce string) (giteaAccount, error) {
+func (g *giteaOAuth) account(ctx context.Context, code, verifier, nonce string) (giteaAccount, error) {
+	_, account, err := g.exchangeGrant(ctx, code, verifier, nonce)
+	return account, err
+}
+
+func (g *giteaOAuth) exchangeGrant(ctx context.Context, code, verifier, nonce string) (*oauth2.Token, giteaAccount, error) {
 	ctx = oidc.ClientContext(ctx, g.client)
 	token, err := exchangeCode(ctx, &g.oauth, code, verifier)
 	if err != nil {
-		return giteaAccount{}, err
-	}
-	if !strings.EqualFold(token.TokenType, "Bearer") {
-		return giteaAccount{}, errIdentityRejected
+		return nil, giteaAccount{}, err
 	}
 	subject, err := verifyIdentity(ctx, g.verifier, token, g.issuer, g.oauth.ClientID, nonce)
 	if err != nil {
-		return giteaAccount{}, err
+		return nil, giteaAccount{}, err
+	}
+	account, err := g.verifyGrant(ctx, token, subject)
+	return token, account, err
+}
+
+func (g *giteaOAuth) verifyGrant(ctx context.Context, token *oauth2.Token, subject string) (giteaAccount, error) {
+	if token.AccessToken == "" || !strings.EqualFold(token.TokenType, "Bearer") {
+		return giteaAccount{}, errIdentityRejected
 	}
 	var grant struct {
 		Active   bool   `json:"active"`
@@ -127,7 +137,7 @@ func (g *giteaBinding) account(ctx context.Context, code, verifier, nonce string
 	if err := g.readJSON(ctx, http.MethodPost, "/login/oauth/introspect", form, "", &grant); err != nil {
 		return giteaAccount{}, err
 	}
-	if !grant.Active || grant.Subject != subject || (grant.ClientID != "" && grant.ClientID != g.oauth.ClientID) || !matchesGiteaScopes(grant.Scope) {
+	if !grant.Active || grant.Subject != subject || (grant.ClientID != "" && grant.ClientID != g.oauth.ClientID) || !matchesGiteaScopes(grant.Scope, g.oauth.Scopes) {
 		return giteaAccount{}, errIdentityRejected
 	}
 	if err := g.checkVersion(ctx, token.AccessToken); err != nil {
@@ -146,12 +156,12 @@ func (g *giteaBinding) account(ctx context.Context, code, verifier, nonce string
 	return giteaAccount{ID: subject, Login: account.Login}, nil
 }
 
-func matchesGiteaScopes(scope string) bool {
+func matchesGiteaScopes(scope string, expected []string) bool {
 	granted := strings.Split(scope, " ")
-	if len(granted) != len(giteaBindingScopes) {
+	if len(granted) != len(expected) {
 		return false
 	}
-	for _, required := range giteaBindingScopes {
+	for _, required := range expected {
 		if !slices.Contains(granted, required) {
 			return false
 		}
@@ -159,7 +169,7 @@ func matchesGiteaScopes(scope string) bool {
 	return true
 }
 
-func (g *giteaBinding) readJSON(ctx context.Context, method, path string, form url.Values, bearer string, target any) error {
+func (g *giteaOAuth) readJSON(ctx context.Context, method, path string, form url.Values, bearer string, target any) error {
 	var body io.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
@@ -181,12 +191,24 @@ func (g *giteaBinding) readJSON(ctx context.Context, method, path string, form u
 		return errProviderUnavailable
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return errIdentityRejected
+	switch response.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		return giteaHTTPDenial(response.StatusCode)
+	case http.StatusOK:
+	default:
+		return errProviderUnavailable
 	}
-	decoder := json.NewDecoder(response.Body)
-	if decoder.Decode(target) != nil || decoder.Decode(new(any)) != io.EOF {
-		return errIdentityRejected
+	const maxJSON = 1 << 20
+	reader := &io.LimitedReader{R: response.Body, N: maxJSON + 1}
+	decoder := json.NewDecoder(reader)
+	if decoder.Decode(target) != nil || decoder.Decode(new(any)) != io.EOF || reader.N == 0 {
+		return errProviderUnavailable
 	}
 	return nil
 }
+
+type giteaHTTPDenial int
+
+func (giteaHTTPDenial) Error() string { return "Gitea denied the request" }
+
+func (giteaHTTPDenial) Unwrap() error { return errIdentityRejected }

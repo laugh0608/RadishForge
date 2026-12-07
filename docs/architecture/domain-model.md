@@ -1,6 +1,6 @@
 # 领域模型与权威数据
 
-自有库已有迁移账本、一次性 OIDC 登录事务、工作台会话、Gitea 绑定事务和账号绑定表。登录事务与会话通过随机标识摘要定位，会话身份键为 `issuer + sub`。资源凭据与其他业务表仍为逻辑设计。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql)
+自有库已有迁移账本、一次性 OIDC 登录事务、工作台会话、Gitea 绑定事务、账号绑定和资源只读授权。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql)
 
 ## 权威来源
 
@@ -11,6 +11,7 @@
 | 镜像内容、包版本、Digest、Release 正文与附件 | Gitea / Registry | 内容引用和发布快照 |
 | OIDC 外部身份 | 发行方 | issuer + sub 绑定；不以邮箱为主键 |
 | 工作台会话、显式 Gitea 账号绑定 | RadishForge | 会话、实例与账号稳定 ID、登录名快照、验证时的 Gitea issuer、绑定时间 |
+| 工作台资源只读授权 | RadishForge | 每个绑定的一条本地记录，保存用途对应的客户端、授权状态与版本；仅可用状态带有加密凭据、密钥 ID 和 access Token 到期时间 |
 | 资源授权 | RadishForge / Gitea | 规划保存加密凭据和产品侧停用状态，上游授权与对象权限由 Gitea 判定 |
 | 项目组件、版本清单、部署目标与执行记录 | RadishForge | 自有权威事实 |
 

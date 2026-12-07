@@ -69,6 +69,18 @@ GRANT SELECT, INSERT ON TABLE radishforge.identity_bindings TO radishforge_api;
 
 在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/m0/gitea-auth-profile.json)
 
+### 启用 Gitea 资源只读授权
+
+应用 `0004_gitea_resource_grants.sql` 后，为同一 API 角色授予授权记录的最小权限。已有会话和绑定可继续使用，用户分别开启自己的资源只读授权。 [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radishforge_api;
+```
+
+在已绑定的 Gitea 实例注册另一 confidential client，要求用户同意，登记 `<工作台 origin>/api/v1/auth/gitea/resource/callback`，并从回调访问日志剔除查询参数。回读 `[security] DISABLE_QUERY_AUTH_TOKEN = true` 和 `[oauth2] INVALIDATE_REFRESH_TOKENS = true`。`RADISHFORGE_GITEA_RESOURCE_CONFIG_FILE` 指向受限 JSON，字段为该客户端的 `client_id`、`client_secret` 和独立密钥文件的 `key_file`。资源授权复用绑定实例的 HTTPS origin、CA 与版本检查。
+
+密钥文件只允许所有者读取，保存 `active_key_id` 与 `keys` 对象，键 ID 使用小写字母、数字及连字符，每个值为随机 32 字节标准 Base64。密钥与数据库分别保管和备份。切换活动密钥时先将新旧密钥分发到各 API 进程，再设定同一活动 ID。重新授权或成功刷新会用活动密钥写入，仍有旧记录时保留其密钥。缺失密钥或密文无法认证时，读取会被拒绝，用户可在工作台停用并重新授权。 [权限与失败边界](../architecture/identity-access.md#资源只读授权与本地停用)
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

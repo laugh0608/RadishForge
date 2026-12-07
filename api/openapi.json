@@ -205,6 +205,119 @@
         }
       }
     },
+    "/api/v1/auth/gitea/resource": {
+      "get": {
+        "operationId": "getGiteaResourceAuthorization",
+        "summary": "Read the workbench status of the current account's Gitea resource authorization",
+        "responses": {
+          "200": {
+            "description": "Local authorization status and the separately reported upstream revocation status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status", "upstream_status"],
+                  "properties": {
+                    "status": {"type": "string", "enum": ["not_authorized", "authorizing", "verifying", "active", "refreshing", "stopped", "reauthorize", "unknown"]},
+                    "upstream_status": {"type": "string", "const": "unknown"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request host does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed Gitea account is required."},
+          "503": {"description": "Authorization status could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/start": {
+      "post": {
+        "operationId": "startGiteaResourceAuthorization",
+        "summary": "Ask Gitea for resource read authorization using a dedicated client",
+        "responses": {
+          "303": {"description": "Navigate to Gitea to authorize access."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed binding is required or the current grant is active or refreshing."},
+          "503": {"description": "The authorization flow could not be started."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/callback": {
+      "get": {
+        "operationId": "completeGiteaResourceAuthorization",
+        "summary": "Verify Gitea's authorization response and save the encrypted user credentials",
+        "parameters": [
+          {"name": "state", "in": "query", "required": true, "schema": {"type": "string"}},
+          {"name": "code", "in": "query", "schema": {"type": "string"}},
+          {"name": "error", "in": "query", "schema": {"type": "string"}},
+          {"name": "iss", "in": "query", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "303": {"description": "Authorization saved. Navigate back to the workbench."},
+          "400": {"description": "The callback is invalid, expired, consumed or stopped."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin, Gitea account or resource grant was rejected."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "The binding is missing or authorization changed during verification."},
+          "503": {"description": "The provider or the authorization result could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/stop": {
+      "post": {
+        "operationId": "stopGiteaResourceAuthorization",
+        "summary": "Stop the local grant and discard saved Gitea credentials",
+        "responses": {
+          "303": {"description": "The workbench has no usable resource authorization. Upstream revocation is unverified."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed Gitea account is required."},
+          "503": {"description": "The local stop could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/repository": {
+      "get": {
+        "operationId": "readGiteaResourceRepository",
+        "summary": "Read one repository's metadata using the current Gitea account's permission",
+        "parameters": [
+          {"name": "owner", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}},
+          {"name": "repo", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Repository metadata obtained using the user's live authorization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "full_name", "private"],
+                  "properties": {
+                    "id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                    "full_name": {"type": "string"},
+                    "private": {"type": "boolean"}
+                  }
+                }
+              }
+            }
+          },
+          "400": {"description": "The repository owner or name is invalid."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "Access was denied or Gitea did not expose the requested repository or credential."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "Binding or usable resource authorization is missing, changing or stopped."},
+          "503": {"description": "Repository access or authorization could not be verified."}
+        }
+      }
+    },
     "/api/v1/ready": {
       "get": {
         "operationId": "getReadiness",

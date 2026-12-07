@@ -96,6 +96,20 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 .binding-panel form { display: inline-block; margin: 14px 12px 0 0; }
 .binding-account { color: #201d2a; overflow-wrap: anywhere; font-weight: 650; }
 .binding-account span { color: #625b71; font-weight: 500; }
+.resource-grant { margin-block-start: 20px; padding-block-start: 18px; border-top: 1px solid #ece8f2; }
+.resource-grant h3 { margin: 0; font-size: 1rem; }
+.resource-grant .repository-read { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.repository-read label { display: grid; gap: 5px; width: min(100%, 15rem); font-size: 0.9rem; }
+.repository-read input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #d4c8e6;
+  border-radius: 8px;
+  font: inherit;
+}
+.repository-read input:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
+.resource-grant [role="status"] { overflow-wrap: anywhere; }
 
 .status-list { list-style: none; margin: 0; padding: 0; }
 

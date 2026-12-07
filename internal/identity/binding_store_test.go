@@ -41,7 +41,7 @@ func TestGiteaBindingPostgres(t *testing.T) {
 	namespace := hex.EncodeToString(tokenHash(oauth2.GenerateVerifier())[:8])
 	service := &Service{
 		db: pool, issuer: "https://workbench.example.test/" + namespace,
-		binding: &giteaBinding{instanceID: "bind-test-" + namespace, issuer: "https://forge.example.test"},
+		binding: &giteaOAuth{instanceID: "bind-test-" + namespace, issuer: "https://forge.example.test"},
 	}
 	defer func() {
 		if _, err := owner.Exec(ctx, "DELETE FROM radishforge.identity_bindings WHERE workbench_issuer = $1", service.issuer); err != nil {

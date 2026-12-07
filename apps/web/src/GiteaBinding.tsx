@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getGiteaBinding } from './api/generated';
 import type { GetGiteaBindingResponse } from './api/generated';
+import { GiteaResource } from './GiteaResource';
 
 type BindingState = GetGiteaBindingResponse | 'unavailable' | null;
 
@@ -52,6 +53,7 @@ export function GiteaBinding() {
           <button type="submit">{state.candidate ? '重新选择账号' : '绑定 Gitea 账号'}</button>
         </form>
       )}
+      {state.binding ? <GiteaResource /> : null}
     </section>
   );
 }

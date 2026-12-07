@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-最小工作台已接入自有 API 的运行状态、条件启用的 OIDC 登录和显式 Gitea 账号绑定。项目与 Issue 页面按后续任务交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+最小工作台已接入自有 API 的运行状态、条件启用的 OIDC 登录、显式 Gitea 账号绑定和资源只读授权。项目与 Issue 页面按后续任务交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -9,6 +9,8 @@ React 工作台通过由 OpenAPI 生成的 TypeScript 客户端同时读取 `/ap
 登录控件通过生成客户端读取 `/api/v1/auth/session`，在登录启用时显示同源提交的登录或退出按钮。登录交给登记的发行方，退出只终止当前工作台会话。 [登录控件](../../apps/web/src/SessionControl.tsx) · [会话合同](identity-access.md#oidc-配置与会话合同)
 
 Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生授权后，回到工作台核对登录名和稳定 ID，选择确认或重新授权。成功后显示已绑定账号及仓库访问另行授权的提示。 [绑定控件](../../apps/web/src/GiteaBinding.tsx) · [浏览器实测](../records/2026-11-30-m1-gitea-binding.md)
+
+资源只读区域在已确认绑定且服务启用时显示。用户可开启独立授权，输入所有者和仓库名称读取该仓库，并在工作台停用。授权回调返回后焦点移至授权标题。当前仓库权限由 Gitea 实时判定。加载、权限拒绝和权限无法确认分别显示，停用时说明上游撤销状态。 [资源只读控件](../../apps/web/src/GiteaResource.tsx) · [浏览器实测](../records/2026-12-07-m1-gitea-resource-read.md)
 
 ## 导航与页面
 

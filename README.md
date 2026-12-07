@@ -83,4 +83,6 @@ npm run dev
 
 Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE`。启用后，用户在工作台核对目标账号并明确确认。 [绑定配置](docs/architecture/identity-access.md#显式-gitea-账号绑定) · [数据库授权](docs/deployment/strategy.md#启用-gitea-账号绑定)
 
+绑定完成后，可用独立 OAuth 客户端、数据库迁移和服务端密钥启用资源只读授权。用户在工作台授权后可读取指定仓库的基础信息，也可以停用工作台访问。 [配置与密钥](docs/deployment/strategy.md#启用-gitea-资源只读授权)
+
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。
