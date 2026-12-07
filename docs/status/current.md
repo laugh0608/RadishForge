@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **补齐 M0 的 amd64 和 GitHub 普通角色实测。** 托管复测已通过代理健康检查，普通写者派发了唯一 run 并观测到原生 x64 job 容器。接续的日志取证补丁已在本地验证，先保留运行终态，再分开记录状态和大小失败。按下一次获准的批次补工具链与日志权限证据。GitHub 普通角色仍等待独立测试身份。 [托管 x64 复测](../records/2026-12-07-m0-hosted-x64-retry.md) · [日志取证验证](../records/2026-12-07-m0-x64-log-readback.md) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
+1. **定位 amd64 工具链失败并补 GitHub 普通角色实测。** 单次托管 x64 实测中，内层检出和 `setup-go` 成功，`setup-node` 失败，最终版本断言未执行。仓库外 run、attempt、job 日志三项已验证为 `404`。独立读者日志超过现有读取上限。接下来先准备有界的失败日志取证，再按已取得的 Node 安装错误处理并复测。GitHub 普通角色仍等待独立测试身份。 [托管 x64 日志取证实测](../records/2026-12-07-m0-x64-log-readback-run.md) · [角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 2. **评审 M0 出口。** 按[阶段出口](../planning/acceptance.md#m0-exit)核对证据、首批支持冻结和正式晋级。首版承诺如需变更由所有者决定。M2 的 Issue 主路径仍依赖 M1。 [任务清单](../planning/tasks.md)
 
 M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持组合、关键权限承诺及阶段交接仍待评审。原 27 条差异基线继续适用。
