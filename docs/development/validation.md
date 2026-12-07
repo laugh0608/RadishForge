@@ -10,6 +10,8 @@ Gitea 账号绑定定向测试使用已迁移的隔离 `rf_bind_test` 数据库�
 
 Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及对应最小授权。通过 `RADISHFORGE_RESOURCE_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_RESOURCE_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaResource -v ./internal/identity`。PostgreSQL 测试用受控 TLS 替身固定超时、错误授权和竞态。真实 Gitea 另以普通协作者及无仓库权限的独立账号，核对私有仓库读取、自然到期后的轮换、实际撤权和本地停用。 [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-资源只读授权)
 
+项目定向测试使用已迁移的隔离 `rf_projects_test`，通过 `RADISHFORGE_PROJECTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_PROJECTS_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，执行 `go test -count=1 -run TestProjectsPostgres -v ./internal/projects`。定向测试验证跨身份拒绝、名称唯一、数值 ID 分页及稳定仓库 ID。真实 Gitea 的普通协作者另验重命名、转移、删除、失权、代码及主要工作台交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md)
+
 | 层级 | 范围 | 证据 |
 | --- | --- | --- |
 | 文档 | 链接、任务与验收编号、状态一致、来源日期、根入口同步 | 本地文档检查记录 |

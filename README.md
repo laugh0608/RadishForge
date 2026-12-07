@@ -85,4 +85,6 @@ Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CON
 
 绑定完成后，可用独立 OAuth 客户端、数据库迁移和服务端密钥启用资源只读授权。用户在工作台授权后可读取指定仓库的基础信息，也可以停用工作台访问。 [配置与密钥](docs/deployment/strategy.md#启用-gitea-资源只读授权)
 
+个人项目可以包含多个关联 Gitea 仓库的组件。配置数据库权限后，从工作台创建项目、添加组件并浏览目录、文本文件、分支、Tag 和提交。 [启用项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览)
+
 规划子域名可采用 `forge.radishx.com`，域名尚未配置，产品未上线或发布。

@@ -81,6 +81,14 @@ GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radis
 
 密钥文件只允许所有者读取，保存 `active_key_id` 与 `keys` 对象，键 ID 使用小写字母、数字及连字符，每个值为随机 32 字节标准 Base64。密钥与数据库分别保管和备份。切换活动密钥时先将新旧密钥分发到各 API 进程，再设定同一活动 ID。重新授权或成功刷新会用活动密钥写入，仍有旧记录时保留其密钥。缺失密钥或密文无法认证时，读取会被拒绝，用户可在工作台停用并重新授权。 [权限与失败边界](../architecture/identity-access.md#资源只读授权与本地停用)
 
+### 启用个人项目和仓库浏览
+
+在资源只读授权已配置的工作台应用 `0005_projects.sql`，为 API 角色授予下列权限。项目关联保存在自有数据库，仓库访问继续使用当前 Gitea 用户授权。 [工作台行为](../architecture/workbench-and-issues.md#个人项目与代码只读)
+
+```sql
+GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;
+```
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

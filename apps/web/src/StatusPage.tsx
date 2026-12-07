@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SessionControl, useSessionState } from './SessionControl';
 import { GiteaBinding } from './GiteaBinding';
+import { ProjectWorkbench } from './ProjectWorkbench';
 import { checkAPI, checkDatabase } from './api/status';
 import type { APIStatus, DatabaseStatus } from './api/status';
 
@@ -103,7 +104,7 @@ export function StatusPage() {
             ) : '正在检查'}
           </div>
         </section>
-        {session === 'signed-in' ? <GiteaBinding /> : null}
+        {session === 'signed-in' ? <><GiteaBinding /><ProjectWorkbench /></> : null}
       </main>
     </>
   );

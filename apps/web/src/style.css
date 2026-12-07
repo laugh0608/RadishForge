@@ -157,3 +157,60 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
   .page-heading { align-items: flex-start; flex-direction: column; }
   .status-row, .check-time, .binding-panel { padding-inline: 16px; }
 }
+
+.project-panel {
+  margin-block-start: 22px;
+  padding: 22px clamp(16px, 4vw, 25px);
+  border: 1px solid #e1dceb;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 22px #2a154009;
+  overflow-wrap: anywhere;
+}
+
+.project-detail, .repository-browser {
+  margin-block-start: 20px;
+  padding-block-start: 16px;
+  border-top: 1px solid #ece8f2;
+}
+
+.project-detail h3, .repository-browser h4 { margin: 0; }
+.workbench-form, .workbench-controls, .revision-selection {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 12px;
+}
+
+.workbench-form label { display: grid; gap: 4px; width: min(100%, 15rem); font-size: 0.9rem; }
+.workbench-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #d4c8e6;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.workbench-form input:focus-visible, .source-preview:focus-visible {
+  outline: 3px solid #8057be;
+  outline-offset: 3px;
+}
+
+.workbench-list { display: grid; gap: 6px; list-style: none; padding: 0; }
+.workbench-list li { min-width: 0; }
+.workbench-list button { max-width: 100%; overflow-wrap: anywhere; text-align: start; }
+.project-panel button[aria-pressed="true"] { background: #efe9f8; border-color: #8057be; }
+.project-panel a { color: #4e337c; }
+.revision-selection { align-items: center; justify-content: space-between; }
+
+.source-preview {
+  max-height: 28rem;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #e1dceb;
+  border-radius: 8px;
+  background: #f6f5f9;
+  font-size: 0.875rem;
+}

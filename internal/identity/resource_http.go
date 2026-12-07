@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -177,72 +175,31 @@ func (s *Service) failResourceOperation(ctx context.Context, p resourcePrincipal
 func (s *Service) readResourceRepository(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	if !allowResourceWriteTime(w, 35*time.Second) {
-		return
-	}
-	p, session := s.resourceRequest(ctx, w, r)
-	if session == nil {
+	session := s.OpenRepositorySession(ctx, w, r)
+	if session == nil || !allowResourceWriteTime(w, 35*time.Second) {
 		return
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
-	owner, name := query.Get("owner"), query.Get("repo")
-	if err != nil || len(query["owner"]) != 1 || len(query["repo"]) != 1 || len(query) != 2 ||
-		!validRepositoryName(owner) || !validRepositoryName(name) {
-		http.Error(w, "a valid repository owner and name are required", http.StatusBadRequest)
+	if err != nil || len(query["owner"]) != 1 || len(query["repo"]) != 1 || len(query) != 2 {
+		WriteRepositoryError(w, ErrRepositoryInput)
 		return
 	}
-	access, revision, err := s.resourceAccess(ctx, p)
+	repo, err := session.LookupRepository(ctx, query.Get("owner"), query.Get("repo"))
 	if err != nil {
-		writeResourceError(w, err)
+		WriteRepositoryError(w, err)
 		return
 	}
-	if !s.allowRepositoryResponse(ctx, w, p, session, revision) {
-		return
-	}
-	var result struct {
-		ID       int64  `json:"id"`
+
+	// The original metadata route keeps its existing response contract.
+	writeResourceJSON(w, struct {
+		ID       string `json:"id"`
 		FullName string `json:"full_name"`
-		Private  *bool  `json:"private"`
-	}
-	err = s.resources.upstream.readJSON(ctx, http.MethodGet, "/api/v1/repos/"+owner+"/"+name, nil, access, &result)
-	if err != nil {
-		switch {
-		case errors.Is(err, giteaHTTPDenial(http.StatusUnauthorized)):
-			err = s.failResourceOperation(ctx, p, revision, "active", err)
-		case errors.Is(err, errIdentityRejected):
-			http.Error(w, "repository is unavailable to this Gitea account", http.StatusForbidden)
-			return
-		}
-		writeResourceError(w, err)
-		return
-	}
-	if result.ID < 1 || !strings.EqualFold(result.FullName, owner+"/"+name) || result.Private == nil {
-		writeResourceError(w, errProviderUnavailable)
-		return
-	}
-	if s.allowRepositoryResponse(ctx, w, p, session, revision) {
-		writeResourceJSON(w, struct {
-			ID       string `json:"id"`
-			FullName string `json:"full_name"`
-			Private  bool   `json:"private"`
-		}{strconv.FormatInt(result.ID, 10), result.FullName, *result.Private})
-	}
+		Private  bool   `json:"private"`
+	}{repo.ID, repo.FullName, repo.Private})
 }
 
 func validRepositoryName(name string) bool {
 	return name != "." && name != ".." && repositoryName.MatchString(name)
-}
-
-func (s *Service) allowRepositoryResponse(ctx context.Context, w http.ResponseWriter, p resourcePrincipal, session, revision []byte) bool {
-	allowed, err := s.resourceReadAllowed(ctx, p, session, revision)
-	if err != nil {
-		writeResourceError(w, err)
-		return false
-	}
-	if !allowed {
-		writeResourceError(w, errResourceChanged)
-	}
-	return allowed
 }
 
 func (s *Service) resourceAccess(ctx context.Context, p resourcePrincipal) (access string, revision []byte, err error) {

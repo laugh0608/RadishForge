@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入工作台 OIDC 登录、服务端会话和显式 Gitea 绑定。 [身份与访问](identity-access.md) · [接续事项](../status/current.md#m1-02-接续事项)
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、绑定与资源授权，M1-03 已接入个人项目和代码只读入口。 [身份与访问](identity-access.md) · [项目工作台](workbench-and-issues.md#个人项目与代码只读)
 
 ```mermaid
 flowchart TB
@@ -60,7 +60,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 
 ## 当前与规划源码布局
 
-`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP 和迁移命令入口，`api/` 维护自有契约，`internal/database/` 负责连接配置，`internal/identity/` 负责 OIDC、服务端会话和账号绑定，`migrations/` 保存内嵌的自有迁移，`tests/contracts/` 保存上游验证夹具。其余源码布局随功能交付落实。
+`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP 和迁移命令入口，`api/` 维护自有契约，`internal/database/` 负责连接配置，`internal/identity/` 负责 OIDC、会话、绑定与受控仓库读取，`internal/projects/` 负责项目和组件关联，`migrations/` 保存内嵌的自有迁移，`tests/contracts/` 保存上游验证夹具。其余源码布局随功能交付落实。
 
 ```text
 apps/web/                  React 工作台
