@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/laugh0608/RadishForge/internal/database"
+	"github.com/laugh0608/RadishForge/internal/events"
 	"github.com/laugh0608/RadishForge/internal/identity"
 	"github.com/laugh0608/RadishForge/internal/projects"
 	"github.com/laugh0608/RadishForge/migrations"
@@ -39,9 +41,42 @@ func run(ctx context.Context, args []string) error {
 		return serve(ctx)
 	case len(args) == 2 && args[0] == "migrate" && (args[1] == "apply" || args[1] == "verify"):
 		return migrate(ctx, args[1])
+	case len(args) == 2 && args[0] == "events" && (args[1] == "status" || args[1] == "reconcile"):
+		return eventCommand(ctx, args[1])
 	default:
-		return fmt.Errorf("usage: radishforge serve | migrate apply | migrate verify")
+		return fmt.Errorf("usage: radishforge serve | migrate apply | migrate verify | events status | events reconcile")
 	}
+}
+
+func eventCommand(ctx context.Context, operation string) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	pool, err := database.Open(ctx)
+	if err != nil {
+		return err
+	}
+	if pool != nil {
+		defer pool.Close()
+	}
+	service, err := events.Open(pool)
+	if err != nil {
+		return err
+	}
+	if service == nil {
+		return fmt.Errorf("%s is required for event commands", events.ConfigEnv)
+	}
+	if operation == "reconcile" {
+		if err := service.RequestReconciliation(ctx); err != nil {
+			return fmt.Errorf("queue Gitea reconciliation: %w", err)
+		}
+		_, err := fmt.Fprintln(os.Stdout, `{"status":"queued"}`)
+		return err
+	}
+	status, err := service.Status(ctx)
+	if err != nil {
+		return fmt.Errorf("read Gitea event status: %w", err)
+	}
+	return json.NewEncoder(os.Stdout).Encode(status)
 }
 
 func migrate(ctx context.Context, operation string) error {
@@ -89,6 +124,20 @@ func serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	eventService, err := events.Open(pool)
+	if err != nil {
+		return err
+	}
+	if eventService != nil {
+		startup, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if err := verifySchema(startup); err != nil {
+			return fmt.Errorf("Gitea events require an applied database migration: %w", err)
+		}
+		if err := eventService.Initialize(startup); err != nil {
+			return fmt.Errorf("initialize Gitea event source: %w", err)
+		}
+	}
 	listener, err := net.Listen("tcp", addr.String())
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
@@ -97,6 +146,7 @@ func serve(ctx context.Context) error {
 
 	mux := routes(verifySchema, auth)
 	projects.Register(mux, pool, auth)
+	eventService.Register(mux)
 	server := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -105,6 +155,18 @@ func serve(ctx context.Context) error {
 		IdleTimeout:       60 * time.Second,
 	}
 	slog.Info("HTTP server listening", "address", listener.Addr().String())
+	if eventService != nil {
+		workerCtx, stopWorker := context.WithCancel(ctx)
+		workerDone := make(chan struct{})
+		go func() {
+			defer close(workerDone)
+			eventService.Run(workerCtx)
+		}()
+		defer func() {
+			stopWorker()
+			<-workerDone
+		}()
+	}
 	serveResult := make(chan error, 1)
 	go func() {
 		serveResult <- server.Serve(listener)

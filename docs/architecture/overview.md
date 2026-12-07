@@ -52,6 +52,14 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 
 用户写请求携带请求 ID，写意图先持久化。跨系统没有分布式事务：执行步骤记录已知结果，超时为未知结果，先查询对账再决定重试。不能保证上游不支持幂等的操作恰好执行一次。
 
+### 首个事件与对账切片
+
+M1-04 接收一个已登记 Gitea 实例的一个仓库分支的原生 JSON `push`。先在 1 MiB 上限内读取原始请求体并验证 `X-Gitea-Signature`，再解析 `X-Gitea-Delivery`、事件和稳定仓库 ID。HTTP 202 表示回执与工作已在同一 PostgreSQL 事务提交。相同实例、投递 ID 与正文摘要返回 `duplicate`，相同投递 ID 的不同正文返回冲突。收件箱保存投递 ID、摘要和接收时间，原始正文只在请求处理期间使用。 [原生头与签名](https://docs.gitea.com/usage/repository/webhooks/) · [自有契约](../../api/openapi.json)
+
+每个来源至多一个活动对账任务。已排队的通知合并，处理期间收到新通知会在本轮之后再读一次，丢弃该轮可能过时的成功结果。后台工作以 30 秒数据库租约和递增的领取版本持有任务。租约到期可接管，旧工作者无法提交结果。单轮最多四次尝试，重试间隔为 2、4、8 秒。失败原因和租约可由部署人员查询。源登记绑定实例、站点 origin、仓库稳定 ID 与分支，变更这些坐标需使用新的实例标识。 [队列迁移](../../migrations/0006_gitea_events.sql)
+
+Webhook 只触发查询。后台通过独立的只读凭据，在登记的 Gitea origin 上按稳定 ID 解析仓库，读取目标分支的完整提交 SHA，再复核仓库位置。周期查询恢复遗漏通知。查无结果、超时或失权时记录近期失败，并保留上一次成功观测及其时间。旧通知中的 SHA 不参与更新。对外兼容 Webhook、构建状态、发布、部署与业务事件消费者仍按对应阶段实现。 [部署入口](../deployment/strategy.md#启用-gitea-事件与对账) · [Gitea 分支接口](https://docs.gitea.com/api/operations/repo-get-branch/)
+
 ## 安全和运行边界
 
 缓存按底座 / 资源划分，返回前重新核验用户权限；上游故障时保留明确的只读陈旧提示，无法确定权限时拒绝读取私有缓存。用户操作使用用户授权，后台机器人仅执行明确获授权范围。
@@ -60,7 +68,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 
 ## 当前与规划源码布局
 
-`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP 和迁移命令入口，`api/` 维护自有契约，`internal/database/` 负责连接配置，`internal/identity/` 负责 OIDC、会话、绑定与受控仓库读取，`internal/projects/` 负责项目和组件关联，`migrations/` 保存内嵌的自有迁移，`tests/contracts/` 保存上游验证夹具。其余源码布局随功能交付落实。
+`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP、迁移与事件操作命令，`api/` 维护自有契约，`internal/database/` 负责连接配置，`internal/identity/` 负责 OIDC、会话、绑定与受控仓库读取，`internal/projects/` 负责项目和组件关联，`internal/events/` 负责 Gitea 事件接收、队列与只读对账，`migrations/` 保存自有迁移，`tests/contracts/` 保存上游验证夹具。
 
 ```text
 apps/web/                  React 工作台

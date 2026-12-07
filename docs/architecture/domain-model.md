@@ -1,6 +1,6 @@
 # 领域模型与权威数据
 
-自有库保存迁移账本、OIDC 登录事务、工作台会话、Gitea 绑定和资源只读授权，以及个人项目与组件。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql) · [项目迁移](../../migrations/0005_projects.sql)
+自有库保存迁移账本、OIDC 登录事务、工作台会话、Gitea 绑定和资源只读授权、个人项目与组件、事件回执和对账工作。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql) · [项目迁移](../../migrations/0005_projects.sql) · [事件迁移](../../migrations/0006_gitea_events.sql)
 
 ## 权威来源
 
@@ -31,7 +31,7 @@
 | ReleaseOperation | 请求 ID、目标仓库及版本唯一键、步骤、上游 Release ID、结果 |
 | Environment | 项目、环境名、目标引用、受控 workflow ref、部署权限、当前已验证清单 |
 | Deployment | 清单 ID、环境、发起人、执行身份、workflow run / attempt、锁租约、健康结果 |
-| EventInbox / Job | 来源、去重键、原始载荷受控保留、租约、重试、失败原因 |
+| EventSource / EventInbox / Job | 来源登记绑定 Gitea origin、仓库稳定 ID 与分支，保存最近成功观测和检查时间。收件箱按实例与投递 ID 唯一，保存正文摘要。任务保存阶段、尝试次数、租约版本及失败原因。 |
 | AuditEvent | 谁以何种授权对何资源执行何操作、关联 ID、结果；不保存 Token |
 
 发布清单冻结后只追加修订，不能原地修改已经部署的清单。版本是托管项目的业务字符串，不强制 SemVer。多仓库项目逐仓库固定 SHA，不用一个模糊的项目 SHA 代表全部源码。

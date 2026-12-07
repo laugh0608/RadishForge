@@ -89,6 +89,40 @@ GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radis
 GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;
 ```
 
+### 启用 Gitea 事件与对账
+
+由迁移角色应用 `0006_gitea_events.sql` 后，授权服务角色读写事件表。清理仅针对超过七天的回执和已结束任务，每次周期查询每表最多清理 500 条。 [迁移](../../migrations/0006_gitea_events.sql) · [事件处理合同](../architecture/overview.md#首个事件与对账切片)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.event_sources TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.event_inbox TO radishforge_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.event_jobs TO radishforge_api;
+```
+
+为只读对账创建独立的普通读取身份，仅允许读取登记目标，按固定版 Gitea 的 `read:repository` scope 发放 Token。Webhook secret 使用独立随机值，至少 32 个可打印 ASCII 字符。两个凭据各自放在单行文件中，文件只允许所有者访问。设置 `RADISHFORGE_GITEA_EVENTS_CONFIG_FILE` 指向含以下字段的 JSON。使用私有 CA 时提供 `ca_file`，系统受信 CA 的站点可省略该字段。周期默认 1 分钟，允许 5 秒到 24 小时。
+
+```json
+{
+  "instance_id": "forge-main",
+  "origin": "https://forge.example.test",
+  "repository_id": 17,
+  "branch": "main",
+  "webhook_secret_file": "/run/secrets/forge-webhook",
+  "read_token_file": "/run/secrets/forge-read-token",
+  "ca_file": "/etc/radishforge/forge-ca.pem",
+  "reconcile_interval": "1m"
+}
+```
+
+在登记仓库配置原生 Gitea Webhook，使用 JSON POST，事件选 Push，使用相同的签名密钥。接收地址是部署提供的 HTTPS 入口下的 `/api/v1/webhooks/gitea/forge-main`。Gitea 28.2.0 的 `[security] ALLOWED_HOST_LIST` 只授权实际接收目标，私有出站地址使用明确的允许 IP。启动 Go 服务后，该实例的队列由同一进程后台领取。
+
+```bash
+radishforge events status
+radishforge events reconcile
+```
+
+`status` 读取已登记来源、最近成功观测、最近检查错误、下次周期和最近任务。仅向可使用部署配置的操作员提供。看到旧 SHA 且存在近期错误时，以最近成功时间判断陈旧程度。`reconcile` 仅请求一次新的后台只读查询，成功回执表示已入队或已并入待处理工作。之后用 `status` 查看实际结果。
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

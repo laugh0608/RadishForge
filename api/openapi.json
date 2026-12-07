@@ -648,6 +648,64 @@
         ]
       }
     },
+    "/api/v1/webhooks/gitea/{instance}": {
+      "post": {
+        "operationId": "receiveGiteaPush",
+        "summary": "Receive a signed push notification for an explicitly registered Gitea repository and branch",
+        "description": "The native Gitea signature covers the raw JSON body. The acknowledged delivery and reconciliation work are persisted before HTTP 202.",
+        "parameters": [
+          {"name": "instance", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"}},
+          {"name": "X-Gitea-Delivery", "in": "header", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "X-Gitea-Event", "in": "header", "required": true, "schema": {"type": "string", "const": "push"}},
+          {"name": "X-Gitea-Signature", "in": "header", "required": true, "schema": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["repository", "ref", "before", "after"],
+                "properties": {
+                  "repository": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {"id": {"type": "integer", "format": "int64", "minimum": 1}}
+                  },
+                  "ref": {"type": "string"},
+                  "before": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"},
+                  "after": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Delivery durably accepted or identified as an exact duplicate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "enum": ["accepted", "duplicate"]}}
+                }
+              }
+            }
+          },
+          "204": {"description": "Signed push from the registered repository for a different reference."},
+          "400": {"description": "Malformed push or delivery headers."},
+          "401": {"description": "The raw-body signature was rejected."},
+          "403": {"description": "The signed delivery is outside the registered repository."},
+          "404": {"description": "No webhook receiver is configured for the given instance."},
+          "409": {"description": "The same delivery identifier has a different body digest."},
+          "413": {"description": "The body exceeds 1 MiB."},
+          "415": {"description": "Native JSON Gitea deliveries are required."},
+          "422": {"description": "The signed event type is unsupported."},
+          "503": {"description": "Persistence could not be confirmed."}
+        }
+      }
+    },
     "/api/v1/ready": {
       "get": {
         "operationId": "getReadiness",

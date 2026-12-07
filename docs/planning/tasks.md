@@ -21,7 +21,7 @@
 | M1-01 | TOP-BASE | 最小 Go / React / OpenAPI / PostgreSQL / 工具链基础 | 上游依赖按 M0 出口；独立切片按[推进顺序](roadmap.md#外部取证等待期间的开发)先行 | BASE-02 | 已完成：本机实测 React 工作台经生成的 OpenAPI 客户端调用 Go 服务并读取隔离 PostgreSQL 就绪状态，独立迁移、配置错误和断连均有证据。 [集成记录](../records/2026-11-30-m1-web-foundation.md) |
 | M1-02 | TOP-IAM | OIDC 会话、显式账号绑定、Token 保护与撤销 | M1-01 | IAM-01、IAM-02 | 进行中。OIDC 会话、显式绑定、独立资源只读授权、凭据加密与本地停用已接入。标准 OIDC 合同已保留，Radish 发行方联测后置。完整 IAM-02 的缓存和后台失权随相应能力验收。 [会话证据](../records/2026-11-30-m1-oidc-session.md) · [绑定证据](../records/2026-11-30-m1-gitea-binding.md) · [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [接续事项](../status/current.md#m1-02-接续事项) |
 | M1-03 | TOP-WORKBENCH | 项目 / 组件 / 仓库关联和代码只读页面 | M1-02 的资源只读授权 | REPO-01、UI-01 | 个人项目和代码只读切片已验。固定版 Gitea 上验证关联、重命名、转移、重名替换、失权与删除；桌面和窄屏覆盖主要交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md) |
-| M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 待开始 |
+| M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 单仓库分支切片已验。固定版 Gitea 原生推送可验签入队；已验重复和乱序、租约接管、漏投递周期恢复、服务重启和真实失权后有界失败。 [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) |
 | M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1 | ISSUE-01 | 待开始 |
 | M2-02 | TOP-WORKBENCH | 标签 / 负责人 / 里程碑与并发 / 超时交互 | M2-01 | ISSUE-01、UI-01 | 待开始 |
 | M3-01 | TOP-COMPAT | 工作流触发、运行 / job、取消 / 重跑、日志下载 | M1 | BUILD-01 | 待开始 |
