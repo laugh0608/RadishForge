@@ -43,7 +43,7 @@ G0-02 / G0-03 治理收尾与 M0 是不同推进线，前者不替代产品可�
 
 ## 外部取证等待期间的开发
 
-2026-11-30，所有者要求缺少原生 amd64 目标或 GitHub 测试身份时继续推进开发。先交付 M1-01 中独立于这些证据的 Go 服务、OpenAPI、React 接入和自有 PostgreSQL 迁移基础，按 BASE-02 记录各段实测。原生 amd64 与 GitHub 普通角色在条件具备时各自补测，首批支持冻结和正式阶段评审继续按 M0 出口执行。 [任务清单](tasks.md) · [验收出口](acceptance.md#m0-exit)
+2026-11-30，所有者要求缺少原生 amd64 目标或 GitHub 测试身份时继续推进开发。先交付 M1-01 中独立于这些证据的 Go 服务、OpenAPI、React 接入和自有 PostgreSQL 迁移基础，按 BASE-02 记录各段实测。2026-12-08 调整排期。原生 amd64 对照在产品功能完善、准备正式发布并转长期维护时集中补测。GitHub 普通角色按权限验证需求和独立身份条件补证。首批支持冻结和正式阶段评审继续按 M0 出口执行。 [任务清单](tasks.md) · [验收出口](acceptance.md#m0-exit)
 
 M1-01 已在本机跑通 React、生成的 OpenAPI 客户端、Go 服务和隔离 PostgreSQL。M1-02 依次交付工作台 OIDC 会话、Gitea 显式绑定，以及资源只读授权、指定仓库读取、凭据加密与本地停用。所有者确认 Radish 发行方联测后置，沿用标准 OIDC 接口。M1-03 可使用既有只读授权推进，完整 IAM-02 随缓存和后台能力继续验收。 [BASE-02 集成记录](../records/2026-11-30-m1-web-foundation.md) · [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [M1-02 接续事项](../status/current.md#m1-02-接续事项)
 
