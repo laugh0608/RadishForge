@@ -119,6 +119,8 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 ## 下一步
 
+开发只用本机 macOS，优先完成当前可做的功能。本机不再提供 Windows / Linux UTM 虚拟机，待相应机器到位后再做原生兼容验收。特殊验证可用 Docker，移动端可复用本机已有的 Android / iOS 模拟器。每轮先检查可用空间，结束或中止后清理本轮容器、测试卷、绑定挂载目录中的测试数据，以及模拟器里的测试应用、数据和临时文件。保留共享卷、宿主原文件和已有模拟器。
+
 专用 arm64 VM 已跑通普通写者提交 → run / attempt → 私有镜像 Digest → Release / 附件，独立读者已按 Digest 拉取并核对镜像及附件字节。生命周期批已提交 `6b15b67`，制品、权限和设置读回已提交 `f4ea207`。M0-S04 已按四份原件梳理取证范围。同组自动取消通过，job 权限验收失败，候选原生不支持所需环境审批。新仓库继承的权限上限已通过重启读回，停用 Actions 时普通写者手动派发为 403、零新增 run。 [权限配置与手动派发停止条件](../records/2026-11-24-m0-actions-settings.md) · [arm64 权限与并发实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [四份原始样例的证据范围](../architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
 
 `RadishForge-Test` 权限复查已提交 `3111071`。2026-12-07 用固定 REST `2026-03-10` 只读回查。仓库 ID 仍为 `1451320859`，私有、默认分支 `main`，Actions 关闭。分页共读到一名协作者，为所有者，普通协作者为零。暂不注册机器账号，普通写者和撤权后的访问继续待验证。组织仓库的 `Read` / `Write` 仍按私有组织条件补证。 [角色复查](../records/2026-11-17-m0-rest-evidence-review.md#个人仓库普通写者复查)
