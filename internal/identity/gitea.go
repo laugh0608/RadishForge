@@ -198,8 +198,12 @@ func (g *giteaOAuth) readJSON(ctx context.Context, method, path string, form url
 	default:
 		return errProviderUnavailable
 	}
+	return decodeGiteaJSON(response.Body, target)
+}
+
+func decodeGiteaJSON(body io.Reader, target any) error {
 	const maxJSON = 1 << 20
-	reader := &io.LimitedReader{R: response.Body, N: maxJSON + 1}
+	reader := &io.LimitedReader{R: body, N: maxJSON + 1}
 	decoder := json.NewDecoder(reader)
 	if decoder.Decode(target) != nil || decoder.Decode(new(any)) != io.EOF || reader.N == 0 {
 		return errProviderUnavailable

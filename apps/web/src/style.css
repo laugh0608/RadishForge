@@ -184,7 +184,7 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 }
 
 .workbench-form label { display: grid; gap: 4px; width: min(100%, 15rem); font-size: 0.9rem; }
-.workbench-form input {
+.workbench-form input, .issue-form input, .issue-form textarea {
   min-width: 0;
   min-height: 44px;
   padding: 8px 10px;
@@ -193,7 +193,8 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
   font: inherit;
 }
 
-.workbench-form input:focus-visible, .source-preview:focus-visible {
+.workbench-form input:focus-visible, .source-preview:focus-visible,
+.issue-form input:focus-visible, .issue-form textarea:focus-visible {
   outline: 3px solid #8057be;
   outline-offset: 3px;
 }
@@ -216,6 +217,10 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 }
 
 .issue-title { font-size: 1.05rem; margin-block: 16px 0; }
+.issue-creation { margin-block-start: 18px; border-top: 1px solid #ece8f2; }
+.issue-form { display: grid; gap: 10px; margin-block-start: 10px; max-width: 40rem; }
+.issue-form label { display: grid; gap: 4px; min-width: 0; font-size: 0.9rem; }
+.issue-form textarea { resize: vertical; }
 .issue-body {
   padding: 14px;
   border: 1px solid #e1dceb;

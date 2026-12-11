@@ -33,8 +33,10 @@ func TestGiteaResourceProfileMatchesM0(t *testing.T) {
 	if err := json.Unmarshal(data, &contract); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(contract.Profiles["resource_read"].Scopes, resourceScopes[:]) {
-		t.Fatal("product resource scopes differ from the measured M0 profile")
+	for _, purpose := range []grantPurpose{readGrantPurpose, issueGrantPurpose} {
+		if !slices.Equal(contract.Profiles[purpose.name].Scopes, purpose.scopes) {
+			t.Fatalf("product %s scopes differ from the measured M0 profile", purpose.name)
+		}
 	}
 }
 
@@ -44,7 +46,7 @@ func TestGiteaResourceCiphertext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := &resourceAuthorization{activeKey: "old", keys: oldKeys}
+	store := &resourceAuthorization{purpose: readGrantPurpose, activeKey: "old", keys: oldKeys}
 	owner := resourcePrincipal{issuer: testOrigin, subject: "first", userID: "10"}
 	revision := tokenHash(oauth2.GenerateVerifier())
 	token := &oauth2.Token{AccessToken: "synthetic-access", RefreshToken: "synthetic-refresh", Expiry: time.Now().Add(time.Hour)}
@@ -63,6 +65,11 @@ func TestGiteaResourceCiphertext(t *testing.T) {
 	other.subject = "second"
 	if _, err := store.unseal(other, grant); err == nil {
 		t.Fatal("accepted ciphertext for another workbench identity")
+	}
+	writeGrant := *store
+	writeGrant.purpose = issueGrantPurpose
+	if _, err := writeGrant.unseal(owner, grant); err == nil {
+		t.Fatal("accepted read credentials as Issue write credentials")
 	}
 	grant.revision = tokenHash(oauth2.GenerateVerifier())
 	if _, err := store.unseal(owner, grant); err == nil {
@@ -231,7 +238,7 @@ func TestGiteaResourcePostgres(t *testing.T) {
 	}
 	service := &Service{
 		db: pool, issuer: "https://workbench.fixture/" + oauth2.GenerateVerifier(), publicOrigin: testOrigin, publicScheme: "https",
-		binding: forge, resources: &resourceAuthorization{upstream: *forge, activeKey: "new", keys: keys},
+		binding: forge, resources: &resourceAuthorization{purpose: readGrantPurpose, upstream: *forge, activeKey: "new", keys: keys},
 	}
 	defer func() {
 		for _, statement := range []string{

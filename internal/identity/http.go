@@ -32,7 +32,11 @@ func Register(mux *http.ServeMux, s *Service) {
 			mux.HandleFunc("POST /api/v1/auth/gitea/unbind", s.unbindGiteaAccount)
 		}
 		if s.resources != nil {
-			s.registerResources(mux)
+			resourceGrantService{s, s.resources}.register(mux)
+			mux.HandleFunc("GET "+resourcePath+"/repository", s.readResourceRepository)
+		}
+		if s.issueWrites != nil {
+			resourceGrantService{s, s.issueWrites}.register(mux)
 		}
 	}
 }

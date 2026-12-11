@@ -73,6 +73,10 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 仓库读取通过 Gitea 的公开 `GET /api/v1/repos/{owner}/{repo}` 逐次核对对象访问，只返回稳定 ID、全名和可见性。工作台 API 不缓存仓库或凭据响应，请求发出前与返回前都核对本地可用版本和当前会话。停用清除本地密文并持久拒绝后续操作。已发出的上游读取可能仍完成，本地状态检查发现停用时会丢弃其结果。停用保留 OIDC 会话和绑定，Gitea 授权撤销状态显示未知。 [工作台 API](../../api/openapi.json)
 
+### Issue 写授权
+
+写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台当前通过该授权创建标题和正文。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-创建) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
+
 ## 权限模型
 
 | 领域 | 判定方式 |

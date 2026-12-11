@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -41,6 +42,9 @@ func TestProjectsPostgres(t *testing.T) {
 	owner := principal{"https://idp.example.test/" + hex.EncodeToString([]byte(oauth2.GenerateVerifier())), "alice"}
 	outsider := principal{owner.issuer, "other"}
 	defer func() {
+		if _, err := migrator.Exec(ctx, "DELETE FROM radishforge.issue_creations WHERE workbench_issuer = $1", owner.issuer); err != nil {
+			t.Errorf("clean up scoped Issue creation fixtures: %v", err)
+		}
 		if _, err := migrator.Exec(ctx, "DELETE FROM radishforge.projects WHERE workbench_issuer = $1", owner.issuer); err != nil {
 			t.Errorf("clean up scoped fixture projects: %v", err)
 		}
@@ -91,4 +95,43 @@ func TestProjectsPostgres(t *testing.T) {
 	if _, _, err := s.repository(ctx, outsider, projectID, componentID); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatal("a second workbench identity could resolve another identity's repository")
 	}
+
+	t.Run("Issue create receipts survive incomplete requests", func(t *testing.T) {
+		scope := issueCreationScope{owner, instance, repoID, "21"}
+		const request = "8c78ef7f-eb93-4d73-995d-3c3d2c6a049e"
+		const another = "7bda3ab8-2b8b-44d7-8e86-c96cbbbfcaac"
+		payload := sha256.Sum256([]byte("fixture"))
+		result, claimed, err := s.claimIssueCreation(ctx, scope, request, payload)
+		if err != nil || !claimed || result.phase != "sending" {
+			t.Fatalf("first request was not claimed: %+v %v", result, err)
+		}
+		if _, claimed, err := s.claimIssueCreation(ctx, scope, request, payload); err != nil || claimed {
+			t.Fatal("identical request was claimed for a second write")
+		}
+		for _, attempt := range []struct {
+			id      string
+			payload [sha256.Size]byte
+		}{{request, sha256.Sum256([]byte("changed"))}, {another, payload}} {
+			if _, _, err := s.claimIssueCreation(ctx, scope, attempt.id, attempt.payload); !errors.Is(err, errIssueRequestConflict) {
+				t.Fatalf("conflicting request was not rejected: %v", err)
+			}
+		}
+		if _, err := migrator.Exec(ctx, `UPDATE radishforge.issue_creations SET deadline_at = now()
+WHERE workbench_issuer = $1`, owner.issuer); err != nil {
+			t.Fatal(err)
+		}
+		result, err = s.issueCreation(ctx, scope, "")
+		if err != nil || result.phase != "unknown" {
+			t.Fatalf("expired in-flight write must become unknown: %+v %v", result, err)
+		}
+		if err := s.saveIssueCreation(ctx, scope, request, "created", 7); !errors.Is(err, errIssueRequestConflict) {
+			t.Fatalf("late result could overwrite expiry: %v", err)
+		}
+		if err := s.resolveIssueCreation(ctx, scope, request, "acknowledged"); err != nil {
+			t.Fatal(err)
+		}
+		if _, claimed, err := s.claimIssueCreation(ctx, scope, another, payload); err != nil || !claimed {
+			t.Fatal("explicitly acknowledged outcome did not release repository request slot")
+		}
+	})
 }

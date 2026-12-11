@@ -48,15 +48,20 @@ type Service struct {
 	publicScheme string
 	binding      *giteaOAuth
 	resources    *resourceAuthorization
+	issueWrites  *resourceAuthorization
 }
 
 // Open enables OIDC only when an administrator configures an issuer explicitly.
 func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 	path, configured := os.LookupEnv(configEnv)
 	resourcePath, resourcesConfigured := os.LookupEnv(resourceConfigEnv)
+	issueWritePath, issueWritesConfigured := os.LookupEnv(issueWriteConfigEnv)
 	if !configured {
 		if resourcesConfigured {
 			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", resourceConfigEnv)
+		}
+		if issueWritesConfigured {
+			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", issueWriteConfigEnv)
 		}
 		if _, defined := os.LookupEnv(bindingConfigEnv); defined {
 			return nil, fmt.Errorf("%s requires a configured workbench OIDC session", bindingConfigEnv)
@@ -89,8 +94,18 @@ func Open(ctx context.Context, db *pgxpool.Pool) (*Service, error) {
 		}
 	}
 	if resourcesConfigured {
-		if err := service.openResourceAuthorization(ctx, resourcePath); err != nil {
+		service.resources, err = service.openResourceAuthorization(ctx, resourcePath, readGrantPurpose)
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", resourceConfigEnv, err)
+		}
+	}
+	if issueWritesConfigured {
+		if !resourcesConfigured {
+			return nil, fmt.Errorf("%s requires %s", issueWriteConfigEnv, resourceConfigEnv)
+		}
+		service.issueWrites, err = service.openResourceAuthorization(ctx, issueWritePath, issueGrantPurpose)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", issueWriteConfigEnv, err)
 		}
 	}
 	return service, nil
@@ -224,6 +239,11 @@ type issuerTransport struct {
 	next   http.RoundTripper
 }
 
+type upstreamServerStatus int
+
+func (s upstreamServerStatus) Error() string { return fmt.Sprintf("upstream HTTP %d", s) }
+func (s upstreamServerStatus) Unwrap() error { return errProviderUnavailable }
+
 func issuerClient(issuer *url.URL, transport http.RoundTripper) *http.Client {
 	return &http.Client{
 		Transport:     issuerTransport{origin: origin(issuer), next: transport},
@@ -242,7 +262,7 @@ func (transport issuerTransport) RoundTrip(request *http.Request) (*http.Respons
 	}
 	if response.StatusCode >= 500 {
 		_ = response.Body.Close()
-		return nil, errProviderUnavailable
+		return nil, upstreamServerStatus(response.StatusCode)
 	}
 	response.Body = http.MaxBytesReader(nil, response.Body, 512<<10)
 	return response, nil

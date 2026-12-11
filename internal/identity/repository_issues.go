@@ -31,18 +31,25 @@ type IssuePage struct {
 type IssueDetail struct {
 	Repository Repository `json:"repository"`
 	IssueSummary
-	Body string `json:"body"`
+	Body           string `json:"body"`
+	ContentVersion string `json:"content_version,omitempty"`
+	EditRevision   string `json:"edit_revision,omitempty"`
 }
 
 type upstreamIssue struct {
-	Number      int64           `json:"number"`
-	Title       string          `json:"title"`
-	State       string          `json:"state"`
-	Body        *string         `json:"body"`
-	PullRequest json.RawMessage `json:"pull_request"`
-	Repository  struct {
+	ID             int64           `json:"id"`
+	Number         int64           `json:"number"`
+	Title          string          `json:"title"`
+	State          string          `json:"state"`
+	Body           *string         `json:"body"`
+	ContentVersion *int64          `json:"content_version"`
+	PullRequest    json.RawMessage `json:"pull_request"`
+	Repository     struct {
 		ID int64 `json:"id"`
 	} `json:"repository"`
+	User struct {
+		ID int64 `json:"id"`
+	} `json:"user"`
 }
 
 func (i upstreamIssue) isPullRequest() bool {
@@ -93,23 +100,44 @@ func (s *RepositorySession) ReadIssue(ctx context.Context, instance string, id, 
 	if err != nil {
 		return IssueDetail{}, err
 	}
-	var issue upstreamIssue
-	err = reader.readIssueJSON(ctx, repo, "/"+strconv.FormatInt(number, 10), &issue)
-	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) || (err == nil && issue.isPullRequest()) {
-		return IssueDetail{}, ErrIssueUnavailable
-	}
+	issue, err := reader.readIssue(ctx, repo, number)
 	if err != nil {
 		return IssueDetail{}, err
 	}
-	summary, err := issue.summary(repo.ID)
+	return reader.issueDetail(ctx, repo, issue)
+}
+
+func (r repositoryReader) readIssue(ctx context.Context, repo upstreamRepository, number int64) (upstreamIssue, error) {
+	var issue upstreamIssue
+	err := r.readIssueJSON(ctx, repo, "/"+strconv.FormatInt(number, 10), &issue)
+	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) || (err == nil && issue.isPullRequest()) {
+		return upstreamIssue{}, ErrIssueUnavailable
+	}
+	if err != nil {
+		return upstreamIssue{}, err
+	}
+	_, err = issue.summary(repo.ID)
 	if err != nil || issue.Number != number || issue.Body == nil {
+		return upstreamIssue{}, errProviderUnavailable
+	}
+	return issue, nil
+}
+
+func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueDetail, error) {
+	summary, err := issue.summary(repo.ID)
+	if err != nil || issue.Body == nil {
 		return IssueDetail{}, errProviderUnavailable
 	}
-	current, err := reader.confirmRepository(ctx, repo)
+	current, err := r.confirmRepository(ctx, repo)
 	if err != nil {
 		return IssueDetail{}, err
 	}
-	return IssueDetail{Repository: reader.view(current), IssueSummary: summary, Body: *issue.Body}, reader.checkCurrent(ctx)
+	result := IssueDetail{Repository: r.view(current), IssueSummary: summary, Body: *issue.Body}
+	result.EditRevision = issue.editRevision()
+	if result.EditRevision != "" {
+		result.ContentVersion = strconv.FormatInt(*issue.ContentVersion, 10)
+	}
+	return result, r.checkCurrent(ctx)
 }
 
 func (s *RepositorySession) openIssueRepository(ctx context.Context, instance string, id int64) (repositoryReader, upstreamRepository, error) {

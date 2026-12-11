@@ -89,6 +89,16 @@ GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radis
 GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;
 ```
 
+### 启用 Issue 创建
+
+应用并核验 `0008_issue_creation.sql`。已有资源授权记录保留为 `resource_read`，其密文继续使用原读取密钥。为受限 API 角色授予请求记录所需权限，并沿用已有授权表的权限。 [迁移](../../migrations/0008_issue_creation.sql)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.issue_creations TO radishforge_api;
+```
+
+启用资源只读授权后，在同一 Gitea 实例为 Issue 写入注册独立 confidential client，登记 `<工作台 origin>/api/v1/auth/gitea/issue-write/callback`，允许用户显式同意，从回调访问日志剔除查询参数。将 `client_id`、`client_secret` 与受限 `key_file` 按现有资源授权格式放入 `RADISHFORGE_GITEA_ISSUE_WRITE_CONFIG_FILE` 指定的文件。现有读授权客户端和绑定客户端各用自己的回调。 [授权用途与停用](../architecture/identity-access.md#issue-写授权)
+
 ### 启用 Gitea 事件与对账
 
 由迁移角色应用 `0006_gitea_events.sql` 后，授权服务角色读写事件表。清理仅针对超过七天的回执和已结束任务，每次周期查询每表最多清理 500 条。 [迁移](../../migrations/0006_gitea_events.sql) · [事件处理合同](../architecture/overview.md#首个事件与对账切片)

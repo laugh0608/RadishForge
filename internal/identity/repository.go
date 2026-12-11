@@ -14,9 +14,9 @@ var (
 	ErrCodeUnavailable       = errors.New("the requested repository code is unavailable")
 )
 
-// RepositorySession gives workbench features scoped repository reads without sharing credentials.
+// RepositorySession gives workbench features scoped repository access without sharing credentials.
 type RepositorySession struct {
-	service *Service
+	grants  resourceGrantService
 	owner   resourcePrincipal
 	session []byte
 }
@@ -27,11 +27,24 @@ func (s *Service) OpenRepositorySession(ctx context.Context, w http.ResponseWrit
 		http.NotFound(w, r)
 		return nil
 	}
+	return s.openRepositorySession(ctx, w, r, s.resources)
+}
+
+func (s *Service) OpenIssueWriteSession(ctx context.Context, w http.ResponseWriter, r *http.Request) *RepositorySession {
+	if s == nil || s.issueWrites == nil {
+		privateResponse(w)
+		http.NotFound(w, r)
+		return nil
+	}
+	return s.openRepositorySession(ctx, w, r, s.issueWrites)
+}
+
+func (s *Service) openRepositorySession(ctx context.Context, w http.ResponseWriter, r *http.Request, authorization *resourceAuthorization) *RepositorySession {
 	owner, session := s.resourceRequest(ctx, w, r)
 	if session == nil {
 		return nil
 	}
-	return &RepositorySession{s, owner, session}
+	return &RepositorySession{resourceGrantService{s, authorization}, owner, session}
 }
 
 func (s *RepositorySession) Owner() (issuer, subject string) {
@@ -39,26 +52,35 @@ func (s *RepositorySession) Owner() (issuer, subject string) {
 }
 
 func (s *RepositorySession) InstanceID() string {
-	return s.service.resources.upstream.instanceID
+	return s.grants.authorization.upstream.instanceID
+}
+
+func (s *RepositorySession) ActorID() string {
+	return s.owner.userID
 }
 
 type repositoryReader struct {
 	session  *RepositorySession
 	access   string
 	revision []byte
+	edit     *issueEditLock
 }
 
 func (s *RepositorySession) openReader(ctx context.Context) (repositoryReader, error) {
-	access, revision, err := s.service.resourceAccess(ctx, s.owner)
+	access, revision, err := s.grants.resourceAccess(ctx, s.owner)
 	if err != nil {
 		return repositoryReader{}, err
 	}
-	reader := repositoryReader{s, access, revision}
+	reader := repositoryReader{session: s, access: access, revision: revision}
 	return reader, reader.checkCurrent(ctx)
 }
 
 func (r repositoryReader) checkCurrent(ctx context.Context) error {
-	allowed, err := r.session.service.resourceReadAllowed(ctx, r.session.owner, r.session.session, r.revision)
+	var db grantRowReader = r.session.grants.db
+	if r.edit != nil {
+		db = r.edit.tx
+	}
+	allowed, err := r.session.grants.resourceAllowed(ctx, db, r.session.owner, r.session.session, r.revision)
 	if err == nil && !allowed {
 		return errResourceChanged
 	}
@@ -66,11 +88,19 @@ func (r repositoryReader) checkCurrent(ctx context.Context) error {
 }
 
 func (r repositoryReader) get(ctx context.Context, path string, result any) error {
-	err := r.session.service.resources.upstream.readJSON(ctx, http.MethodGet, path, nil, r.access, result)
+	err := r.session.grants.authorization.upstream.readJSON(ctx, http.MethodGet, path, nil, r.access, result)
 	if errors.Is(err, giteaHTTPDenial(http.StatusUnauthorized)) {
-		return r.session.service.failResourceOperation(ctx, r.session.owner, r.revision, "active", err)
+		return r.invalidateGrant(ctx, err)
 	}
 	return err
+}
+
+func (r repositoryReader) invalidateGrant(ctx context.Context, cause error) error {
+	if r.edit != nil {
+		r.edit.rejected = cause
+		return cause
+	}
+	return r.session.grants.failResourceOperation(ctx, r.session.owner, r.revision, "active", cause)
 }
 
 type Repository struct {
@@ -88,6 +118,7 @@ type upstreamRepository struct {
 	DefaultBranch string `json:"default_branch"`
 	Empty         bool   `json:"empty"`
 	PullsEnabled  bool   `json:"has_pull_requests"`
+	IssuesEnabled bool   `json:"has_issues"`
 }
 
 func (r repositoryReader) repository(ctx context.Context, path string) (upstreamRepository, error) {
@@ -134,7 +165,7 @@ func (r repositoryReader) view(repo upstreamRepository) Repository {
 		DefaultBranch: repo.DefaultBranch,
 	}
 	if repo.PullsEnabled {
-		view.PullsURL = r.session.service.resources.upstream.base + "/" + repo.FullName + "/pulls"
+		view.PullsURL = r.session.grants.authorization.upstream.base + "/" + repo.FullName + "/pulls"
 	}
 	return view
 }

@@ -15,7 +15,8 @@ import (
 
 func (s *Service) requestBindingSession(ctx context.Context, w http.ResponseWriter, r *http.Request) []byte {
 	privateResponse(w)
-	if !s.matchesHost(r) || (r.Method == http.MethodPost && !s.sameOrigin(r)) {
+	readOnly := r.Method == http.MethodGet || r.Method == http.MethodHead
+	if !s.matchesHost(r) || (!readOnly && !s.sameOrigin(r)) {
 		http.Error(w, "unexpected request origin", http.StatusForbidden)
 		return nil
 	}

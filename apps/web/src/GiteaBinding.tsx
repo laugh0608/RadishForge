@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getGiteaBinding } from './api/generated';
 import type { GetGiteaBindingResponse } from './api/generated';
 import { GiteaResource } from './GiteaResource';
+import { GiteaIssueWrite } from './GiteaIssueWrite';
 
 type BindingState = GetGiteaBindingResponse | 'unavailable' | null;
 
@@ -62,7 +63,7 @@ export function GiteaBinding() {
           <button type="submit">{state.candidate ? '重新选择账号' : '绑定 Gitea 账号'}</button>
         </form>
       )}
-      {state.binding ? <GiteaResource /> : null}
+      {state.binding ? <><GiteaResource /><GiteaIssueWrite /></> : null}
       {state.binding && state.binding_id ? (
         <>
           <button ref={unbindButton} type="button" aria-expanded={reviewingUnbind} aria-controls="gitea-unbind-review"

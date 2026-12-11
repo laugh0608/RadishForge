@@ -37,6 +37,11 @@ func Register(mux *http.ServeMux, db *pgxpool.Pool, auth *identity.Service) {
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/repository", h.code)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues", h.issues)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.issues)
+	mux.HandleFunc("PATCH /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.editIssue)
+	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues", h.createIssue)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation", h.getIssueCreation)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}", h.getIssueCreation)
+	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issue-creation/acknowledge", h.acknowledgeIssueCreation)
 }
 
 func (h handler) list(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +70,7 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Name string `json:"name"`
 	}
-	if !readJSON(w, r, &input) || !validName(input.Name) {
+	if !readJSON(w, r, &input, 4096) || !validName(input.Name) {
 		http.Error(w, "a valid project name is required", http.StatusBadRequest)
 		return
 	}
@@ -112,7 +117,7 @@ func (h handler) add(w http.ResponseWriter, r *http.Request) {
 		Owner string `json:"owner"`
 		Repo  string `json:"repo"`
 	}
-	if err != nil || !readJSON(w, r, &input) || !validName(input.Name) {
+	if err != nil || !readJSON(w, r, &input, 4096) || !validName(input.Name) {
 		http.Error(w, "a project ID, component name and repository are required", http.StatusBadRequest)
 		return
 	}
@@ -167,12 +172,12 @@ func sessionOwner(session *identity.RepositorySession) principal {
 	return principal{issuer, subject}
 }
 
-func readJSON(w http.ResponseWriter, r *http.Request, target any) bool {
+func readJSON(w http.ResponseWriter, r *http.Request, target any, limit int64) bool {
 	content, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || content != "application/json" {
 		return false
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	return decoder.Decode(target) == nil && decoder.Decode(new(any)) == io.EOF

@@ -18,12 +18,22 @@ import (
 )
 
 const (
-	resourceConfigEnv = "RADISHFORGE_GITEA_RESOURCE_CONFIG_FILE"
-	resourcePath      = "/api/v1/auth/gitea/resource"
-	resourceCallback  = resourcePath + "/callback"
+	resourceConfigEnv   = "RADISHFORGE_GITEA_RESOURCE_CONFIG_FILE"
+	issueWriteConfigEnv = "RADISHFORGE_GITEA_ISSUE_WRITE_CONFIG_FILE"
+	resourcePath        = "/api/v1/auth/gitea/resource"
+	resourceCallback    = resourcePath + "/callback"
 )
 
 var resourceScopes = [...]string{"openid", "read:user", "read:repository", "read:issue"}
+var issueWriteScopes = [...]string{"openid", "read:user", "read:repository", "write:issue"}
+
+type grantPurpose struct {
+	name, path, anchor string
+	scopes             []string
+}
+
+var readGrantPurpose = grantPurpose{"resource_read", resourcePath, "/#gitea-resource", resourceScopes[:]}
+var issueGrantPurpose = grantPurpose{"issue_write", "/api/v1/auth/gitea/issue-write", "/#gitea-issue-write", issueWriteScopes[:]}
 
 type resourceConfig struct {
 	ClientID     string `json:"client_id"`
@@ -37,50 +47,51 @@ type resourceKeyFile struct {
 }
 
 type resourceAuthorization struct {
+	purpose   grantPurpose
 	upstream  giteaOAuth
 	activeKey string
 	keys      map[string]cipher.AEAD
 }
 
-func (s *Service) openResourceAuthorization(ctx context.Context, path string) error {
+func (s *Service) openResourceAuthorization(ctx context.Context, path string, purpose grantPurpose) (*resourceAuthorization, error) {
 	if s.binding == nil {
-		return errors.New("requires configured Gitea account binding")
+		return nil, errors.New("requires configured Gitea account binding")
 	}
 	var cfg resourceConfig
 	if err := readJSONConfig(path, &cfg); err != nil {
-		return err
+		return nil, err
 	}
 	issuer, _ := url.Parse(s.issuer) // The workbench issuer was validated at connection time.
 	if strings.TrimSpace(cfg.ClientID) == "" || strings.TrimSpace(cfg.ClientSecret) == "" ||
 		cfg.ClientID == s.binding.oauth.ClientID ||
+		(s.resources != nil && cfg.ClientID == s.resources.upstream.oauth.ClientID) ||
 		(origin(issuer) == s.binding.base && cfg.ClientID == s.oauth.ClientID) {
-		return errors.New("requires separate resource OAuth client credentials")
+		return nil, errors.New("requires separate resource OAuth client credentials")
 	}
 	info, err := os.Stat(cfg.KeyFile)
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 {
-		return errors.New("resource key file must be a readable regular file accessible only to its owner")
+		return nil, errors.New("resource key file must be a readable regular file accessible only to its owner")
 	}
 	var keyFile resourceKeyFile
 	if err := readJSONConfig(cfg.KeyFile, &keyFile); err != nil {
-		return fmt.Errorf("resource key file: %w", err)
+		return nil, fmt.Errorf("resource key file: %w", err)
 	}
 	keys, err := resourceKeys(keyFile)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Resource consent uses the same proven instance and transport, with separate client credentials.
 	upstream := *s.binding
 	upstream.oauth.ClientID = cfg.ClientID
 	upstream.oauth.ClientSecret = cfg.ClientSecret
-	upstream.oauth.Scopes = resourceScopes[:]
-	upstream.oauth.RedirectURL = s.publicOrigin + resourceCallback
+	upstream.oauth.Scopes = purpose.scopes
+	upstream.oauth.RedirectURL = s.publicOrigin + purpose.path + "/callback"
 	keySet := oidc.NewRemoteKeySet(oidc.ClientContext(ctx, upstream.client), upstream.base+"/login/oauth/keys")
 	upstream.verifier = oidc.NewVerifier(upstream.issuer, keySet, &oidc.Config{
 		ClientID: cfg.ClientID, SupportedSigningAlgs: []string{oidc.RS256},
 	})
-	s.resources = &resourceAuthorization{upstream: upstream, activeKey: keyFile.ActiveKeyID, keys: keys}
-	return nil
+	return &resourceAuthorization{purpose: purpose, upstream: upstream, activeKey: keyFile.ActiveKeyID, keys: keys}, nil
 }
 
 func resourceKeys(file resourceKeyFile) (map[string]cipher.AEAD, error) {
@@ -143,7 +154,7 @@ func (g *resourceAuthorization) unseal(principal resourcePrincipal, grant stored
 
 func (g *resourceAuthorization) associatedData(principal resourcePrincipal, revision []byte, keyID string) []byte {
 	data, _ := json.Marshal([]string{
-		"radishforge:gitea:resource_read:v1", principal.issuer, principal.subject,
+		"radishforge:gitea:" + g.purpose.name + ":v1", principal.issuer, principal.subject,
 		g.upstream.instanceID, g.upstream.issuer, principal.userID, g.upstream.oauth.ClientID,
 		base64.RawURLEncoding.EncodeToString(revision), keyID,
 	})

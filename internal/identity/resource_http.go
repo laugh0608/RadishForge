@@ -14,19 +14,22 @@ import (
 	"golang.org/x/oauth2"
 )
 
-const resourceAnchor = "/#gitea-resource"
-
 var (
 	errResourceChanged = errors.New("Gitea resource authorization changed or is not usable")
 	repositoryName     = regexp.MustCompile(`^[[:alnum:]_.-]{1,100}$`)
 )
 
-func (s *Service) registerResources(mux *http.ServeMux) {
-	mux.HandleFunc("GET "+resourcePath, s.getResourceAuthorization)
-	mux.HandleFunc("POST "+resourcePath+"/start", s.startResourceAuthorization)
-	mux.HandleFunc("GET "+resourceCallback, s.resourceAuthorizationCallback)
-	mux.HandleFunc("POST "+resourcePath+"/stop", s.stopResourceAuthorization)
-	mux.HandleFunc("GET "+resourcePath+"/repository", s.readResourceRepository)
+type resourceGrantService struct {
+	*Service
+	authorization *resourceAuthorization
+}
+
+func (s resourceGrantService) register(mux *http.ServeMux) {
+	path := s.authorization.purpose.path
+	mux.HandleFunc("GET "+path, s.getResourceAuthorization)
+	mux.HandleFunc("POST "+path+"/start", s.startResourceAuthorization)
+	mux.HandleFunc("GET "+path+"/callback", s.resourceAuthorizationCallback)
+	mux.HandleFunc("POST "+path+"/stop", s.stopResourceAuthorization)
 }
 
 func (s *Service) resourceRequest(ctx context.Context, w http.ResponseWriter, r *http.Request) (resourcePrincipal, []byte) {
@@ -46,7 +49,7 @@ func (s *Service) resourceRequest(ctx context.Context, w http.ResponseWriter, r 
 	return principal, session
 }
 
-func (s *Service) getResourceAuthorization(w http.ResponseWriter, r *http.Request) {
+func (s resourceGrantService) getResourceAuthorization(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 	principal, session := s.resourceRequest(ctx, w, r)
@@ -58,7 +61,7 @@ func (s *Service) getResourceAuthorization(w http.ResponseWriter, r *http.Reques
 		writeResourceError(w, err)
 		return
 	}
-	if grant.phase == "active" && s.resources.keys[grant.keyID] == nil {
+	if grant.phase == "active" && s.authorization.keys[grant.keyID] == nil {
 		grant.phase = "unknown"
 	}
 	writeResourceJSON(w, struct {
@@ -67,7 +70,7 @@ func (s *Service) getResourceAuthorization(w http.ResponseWriter, r *http.Reques
 	}{grant.phase, "unknown"})
 }
 
-func (s *Service) startResourceAuthorization(w http.ResponseWriter, r *http.Request) {
+func (s resourceGrantService) startResourceAuthorization(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 	principal, session := s.resourceRequest(ctx, w, r)
@@ -79,11 +82,11 @@ func (s *Service) startResourceAuthorization(w http.ResponseWriter, r *http.Requ
 		writeResourceError(w, err)
 		return
 	}
-	destination := s.resources.upstream.oauth.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier))
+	destination := s.authorization.upstream.oauth.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier))
 	http.Redirect(w, r, destination, http.StatusSeeOther)
 }
 
-func (s *Service) resourceAuthorizationCallback(w http.ResponseWriter, r *http.Request) {
+func (s resourceGrantService) resourceAuthorizationCallback(w http.ResponseWriter, r *http.Request) {
 	privateResponse(w)
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
@@ -99,7 +102,7 @@ func (s *Service) resourceAuthorizationCallback(w http.ResponseWriter, r *http.R
 	if session == nil {
 		return
 	}
-	parsed, err := parseCallback(r, s.resources.upstream.issuer)
+	parsed, err := parseCallback(r, s.authorization.upstream.issuer)
 	if err != nil {
 		http.Error(w, "invalid Gitea resource callback", http.StatusBadRequest)
 		return
@@ -123,25 +126,25 @@ func (s *Service) resourceAuthorizationCallback(w http.ResponseWriter, r *http.R
 		writeResourceError(w, s.failResourceOperation(ctx, principal, revision, "verifying", err))
 		return
 	}
-	http.Redirect(w, r, resourceAnchor, http.StatusSeeOther)
+	http.Redirect(w, r, s.authorization.purpose.anchor, http.StatusSeeOther)
 }
 
-func (s *Service) exchangeResourceAuthorization(ctx context.Context, p resourcePrincipal, revision []byte, code, verifier, nonce string) error {
-	token, account, err := s.resources.upstream.exchangeGrant(ctx, code, verifier, nonce)
+func (s resourceGrantService) exchangeResourceAuthorization(ctx context.Context, p resourcePrincipal, revision []byte, code, verifier, nonce string) error {
+	token, account, err := s.authorization.upstream.exchangeGrant(ctx, code, verifier, nonce)
 	if err != nil {
 		return err
 	}
 	if account.ID != p.userID {
 		return errIdentityRejected
 	}
-	credentials, err := s.resources.seal(p, revision, token)
+	credentials, err := s.authorization.seal(p, revision, token)
 	if err != nil {
 		return err
 	}
 	return s.activateResourceGrant(ctx, p, revision, credentials, token.Expiry)
 }
 
-func (s *Service) stopResourceAuthorization(w http.ResponseWriter, r *http.Request) {
+func (s resourceGrantService) stopResourceAuthorization(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 	principal, session := s.resourceRequest(ctx, w, r)
@@ -152,10 +155,10 @@ func (s *Service) stopResourceAuthorization(w http.ResponseWriter, r *http.Reque
 		writeResourceError(w, err)
 		return
 	}
-	http.Redirect(w, r, resourceAnchor, http.StatusSeeOther)
+	http.Redirect(w, r, s.authorization.purpose.anchor, http.StatusSeeOther)
 }
 
-func (s *Service) failResourceOperation(ctx context.Context, p resourcePrincipal, revision []byte, previousPhase string, cause error) error {
+func (s resourceGrantService) failResourceOperation(ctx context.Context, p resourcePrincipal, revision []byte, previousPhase string, cause error) error {
 	if errors.Is(cause, pgx.ErrNoRows) {
 		return errResourceChanged
 	}
@@ -202,7 +205,7 @@ func validRepositoryName(name string) bool {
 	return name != "." && name != ".." && repositoryName.MatchString(name)
 }
 
-func (s *Service) resourceAccess(ctx context.Context, p resourcePrincipal) (access string, revision []byte, err error) {
+func (s resourceGrantService) resourceAccess(ctx context.Context, p resourcePrincipal) (access string, revision []byte, err error) {
 	grant, err := s.resourceGrant(ctx, p, true)
 	if err != nil {
 		return "", nil, err
@@ -210,7 +213,7 @@ func (s *Service) resourceAccess(ctx context.Context, p resourcePrincipal) (acce
 	if grant.phase != "active" {
 		return "", nil, errResourceChanged
 	}
-	tokens, err := s.resources.unseal(p, grant)
+	tokens, err := s.authorization.unseal(p, grant)
 	if err != nil {
 		return "", nil, s.failResourceOperation(ctx, p, grant.revision, "active", err)
 	}
@@ -227,12 +230,12 @@ func (s *Service) resourceAccess(ctx context.Context, p resourcePrincipal) (acce
 	return access, revision, nil
 }
 
-func (s *Service) refreshResourceAccess(ctx context.Context, p resourcePrincipal, revision []byte, refresh string) (string, error) {
-	token, err := s.resources.refresh(ctx, refresh, p.userID)
+func (s resourceGrantService) refreshResourceAccess(ctx context.Context, p resourcePrincipal, revision []byte, refresh string) (string, error) {
+	token, err := s.authorization.refresh(ctx, refresh, p.userID)
 	if err != nil {
 		return "", err
 	}
-	credentials, err := s.resources.seal(p, revision, token)
+	credentials, err := s.authorization.seal(p, revision, token)
 	if err != nil {
 		return "", err
 	}

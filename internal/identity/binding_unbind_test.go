@@ -23,8 +23,9 @@ func testGiteaUnbind(t *testing.T, pool, owner *pgxpool.Pool) {
 	service := &Service{
 		db: pool, issuer: "https://workbench.fixture/" + oauth2.GenerateVerifier(),
 		publicOrigin: testOrigin, publicScheme: "https", binding: &forge,
-		resources: &resourceAuthorization{upstream: forge, activeKey: "fixture"},
+		resources: &resourceAuthorization{purpose: readGrantPurpose, upstream: forge, activeKey: "fixture"},
 	}
+	grantService := resourceGrantService{service, service.resources}
 	defer func() {
 		for _, statement := range []string{
 			"DELETE FROM radishforge.projects WHERE workbench_issuer = $1",
@@ -123,17 +124,17 @@ VALUES ($1, 'owner', 'Preserved project')`, service.issuer)
 	startResource := func(p resourcePrincipal) []byte {
 		t.Helper()
 		revision := tokenHash(oauth2.GenerateVerifier())
-		must(service.beginResourceAuthorization(ctx, p, session, revision, "nonce", "verifier"))
-		_, _, err := service.consumeResourceAuthorization(ctx, p, session, revision)
+		must(grantService.beginResourceAuthorization(ctx, p, session, revision, "nonce", "verifier"))
+		_, _, err := grantService.consumeResourceAuthorization(ctx, p, session, revision)
 		must(err)
 		return revision
 	}
 	credential := []byte("synthetic credential ciphertext")
 	expires := time.Now().Add(time.Minute)
 	revision := startResource(principal)
-	must(service.activateResourceGrant(ctx, principal, revision, credential, expires))
+	must(grantService.activateResourceGrant(ctx, principal, revision, credential, expires))
 	refresh := tokenHash(oauth2.GenerateVerifier())
-	must(service.beginResourceRefresh(ctx, principal, revision, refresh))
+	must(grantService.beginResourceRefresh(ctx, principal, revision, refresh))
 	postUnbind(raw, testOrigin, []string{status.BindingID}, 303)
 	must(service.bindingSession(ctx, session))
 	_, err = service.resourcePrincipal(ctx, session)
@@ -155,13 +156,13 @@ VALUES ($1, 'owner', 'Preserved project')`, service.issuer)
 
 	fresh := bind(session, account)
 	postUnbind(raw, testOrigin, []string{status.BindingID}, 409)
-	rejected(service.beginResourceAuthorization(ctx, principal, session, revision, "nonce", "verifier"))
+	rejected(grantService.beginResourceAuthorization(ctx, principal, session, revision, "nonce", "verifier"))
 	pending := startResource(fresh)
-	rejected(service.activateResourceGrant(ctx, principal, refresh, credential, expires))
-	must(service.endResourceGrant(ctx, principal, nil, "", "stopped"))
-	if grant, err := service.resourceGrant(ctx, fresh, false); err != nil || grant.phase != "verifying" {
+	rejected(grantService.activateResourceGrant(ctx, principal, refresh, credential, expires))
+	must(grantService.endResourceGrant(ctx, principal, nil, "", "stopped"))
+	if grant, err := grantService.resourceGrant(ctx, fresh, false); err != nil || grant.phase != "verifying" {
 		t.Fatalf("old resource stop affected the new grant: %v", err)
 	}
 	postUnbind(raw, testOrigin, []string{fresh.bindingID}, 303)
-	rejected(service.activateResourceGrant(ctx, fresh, pending, credential, expires))
+	rejected(grantService.activateResourceGrant(ctx, fresh, pending, credential, expires))
 }
