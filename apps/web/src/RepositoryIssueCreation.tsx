@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { acknowledgeProjectIssueCreation, createProjectIssue, getLatestProjectIssueCreation, getProjectIssueCreation } from './api/generated';
 import type { IssueCreation, ProjectIssueDraft } from './api/generated';
+import { issueWriteOptions, useIssueWriteReceipt } from './useIssueWriteReceipt';
 
 const statuses: Record<IssueCreation['status'], string> = {
   idle: '',
@@ -12,10 +13,6 @@ const statuses: Record<IssueCreation['status'], string> = {
   acknowledged: '已记录人工核对。可以提交新的创建请求。',
 };
 
-function requestOptions(signal: AbortSignal) {
-  return { baseUrl: window.location.origin, redirect: 'error' as const, signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]) };
-}
-
 export function RepositoryIssueCreation({ projectID, componentID, showForm, openIssue, refreshList }: {
   projectID: string;
   componentID: string;
@@ -25,84 +22,22 @@ export function RepositoryIssueCreation({ projectID, componentID, showForm, open
 }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [receipt, setReceipt] = useState<IssueCreation>();
-  const [error, setError] = useState<number>();
-  const [busy, setBusy] = useState(true);
-  const [uncertain, setUncertain] = useState<ProjectIssueDraft>();
-  const [missing, setMissing] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
-  const inFlight = useRef<AbortController | null>(null);
-  const submitted = useRef<ProjectIssueDraft | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
+  const requests = useMemo(() => {
     const path = { project_id: projectID, component_id: componentID };
-    void getLatestProjectIssueCreation({ ...requestOptions(controller.signal), path })
-      .then(({ data, response }) => {
-        if (!controller.signal.aborted) {
-          setReceipt(data);
-          setError(data ? undefined : response?.status ?? 503);
-        }
-      }).catch(() => {
-        if (!controller.signal.aborted) setError(503);
-      }).finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => {
-      controller.abort();
-      inFlight.current?.abort();
+    return {
+      latest: (signal: AbortSignal) => getLatestProjectIssueCreation({ ...issueWriteOptions(signal), path }),
+      read: (request_id: string, signal: AbortSignal) => getProjectIssueCreation({ ...issueWriteOptions(signal), path: { ...path, request_id } }),
+      create: (body: ProjectIssueDraft, signal: AbortSignal) => createProjectIssue({ ...issueWriteOptions(signal), path, body }),
+      acknowledge: (request_id: string, signal: AbortSignal) => acknowledgeProjectIssueCreation({ ...issueWriteOptions(signal), path, body: { request_id } }),
     };
   }, [componentID, projectID]);
-
-  async function perform(action: 'refresh' | 'create' | 'acknowledge', draft?: ProjectIssueDraft) {
-    if (inFlight.current || busy) return;
-    const controller = new AbortController();
-    inFlight.current = controller;
-    if (action === 'create' && draft) submitted.current = draft;
-    setBusy(true);
-    setError(undefined);
-    setMissing(false);
-    setReviewing(false);
-    const path = { project_id: projectID, component_id: componentID };
-    const options = { ...requestOptions(controller.signal), path };
-    try {
-      const requestID = uncertain?.request_id;
-      const result = action === 'create' && draft
-        ? await createProjectIssue({ ...options, body: draft })
-        : action === 'acknowledge' && receipt?.request_id
-          ? await acknowledgeProjectIssueCreation({ ...options, body: { request_id: receipt.request_id } })
-          : requestID
-            ? await getProjectIssueCreation({ ...options, path: { ...path, request_id: requestID } })
-            : await getLatestProjectIssueCreation(options);
-      if (controller.signal.aborted) return;
-      if (result.data) {
-        setReceipt(result.data);
-        setUncertain(undefined);
-        const original = submitted.current;
-        if (result.data.status === 'created' && original && result.data.request_id === original.request_id &&
-            title.trim() === original.title && body === original.body) {
-          setTitle('');
-          setBody('');
-        }
-      } else {
-        const status = result.response?.status ?? 503;
-        if (action === 'refresh' && requestID && status === 404) {
-          setMissing(true);
-        } else {
-          setError(status);
-          if (action === 'create' && draft && status >= 500) setUncertain(draft);
-        }
+  const { receipt, error, busy, uncertain, missing, reviewing, setReviewing, perform, pending, frozen } =
+    useIssueWriteReceipt(requests, (result, original) => {
+      if (original && result.request_id === original.request_id && title.trim() === original.title && body === original.body) {
+        setTitle('');
+        setBody('');
       }
-    } catch {
-      if (!controller.signal.aborted) {
-        setError(503);
-        if (action === 'create' && draft) setUncertain(draft);
-      }
-    } finally {
-      inFlight.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+    });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,8 +47,6 @@ export function RepositoryIssueCreation({ projectID, componentID, showForm, open
   }
 
   if (!receipt && error === 404 && !uncertain) return null;
-  const pending = receipt?.status === 'sending' || receipt?.status === 'unknown';
-  const frozen = Boolean(busy || pending || uncertain || (error && error !== 400));
   return (
     <section className="issue-creation" aria-labelledby="issue-create">
       <h5 className="issue-title" id="issue-create">创建 Issue</h5>

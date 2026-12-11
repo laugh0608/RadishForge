@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建和标题正文编辑。Issue 评论和状态操作按 M2 后续切片交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑和评论。关闭与重开按 M2 后续切片交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -51,6 +51,12 @@ Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 
 从 Issue 详情打开编辑，使用已有的独立 Issue 写授权，Gitea 决定当前用户的实际编辑权限。工作台提交已读修订和修改字段。服务按仓库与 Issue 对同一时间的工作台编辑取锁，比较当前 Issue 的身份、标题、正文及正文版本，再发送 PATCH。只改标题时仅发送标题，修改正文时同时发送已核对的 `content_version`，空字符串可清空正文。Gitea 的正文版本保护适用于正文，外部渠道对标题的并发修改仍可能发生在前检与写入之间。 [自有 API](../../api/openapi.json) · [Gitea 编辑接口](https://docs.gitea.com/api/operations/issue-edit-issue/)
 
 版本不符时返回 409。PATCH 后回读同一 Issue，分别报告已核对保存、已观察到请求值、部分生效、拒绝和结果待确认。状态未确认时保留草稿，提供只读回查。用户采用当前版本继续编辑时，保留草稿中改过的字段，并合入当前版本中用户未改的字段。再次写入由用户确认保存触发。 [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
+
+## Issue 评论与提交回查
+
+Issue 详情通过资源只读授权读取 Gitea 的评论端点，显示作者、时间和正文原文。此端点按 Issue 返回整组评论，超过现有上游响应上限时工作台提示无法读取，并保留 Gitea 原生 Issue 入口。发表评论沿用独立 Issue 写授权，Gitea 校验当前用户与 Issue 的实际权限。评论正文按文本渲染，Markdown 原文随写入保存在 Gitea。 [Gitea 评论列表](https://docs.gitea.com/api/operations/issue-get-comments/) · [评论实测](../records/2026-12-11-m2-issue-comments.md)
+
+评论提交携带请求 UUID 和已读的稳定 Issue ID。写前登记回执，同一工作台用户在同一 Issue 同时只有一条处理中或待确认请求。拿到 Gitea 评论 ID 后，回查该评论的目标 Issue、作者和正文摘要。响应丢失且缺少编号时保留待确认状态与当前页面草稿，由用户刷新讨论核对。重新提交同一 UUID 只读取原回执。确认已人工核对后，用户可以发起新的评论请求。 [评论 API](../../api/openapi.json) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
 
 ## Issue 首版契约
 

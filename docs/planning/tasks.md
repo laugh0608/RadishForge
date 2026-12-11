@@ -22,7 +22,7 @@
 | M1-02 | TOP-IAM | OIDC 会话、显式账号绑定、Token 保护与撤销 | M1-01 | IAM-01、IAM-02 | 进行中。OIDC 会话、显式绑定与解绑、独立资源只读授权、凭据加密与本地停用已验。真实工作台连续路径及两合成发行方的同主体同邮箱隔离已复核。Radish 发行方联测后置。缓存和后台失权随相应能力验收。 [阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [接续事项](../status/current.md#m1-02-接续事项) |
 | M1-03 | TOP-WORKBENCH | 项目 / 组件 / 仓库关联和代码只读页面 | M1-02 的资源只读授权 | REPO-01、UI-01 | 个人项目和代码只读切片已验。固定版 Gitea 上验证关联、重命名、转移、重名替换、失权与删除；桌面和窄屏覆盖主要交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md) |
 | M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 单仓库分支切片已验。固定版 Gitea 原生推送可验签入队；已验重复和乱序、租约接管、漏投递周期恢复、服务重启和真实失权后有界失败。 [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) |
-| M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1 | ISSUE-01 | 进行中。只读列表和详情、独立写授权及普通用户创建已验。标题与正文编辑覆盖普通用户权限、并发标题保护、409、部分生效、超时回读和草稿保留。评论及状态操作待实现。 [只读实测](../records/2026-12-11-m2-issue-read.md) · [创建实测](../records/2026-12-11-m2-issue-create.md) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) |
+| M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1 | ISSUE-01 | 进行中。只读列表和详情、独立写授权、普通用户创建、标题正文编辑及评论读取和发表已验。评论覆盖原文安全显示、实际失权、并发防重和超时回查。关闭与重开待实现。 [只读实测](../records/2026-12-11-m2-issue-read.md) · [创建实测](../records/2026-12-11-m2-issue-create.md) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [评论实测](../records/2026-12-11-m2-issue-comments.md) |
 | M2-02 | TOP-WORKBENCH | 标签 / 负责人 / 里程碑与并发 / 超时交互 | M2-01 | ISSUE-01、UI-01 | 待开始 |
 | M3-01 | TOP-COMPAT | 工作流触发、运行 / job、取消 / 重跑、日志下载 | M1 | BUILD-01 | 待开始 |
 | M3-02 | TOP-DELIVERY | OCI 镜像来源、Digest、包权限与缺失检测 | M3-01 | ART-01 | 待开始 |

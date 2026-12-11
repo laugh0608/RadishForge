@@ -38,10 +38,15 @@ func Register(mux *http.ServeMux, db *pgxpool.Pool, auth *identity.Service) {
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues", h.issues)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.issues)
 	mux.HandleFunc("PATCH /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.editIssue)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", h.issueComments)
+	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", h.createIssueComment)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation", h.issueCommentCreationState)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/{request_id}", h.issueCommentCreationState)
+	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/acknowledge", h.issueCommentCreationState)
 	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues", h.createIssue)
-	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation", h.getIssueCreation)
-	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}", h.getIssueCreation)
-	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issue-creation/acknowledge", h.acknowledgeIssueCreation)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation", h.issueCreationState)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}", h.issueCreationState)
+	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issue-creation/acknowledge", h.issueCreationState)
 }
 
 func (h handler) list(w http.ResponseWriter, r *http.Request) {

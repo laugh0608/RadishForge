@@ -87,7 +87,7 @@ Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CON
 
 个人项目可以包含多个关联 Gitea 仓库的组件。配置数据库权限后，从工作台创建项目、添加组件并浏览目录、文本文件、分支、Tag 和提交。组件的 Issue 视图支持按打开或关闭筛选、分页和查看详情。 [启用项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览) · [Issue 只读入口](docs/architecture/workbench-and-issues.md#组件-issue-只读入口)
 
-配置独立 Gitea Issue 写客户端和数据库权限后，用户可单独同意写授权，在组件的 Issue 视图创建或编辑标题与正文，并核对结果未确认的请求。 [启用 Issue 写授权](docs/deployment/strategy.md#启用-issue-创建) · [编辑行为](docs/architecture/workbench-and-issues.md#编辑-issue-标题与正文)
+组件的 Issue 详情可读取评论。配置独立 Gitea Issue 写客户端和数据库权限后，用户可以创建 Issue、编辑标题和正文及发表评论。超时后可在工作台继续核对请求。 [启用 Issue 写授权](docs/deployment/strategy.md#启用-issue-写入) · [评论行为](docs/architecture/workbench-and-issues.md#issue-评论与提交回查)
 
 服务可接收已登记仓库的 Gitea 推送事件，并通过 PostgreSQL 队列按当前上游分支状态进行对账。部署人员可以查看最近观测与失败记录，或请求一次只读对账。 [启用事件与对账](docs/deployment/strategy.md#启用-gitea-事件与对账)
 

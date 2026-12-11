@@ -89,12 +89,14 @@ GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radis
 GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;
 ```
 
-### 启用 Issue 创建
+<a id="启用-issue-创建"></a>
 
-应用并核验 `0008_issue_creation.sql`。已有资源授权记录保留为 `resource_read`，其密文继续使用原读取密钥。为受限 API 角色授予请求记录所需权限，并沿用已有授权表的权限。 [迁移](../../migrations/0008_issue_creation.sql)
+### 启用 Issue 写入
+
+应用并核验当前迁移。`0008_issue_creation.sql` 将已有资源授权保留为 `resource_read`，其密文继续使用原读取密钥。`0009_issue_comment_requests.sql` 扩展写入请求记录以支持评论，保留已有 Issue 创建回执和已授予的表权限。新安装为受限 API 角色授予下列权限，并沿用已有授权表的权限。 [写授权迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql)
 
 ```sql
-GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.issue_creations TO radishforge_api;
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.issue_write_requests TO radishforge_api;
 ```
 
 启用资源只读授权后，在同一 Gitea 实例为 Issue 写入注册独立 confidential client，登记 `<工作台 origin>/api/v1/auth/gitea/issue-write/callback`，允许用户显式同意，从回调访问日志剔除查询参数。将 `client_id`、`client_secret` 与受限 `key_file` 按现有资源授权格式放入 `RADISHFORGE_GITEA_ISSUE_WRITE_CONFIG_FILE` 指定的文件。现有读授权客户端和绑定客户端各用自己的回调。 [授权用途与停用](../architecture/identity-access.md#issue-写授权)

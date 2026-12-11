@@ -32,6 +32,7 @@ type IssueDetail struct {
 	Repository Repository `json:"repository"`
 	IssueSummary
 	Body           string `json:"body"`
+	URL            string `json:"url"`
 	ContentVersion string `json:"content_version,omitempty"`
 	EditRevision   string `json:"edit_revision,omitempty"`
 }
@@ -132,12 +133,16 @@ func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamReposito
 	if err != nil {
 		return IssueDetail{}, err
 	}
-	result := IssueDetail{Repository: r.view(current), IssueSummary: summary, Body: *issue.Body}
+	result := IssueDetail{Repository: r.view(current), IssueSummary: summary, Body: *issue.Body, URL: r.issueURL(current, issue.Number)}
 	result.EditRevision = issue.editRevision()
 	if result.EditRevision != "" {
 		result.ContentVersion = strconv.FormatInt(*issue.ContentVersion, 10)
 	}
 	return result, r.checkCurrent(ctx)
+}
+
+func (r repositoryReader) issueURL(repo upstreamRepository, number int64) string {
+	return r.session.grants.authorization.upstream.base + "/" + repo.FullName + "/issues/" + strconv.FormatInt(number, 10)
 }
 
 func (s *RepositorySession) openIssueRepository(ctx context.Context, instance string, id int64) (repositoryReader, upstreamRepository, error) {

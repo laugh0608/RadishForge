@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	ErrIssueCreateUnknown  = errors.New("Gitea Issue creation could not be confirmed")
-	ErrIssueCreateRejected = errors.New("Gitea rejected Issue creation")
+	ErrIssueWriteUnknown  = errors.New("Gitea Issue write could not be confirmed")
+	ErrIssueWriteRejected = errors.New("Gitea rejected the Issue write")
 )
 
 type IssueDraft struct {
@@ -78,24 +78,24 @@ func (w IssueWriter) Create(ctx context.Context, draft IssueDraft) (int64, error
 	}
 	response, err := w.sendIssueWrite(ctx, http.MethodPost, "", draft.encode())
 	if err != nil {
-		return 0, errors.Join(ErrIssueCreateUnknown, err)
+		return 0, errors.Join(ErrIssueWriteUnknown, err)
 	}
 	defer response.Body.Close()
 	switch response.StatusCode {
 	case http.StatusUnauthorized:
 		err := w.reader.session.grants.failResourceOperation(ctx, w.reader.session.owner, w.reader.revision,
 			"active", giteaHTTPDenial(response.StatusCode))
-		return 0, errors.Join(ErrIssueCreateRejected, err)
+		return 0, errors.Join(ErrIssueWriteRejected, err)
 	case http.StatusForbidden, http.StatusNotFound, http.StatusUnprocessableEntity:
-		return 0, ErrIssueCreateRejected
+		return 0, ErrIssueWriteRejected
 	case http.StatusCreated:
 		var item upstreamIssue
 		if err := decodeGiteaJSON(response.Body, &item); err != nil || !w.matchesIdentity(item) {
-			return 0, ErrIssueCreateUnknown
+			return 0, ErrIssueWriteUnknown
 		}
 		return item.Number, nil
 	default:
-		return 0, ErrIssueCreateUnknown
+		return 0, ErrIssueWriteUnknown
 	}
 }
 
@@ -131,7 +131,7 @@ func (w IssueWriter) Confirm(ctx context.Context, number int64, digest [sha256.S
 	}
 	if !w.matchesIdentity(item) || item.Number != number || item.Body == nil ||
 		(IssueDraft{Title: item.Title, Body: *item.Body}).Digest() != digest {
-		return ErrIssueCreateUnknown
+		return ErrIssueWriteUnknown
 	}
 	if _, err := w.reader.confirmRepository(ctx, w.repo); err != nil {
 		return err

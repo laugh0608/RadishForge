@@ -3,6 +3,7 @@ import { listProjectIssues, readProjectIssue } from './api/generated';
 import type { IssueState, ProjectIssueDetail, ProjectIssuePage, ProjectItem } from './api/generated';
 import { RepositoryIssueCreation } from './RepositoryIssueCreation';
 import { RepositoryIssueEditor } from './RepositoryIssueEditor';
+import { RepositoryIssueComments } from './RepositoryIssueComments';
 
 type Query = { state: IssueState; page: number; number?: string };
 type Result = { query: Query } & ({ data: ProjectIssuePage | ProjectIssueDetail } | { error: number });
@@ -101,8 +102,9 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
           {issue.body ? <div className="issue-body">{issue.body}</div> : <p>此 Issue 没有正文。</p>}
         </article>
       ) : null}
-      {number ? <RepositoryIssueEditor key={number} projectID={projectID} componentID={component.id} number={number}
+      {number ? <RepositoryIssueEditor key={`edit-${number}`} projectID={projectID} componentID={component.id} number={number}
         issue={issue} onCurrent={(current) => setResponse({ query, data: current })} /> : null}
+      {number ? <RepositoryIssueComments key={`comments-${number}`} projectID={projectID} componentID={component.id} number={number} issue={issue} /> : null}
       <RepositoryIssueCreation projectID={projectID} componentID={component.id} showForm={Boolean(listing)}
         openIssue={(number) => navigate({ state: 'open', page: 1, number }, true)}
         refreshList={() => navigate({ state: 'open', page: 1 }, true)} />

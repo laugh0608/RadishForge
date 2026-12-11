@@ -1295,6 +1295,65 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "get": {
+        "operationId": "listProjectIssueComments", "summary": "Read the Issue discussion from Gitea",
+        "responses": {
+          "200": {"description": "The scoped Issue discussion.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueDiscussion"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      },
+      "post": {
+        "operationId": "createProjectIssueComment", "summary": "Publish a comment at most once per durable request UUID",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueCommentDraft"}}}},
+        "responses": {
+          "201": {"description": "The comment was confirmed by readback.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "get": {
+        "operationId": "getLatestProjectIssueCommentCreation", "summary": "Read the current comment request",
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/{request_id}": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}, {"name": "request_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueRequestID"}}],
+      "get": {
+        "operationId": "getProjectIssueCommentCreation", "summary": "Check one comment request without sending another comment",
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/acknowledge": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "post": {
+        "operationId": "acknowledgeProjectIssueCommentCreation", "summary": "Record explicit review of an uncertain comment",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCreationAcknowledgment"}}}},
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
     "/api/v1/webhooks/gitea/{instance}": {
       "post": {
         "operationId": "receiveGiteaPush",
@@ -1401,7 +1460,17 @@
     }
   },
   "components": {
+    "responses": {
+      "IssueComment400": {"description": "Invalid Issue number, request ID or comment text."}, "IssueComment401": {"description": "An active workbench session is required."},
+      "IssueComment403": {"description": "Origin or repository access was denied."}, "IssueComment404": {"description": "Issue, request or authorization is unavailable."},
+      "IssueComment409": {"description": "The binding or target Issue changed, or another request is pending."},
+      "IssueComment503": {"description": "The server could not verify the Issue discussion or write request."}
+    },
     "schemas": {
+      "ProjectIssueComment": {"type": "object", "additionalProperties": false, "required": ["id", "author", "body", "created_at"], "properties": {"id": {"$ref": "#/components/schemas/ProjectID"}, "author": {"type": "string"}, "body": {"type": "string"}, "created_at": {"type": "string", "format": "date-time"}}},
+      "ProjectIssueDiscussion": {"type": "object", "additionalProperties": false, "required": ["issue_id", "comments"], "properties": {"issue_id": {"$ref": "#/components/schemas/ProjectID"}, "comments": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueComment"}}}},
+      "ProjectIssueCommentDraft": {"type": "object", "additionalProperties": false, "required": ["request_id", "issue_id", "body"], "properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"}, "issue_id": {"$ref": "#/components/schemas/ProjectID"}, "body": {"type": "string", "minLength": 1, "maxLength": 32768}}},
+      "IssueCommentCreation": {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"type": "string", "enum": ["idle", "sending", "unknown", "created", "rejected", "acknowledged"]}, "request_id": {"$ref": "#/components/schemas/IssueRequestID"}, "comment_id": {"$ref": "#/components/schemas/ProjectID"}}},
       "IssueEditResult": {"type": "object","additionalProperties": false,"required": ["status"],"properties": {"status": {"type": "string","enum": ["saved","observed","conflict","partial","unconfirmed","rejected"]},"reason": {"type": "string","enum": ["stale_snapshot","edit_in_progress","timeout","upstream_error","transport_error","response_error","denied","upstream_conflict","upstream_rejected","readback_unconfirmed"]},"upstream_status": {"type": "integer","minimum": 100,"maximum": 599},"current": {"$ref": "#/components/schemas/ProjectIssueDetail"}}},
       "ProjectIssueEdit": {"type": "object","additionalProperties": false,"required": ["revision"],"anyOf": [{"required": ["title"]},{"required": ["body"]}],"properties": {"revision": {"$ref": "#/components/schemas/IssueEditRevision"},"title": {"type": "string","minLength": 1,"maxLength": 255},"body": {"type": "string","maxLength": 32768}}},
       "IssueEditRevision": {"type": "string","pattern": "^[a-f0-9]{64}$","description": "Opaque revision of the repository, Issue identity, title and body version from the displayed detail."},
@@ -1424,7 +1493,7 @@
       "IssueState": {"type": "string", "enum": ["open", "closed"]},
       "ProjectIssueSummary": {"type": "object", "additionalProperties": false, "required": ["number", "title", "state"], "properties": {"number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}}},
       "ProjectIssuePage": {"type": "object", "additionalProperties": false, "required": ["repository", "items", "has_more"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/ProjectIssueSummary"}}, "has_more": {"type": "boolean"}}},
-      "ProjectIssueDetail": {"type": "object","additionalProperties": false,"required": ["repository","number","title","state","body"],"properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"},"number": {"$ref": "#/components/schemas/IssueNumber"},"title": {"type": "string"},"state": {"$ref": "#/components/schemas/IssueState"},"body": {"type": "string"},"content_version": {"$ref": "#/components/schemas/IssueContentVersion"},"edit_revision": {"$ref": "#/components/schemas/IssueEditRevision"}}}
+      "ProjectIssueDetail": {"type": "object", "additionalProperties": false, "required": ["repository", "number", "title", "state", "body", "url"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}, "body": {"type": "string"}, "content_version": {"$ref": "#/components/schemas/IssueContentVersion"}, "edit_revision": {"$ref": "#/components/schemas/IssueEditRevision"}, "url": {"type": "string", "format": "uri"}}}
     }
   }
 }

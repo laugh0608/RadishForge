@@ -12,9 +12,11 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 项目定向测试使用已迁移的隔离 `rf_projects_test`，通过 `RADISHFORGE_PROJECTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_PROJECTS_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，执行 `go test -count=1 -run TestProjectsPostgres -v ./internal/projects`。定向测试验证跨身份拒绝、名称唯一、数值 ID 分页及稳定仓库 ID。真实 Gitea 的普通协作者另验重命名、转移、删除、失权、代码及主要工作台交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md)
 
-项目定向测试包含 Issue 创建记录的请求冲突、过期在途请求和晚到结果，API 角色须有第 8 条迁移的请求记录权限。真实 Gitea 另验升级前的读取凭据、独立写授权、普通协作者创建、并发重放、撤权以及响应丢失和超时后的回查。 [Issue 创建实测](../records/2026-12-11-m2-issue-create.md) · [角色授权](../deployment/strategy.md#启用-issue-创建)
+项目定向测试包含 Issue 写入记录的请求冲突、过期在途请求、晚到结果和评论目标隔离，API 角色须有当前迁移的请求记录权限。真实 Gitea 另验升级前的读取凭据、独立写授权、普通协作者创建、并发重放、撤权以及响应丢失和超时后的回查。 [Issue 创建实测](../records/2026-12-11-m2-issue-create.md) · [角色授权](../deployment/strategy.md#启用-issue-写入)
 
 Issue 编辑定向检查包括正文版本零、单字段请求以及保存结果分类。固定版 Gitea 另验普通作者权限、外部版本冲突、同一 Issue 的工作台并发编辑和正文清空。受控故障批覆盖部分生效、实际客户端超时和首次回读失败，浏览器验证草稿保留及人工回查。 [Issue 编辑实测](../records/2026-12-11-m2-issue-edit.md)
+
+评论定向检查校验父 Issue、原文和请求目标。固定版 Gitea 另验只读与写授权分工、普通协作者发表、锁定与撤权、当前回执迁移和超过读取上限的讨论。受控故障批验证真实创建后的超时、已知评论 ID 回查及重复提交。浏览器检验窄屏、键盘、原文显示和草稿保留。 [Issue 评论实测](../records/2026-12-11-m2-issue-comments.md)
 
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
