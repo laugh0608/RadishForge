@@ -1,19 +1,20 @@
 # 领域模型与权威数据
 
-自有库保存迁移账本、OIDC 登录事务、工作台会话、Gitea 绑定和资源只读授权、个人项目与组件、事件回执和对账工作。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql) · [项目迁移](../../migrations/0005_projects.sql) · [事件迁移](../../migrations/0006_gitea_events.sql)
+自有库保存迁移账本、OIDC 登录事务、工作台会话、Gitea 绑定、按用途区分的授权、个人项目与组件、事件回执、对账工作及 Issue 写入回执。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql) · [项目迁移](../../migrations/0005_projects.sql) · [事件迁移](../../migrations/0006_gitea_events.sql)
 
 ## 权威来源
 
 | 事实 | 权威来源 | 自有存储 |
 | --- | --- | --- |
-| Gitea 用户、组织、仓库、提交、Issue、PR | Gitea | 稳定 ID、必要缓存与关联 |
+| Gitea 用户、组织、仓库、提交、Issue、评论、PR | Gitea | 稳定 ID、必要缓存与关联 |
 | 工作流文件、运行、任务、日志 | Gitea / Runner | 运行引用、关联、查询水位 |
 | 镜像内容、包版本、Digest、Release 正文与附件 | Gitea / Registry | 内容引用和发布快照 |
 | OIDC 外部身份 | 发行方 | issuer + sub 绑定；不以邮箱为主键 |
 | 工作台会话、显式 Gitea 账号绑定 | RadishForge | 会话、实例与账号稳定 ID、登录名快照、验证时的 Gitea issuer、绑定时间、每次确认生成的 `binding_id` |
-| 工作台资源只读授权 | RadishForge | 每个绑定的一条本地记录，保存用途对应的客户端、授权状态与版本；仅可用状态带有加密凭据、密钥 ID 和 access Token 到期时间 |
-| 资源授权 | RadishForge / Gitea | 规划保存加密凭据和产品侧停用状态，上游授权与对象权限由 Gitea 判定 |
+| 工作台资源授权 | RadishForge | 每个绑定按 `resource_read`、`issue_write` 独立保存客户端、授权状态和版本。可用状态保存加密凭据、密钥 ID 和 access Token 到期时间。 |
+| 上游同意与仓库对象权限 | Gitea | 当前用户发起操作时由 Gitea 核对，工作台保留授权关联和本地停用事实。 |
 | 个人项目及其组件关联 | RadishForge | 以工作台 issuer 与 subject 归属，保存本地名称、底座实例及上游仓库稳定 ID |
+| Issue 创建与评论写入回执 | RadishForge | 目标标识、操作者、请求 UUID、输入摘要、已知上游编号与处理状态 |
 | 版本清单、部署目标与执行记录 | RadishForge | 自有权威事实 |
 
 自有表不外键引用 Gitea 数据库。上游重命名或转移后，只要原稳定 ID 对当前用户仍可读，工作台就使用新名称。删除或失权时标为不可读，同名的新仓库需要显式关联。
@@ -25,6 +26,7 @@
 | ForgeConnection | 实例 ID、类型、公开地址、精确版本、能力与凭据引用 |
 | IdentityBinding | 工作台 `issuer + sub` 在一个底座实例仅绑定一个账号；同实例的 Gitea 用户 ID 仅能由一个工作台身份绑定 |
 | Project / Component | 个人项目具有自有 ID、身份归属和名称；组件具有自有 ID、项目内名称及 `(instance_id, repository_id)`。镜像坐标和必需 / 可选定义随交付能力接入。 |
+| IssueWriteRequest | 工作台身份、底座实例、仓库稳定 ID、目标 Issue 稳定 ID、请求 UUID 和上游操作者。记录创建或评论的可观测结果。 |
 | BuildReference | 底座、仓库、run ID、attempt、workflow ref、source SHA、状态 |
 | ArtifactReference | Registry、owner、image、Digest、平台、构建引用、校验结果 |
 | ReleaseManifest | schema version、项目、版本、各仓库 SHA、组件 Digest、构建引用、附件校验和 |
@@ -35,6 +37,12 @@
 | AuditEvent | 谁以何种授权对何资源执行何操作、关联 ID、结果；不保存 Token |
 
 发布清单冻结后只追加修订，不能原地修改已经部署的清单。版本是托管项目的业务字符串，不强制 SemVer。多仓库项目逐仓库固定 SHA，不用一个模糊的项目 SHA 代表全部源码。
+
+### Issue 写入回执
+
+`issue_write_requests` 在发送创建或评论请求前认领 UUID。同一工作台身份在同一实例和仓库的一个目标内至多有一条处理中或待确认请求。仓库级创建的 `target_issue_id` 为 0，评论使用稳定 Issue ID。已知 `result_id` 分别为仓库内 Issue 编号或 Gitea 评论 ID。写入输入只保存摘要，正文继续由 Gitea 管理。
+
+收到可靠编号后按该编号核对，当前 Issue 的内容编辑另按已读修订和写后回读处理。上游结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md) · [编辑行为](workbench-and-issues.md#编辑-issue-标题与正文)
 
 ## 状态与一致性
 

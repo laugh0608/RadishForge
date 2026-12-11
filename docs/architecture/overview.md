@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。 [身份与访问](identity-access.md) · [项目工作台](workbench-and-issues.md#个人项目与代码只读) · [首个事件与对账切片](#首个事件与对账切片)
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑和评论。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
 
 ```mermaid
 flowchart TB
@@ -50,7 +50,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 4. 关键状态以 API 重新查询，周期对账弥补丢失事件；记录同步水位和过期状态。
 5. SSE 只传自有视图更新；断线重连后取快照，不宣称提供底座原生实时日志流。
 
-用户写请求携带请求 ID，写意图先持久化。跨系统没有分布式事务：执行步骤记录已知结果，超时为未知结果，先查询对账再决定重试。不能保证上游不支持幂等的操作恰好执行一次。
+Issue 创建和评论在发送前持久化请求 UUID、输入摘要与目标，收到可验证的上游编号后按原对象回读。标题和正文编辑在发送前比较已读修订，连接同一自有数据库的工作台编辑按实例、仓库和 Issue 编号取事务锁，发送后按实际结果回读。上游写入结果不明时保留待确认状态，由用户核对后决定后续操作。发布与部署的跨系统步骤记录各自的已知结果，超时时先对账再决定后续操作。 [工作台写入合同](workbench-and-issues.md#创建-issue-与核对结果) · [持久化边界](domain-model.md#issue-写入回执) · [交付链路](delivery-flow.md)
 
 ### 首个事件与对账切片
 
@@ -68,19 +68,20 @@ Webhook 只触发查询。后台通过独立的只读凭据，在登记的 Gitea
 
 ## 当前与规划源码布局
 
-`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP、迁移与事件操作命令，`api/` 维护自有契约，`internal/database/` 负责连接配置，`internal/identity/` 负责 OIDC、会话、绑定与受控仓库读取，`internal/projects/` 负责项目和组件关联，`internal/events/` 负责 Gitea 事件接收、队列与只读对账，`migrations/` 保存自有迁移，`tests/contracts/` 保存上游验证夹具。
+`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP、迁移与事件操作命令，`api/` 维护自有契约，`internal/database/` 负责连接配置。`internal/identity/` 负责 OIDC、会话、Gitea 绑定、用途授权和受控仓库 / Issue 公开接口调用。`internal/projects/` 负责工作台项目归属、组件关联、仓库和 Issue 路由及写入回执。`internal/events/` 负责 Gitea 事件接收、队列与只读对账，`migrations/` 保存自有迁移，`tests/contracts/` 保存上游验证夹具。
+
+下列示意同时列出当前目录和后续可能拆出的模块。Issue 现有实现以项目路由和受控 Gitea 调用为入口。
 
 ```text
 apps/web/                  React 工作台
 cmd/radishforge/            Go 入口（API、worker、迁移命令）
-internal/identity/          会话、OIDC、绑定与授权
-internal/projects/         项目、组件、仓库关联
-internal/issues/           Issue 用例与上游调用
+internal/identity/          会话、OIDC、绑定、授权及受控 Gitea 调用
+internal/projects/         项目、组件、仓库关联、Issue 路由与回执
 internal/builds/            构建查询与操作
 internal/releases/         清单与发布编排
 internal/deployments/      环境和部署意图
 internal/events/           队列、事件与对账
-internal/integrations/gitea/  上游公开协议适配
+internal/integrations/gitea/  上游公开协议适配的后续拆分位置
 api/                       自有与兼容契约分开保存
 migrations/                自有数据库迁移
 integrations/gitea/custom/  品牌与导航扩展
