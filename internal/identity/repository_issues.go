@@ -1,0 +1,164 @@
+package identity
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+)
+
+const (
+	issuePageSize = 20
+	MaxIssuePage  = 10000
+)
+
+var ErrIssueUnavailable = errors.New("the requested repository issue is unavailable")
+
+type IssueSummary struct {
+	Number string `json:"number"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
+}
+
+type IssuePage struct {
+	Repository Repository     `json:"repository"`
+	Items      []IssueSummary `json:"items"`
+	HasMore    bool           `json:"has_more"`
+}
+
+type IssueDetail struct {
+	Repository Repository `json:"repository"`
+	IssueSummary
+	Body string `json:"body"`
+}
+
+type upstreamIssue struct {
+	Number      int64           `json:"number"`
+	Title       string          `json:"title"`
+	State       string          `json:"state"`
+	Body        *string         `json:"body"`
+	PullRequest json.RawMessage `json:"pull_request"`
+	Repository  struct {
+		ID int64 `json:"id"`
+	} `json:"repository"`
+}
+
+func (i upstreamIssue) isPullRequest() bool {
+	return len(i.PullRequest) > 0 && string(i.PullRequest) != "null"
+}
+
+func (i upstreamIssue) summary(repoID int64) (IssueSummary, error) {
+	if i.isPullRequest() || i.Repository.ID != repoID || i.Number <= 0 || i.Title == "" ||
+		(i.State != "open" && i.State != "closed") {
+		return IssueSummary{}, errProviderUnavailable
+	}
+	return IssueSummary{Number: strconv.FormatInt(i.Number, 10), Title: i.Title, State: i.State}, nil
+}
+
+func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id int64, state string, page int) (IssuePage, error) {
+	if page < 1 || page > MaxIssuePage || (state != "open" && state != "closed") {
+		return IssuePage{}, ErrRepositoryInput
+	}
+	reader, repo, err := s.openIssueRepository(ctx, instance, id)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	items, err := reader.readIssuePage(ctx, repo, state, page)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	var hasMore bool
+	if len(items) == issuePageSize && page < MaxIssuePage {
+		// Query the next page at the same limit so page offsets remain consistent.
+		next, err := reader.readIssuePage(ctx, repo, state, page+1)
+		if err != nil {
+			return IssuePage{}, err
+		}
+		hasMore = len(next) > 0
+	}
+	current, err := reader.confirmRepository(ctx, repo)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	return IssuePage{Repository: reader.view(current), Items: items, HasMore: hasMore}, reader.checkCurrent(ctx)
+}
+
+func (s *RepositorySession) ReadIssue(ctx context.Context, instance string, id, number int64) (IssueDetail, error) {
+	if number <= 0 {
+		return IssueDetail{}, ErrRepositoryInput
+	}
+	reader, repo, err := s.openIssueRepository(ctx, instance, id)
+	if err != nil {
+		return IssueDetail{}, err
+	}
+	var issue upstreamIssue
+	err = reader.readIssueJSON(ctx, repo, "/"+strconv.FormatInt(number, 10), &issue)
+	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) || (err == nil && issue.isPullRequest()) {
+		return IssueDetail{}, ErrIssueUnavailable
+	}
+	if err != nil {
+		return IssueDetail{}, err
+	}
+	summary, err := issue.summary(repo.ID)
+	if err != nil || issue.Number != number || issue.Body == nil {
+		return IssueDetail{}, errProviderUnavailable
+	}
+	current, err := reader.confirmRepository(ctx, repo)
+	if err != nil {
+		return IssueDetail{}, err
+	}
+	return IssueDetail{Repository: reader.view(current), IssueSummary: summary, Body: *issue.Body}, reader.checkCurrent(ctx)
+}
+
+func (s *RepositorySession) openIssueRepository(ctx context.Context, instance string, id int64) (repositoryReader, upstreamRepository, error) {
+	if instance != s.InstanceID() {
+		return repositoryReader{}, upstreamRepository{}, ErrRepositoryUnavailable
+	}
+	reader, err := s.openReader(ctx)
+	if err != nil {
+		return repositoryReader{}, upstreamRepository{}, err
+	}
+	repo, err := reader.byID(ctx, id)
+	return reader, repo, err
+}
+
+func (r repositoryReader) readIssueJSON(ctx context.Context, repo upstreamRepository, suffix string, result any) error {
+	if err := r.checkCurrent(ctx); err != nil {
+		return err
+	}
+	err := r.get(ctx, "/api/v1/repos/"+repo.FullName+"/issues"+suffix, result)
+	if errors.Is(err, giteaHTTPDenial(http.StatusForbidden)) {
+		return ErrRepositoryUnavailable
+	}
+	return err
+}
+
+func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamRepository, state string, page int) ([]IssueSummary, error) {
+	query := url.Values{
+		"type": {"issues"}, "state": {state}, "page": {strconv.Itoa(page)}, "limit": {strconv.Itoa(issuePageSize)},
+	}
+	var rows []upstreamIssue
+	err := r.readIssueJSON(ctx, repo, "?"+query.Encode(), &rows)
+	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
+		return nil, ErrRepositoryUnavailable
+	}
+	if err != nil {
+		return nil, err
+	}
+	if rows == nil || len(rows) > issuePageSize {
+		return nil, errProviderUnavailable
+	}
+	items := make([]IssueSummary, 0, len(rows))
+	seen := make(map[int64]bool, len(rows))
+	for _, row := range rows {
+		item, err := row.summary(repo.ID)
+		if err != nil || row.State != state || seen[row.Number] {
+			return nil, errProviderUnavailable
+		}
+		seen[row.Number] = true
+		items = append(items, item)
+	}
+	return items, nil
+}

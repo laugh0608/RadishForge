@@ -132,13 +132,9 @@ func (r repositoryReader) readCode(ctx context.Context, repo upstreamRepository,
 		return err
 	}
 
-	// The content APIs are name-based. Recheck the live ID and canonical name before returning.
-	verified, err := r.byID(ctx, repo.ID)
+	verified, err := r.confirmRepository(ctx, repo)
 	if err != nil {
 		return err
-	}
-	if verified.FullName != repo.FullName {
-		return errResourceChanged
 	}
 	result.Repository = r.view(verified)
 	return nil

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { addProjectComponent, createProject, getProject, listProjects } from './api/generated';
 import type { ProjectDetail, ProjectItem, ProjectPage } from './api/generated';
 import { RepositoryBrowser } from './RepositoryBrowser';
+import { RepositoryIssues } from './RepositoryIssues';
 
 type Result<T> = { data: T } | { error: number } | null;
 
@@ -218,7 +219,22 @@ function SelectedProject({ projectID }: { projectID: string }) {
           {components.next_after ? <button type="button" onClick={() => setAfter(components.next_after)}>更多组件</button> : null}
         </div>
       ) : null}
-      {component ? <RepositoryBrowser key={component.id} projectID={projectID} component={component} /> : null}
+      {component ? <ComponentWorkspace key={component.id} projectID={projectID} component={component} /> : null}
     </div>
+  );
+}
+
+function ComponentWorkspace({ projectID, component }: { projectID: string; component: ProjectItem }) {
+  const [view, setView] = useState<'code' | 'issues'>('code');
+  return (
+    <>
+      <div className="workbench-controls" role="group" aria-label="组件视图">
+        <button type="button" aria-pressed={view === 'code'} onClick={() => setView('code')}>代码</button>
+        <button type="button" aria-pressed={view === 'issues'} onClick={() => setView('issues')}>Issue</button>
+      </div>
+      {view === 'issues'
+        ? <RepositoryIssues projectID={projectID} component={component} />
+        : <RepositoryBrowser projectID={projectID} component={component} />}
+    </>
   );
 }

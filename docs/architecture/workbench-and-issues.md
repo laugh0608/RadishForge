@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权和个人项目的代码只读入口。Issue 页面按 M2 交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 列表与详情。Issue 写入按 M2 后续切片交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -33,6 +33,12 @@ Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生�
 代码页面按关联的实例与稳定 ID 解析当前仓库名，访问目录、文本文件、分支、Tag 和提交。分支、Tag 和提交可按其返回的 commit SHA 打开文件。文件预览只显示受限的 UTF-8 纯文本，二进制及特殊条目可见但不作普通文本处理。原生 PR 链接由已配置的 Gitea origin 和当前仓库名构造。 [自有 API](../../api/openapi.json)
 
 工作台每次打开均验证项目归属和当前 Gitea 权限。Gitea 无法按组件关联的仓库稳定 ID 返回对象时，页面统一提示失联或无权访问。权限、授权版本或仓库名称在读取期间变化时丢弃结果。浏览器刷新、切换路径或重新检查时重新请求，保存项目关联不保存仓库权限或代码。 [REPO-01](../planning/acceptance.md)
+
+## 组件 Issue 只读入口
+
+从个人项目选择组件，再打开 Issue。默认显示打开的 Issue，可切换至已关闭列表并翻页，每页最多 20 条。详情按当前仓库内的 Issue 编号读取，返回列表时恢复筛选和页码。正文按纯文本展示。加载、空列表、授权失效与网络错误分开显示，重新读取时先清除旧结果。 [自有 API](../../api/openapi.json) · [Issue 只读实测](../records/2026-12-11-m2-issue-read.md)
+
+Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 ID 和用户已有的 `resource_read` 授权访问 Gitea 公开 API。列表明确请求 `type=issues`，详情拒绝 PR 编号。上游返回的 Issue 必须属于该稳定仓库 ID，回传前再复核仓库名称及本地授权版本。Issue 内容按请求读取，Gitea 保存权威数据。 [只读实现](../../internal/identity/repository_issues.go)
 
 ## Issue 首版契约
 

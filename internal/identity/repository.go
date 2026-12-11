@@ -116,6 +116,18 @@ func (r repositoryReader) byID(ctx context.Context, id int64) (upstreamRepositor
 	return repo, nil
 }
 
+// Name-based APIs must still refer to the same repository when their results are returned.
+func (r repositoryReader) confirmRepository(ctx context.Context, repo upstreamRepository) (upstreamRepository, error) {
+	current, err := r.byID(ctx, repo.ID)
+	if err != nil {
+		return upstreamRepository{}, err
+	}
+	if current.FullName != repo.FullName {
+		return upstreamRepository{}, errResourceChanged
+	}
+	return current, nil
+}
+
 func (r repositoryReader) view(repo upstreamRepository) Repository {
 	view := Repository{
 		ID: strconv.FormatInt(repo.ID, 10), FullName: repo.FullName, Private: *repo.Private,

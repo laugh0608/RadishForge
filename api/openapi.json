@@ -676,6 +676,47 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues": {
+      "get": {
+        "operationId": "listProjectIssues",
+        "summary": "List Issues in the component repository with the current user's Gitea access",
+        "parameters": [
+          {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "state", "in": "query", "schema": {"$ref": "#/components/schemas/IssueState"}, "description": "Defaults to open."},
+          {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}, "description": "One-based page of up to 20 Issues."}
+        ],
+        "responses": {
+          "200": {"description": "The Issue page, excluding pull requests.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssuePage"}}}},
+          "400": {"description": "Invalid component, state or page."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+          "404": {"description": "Projects are disabled or the owned project or component is absent."},
+          "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+          "503": {"description": "The project store or Gitea response could not be verified."}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}": {
+      "get": {
+        "operationId": "readProjectIssue",
+        "summary": "Read an Issue by its number in the component repository",
+        "parameters": [
+          {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}
+        ],
+        "responses": {
+          "200": {"description": "The Issue, including its original body text.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueDetail"}}}},
+          "400": {"description": "Invalid project, component or Issue number, or an unexpected query parameter."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+          "404": {"description": "The owned component or Issue is unavailable, including numbers used by pull requests."},
+          "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+          "503": {"description": "The project store or Gitea response could not be verified."}
+        }
+      }
+    },
     "/api/v1/webhooks/gitea/{instance}": {
       "post": {
         "operationId": "receiveGiteaPush",
@@ -791,7 +832,12 @@
       "ProjectRepositoryCode": {"type": "object","additionalProperties": false,"required": ["repository","has_more"],"properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"},"entries": {"type": "array","items": {"$ref": "#/components/schemas/ProjectCodeEntry"}},"file": {"$ref": "#/components/schemas/ProjectCodeFile"},"revisions": {"type": "array","items": {"$ref": "#/components/schemas/ProjectRevision"}},"has_more": {"type": "boolean"}}},
       "ProjectCodeEntry": {"type": "object","additionalProperties": false,"required": ["path","type"],"properties": {"path": {"type": "string"},"type": {"type": "string"}}},
       "ProjectCodeFile": {"type": "object","additionalProperties": false,"required": ["path","size","preview"],"properties": {"path": {"type": "string"},"size": {"type": "integer","minimum": 0},"text": {"type": "string"},"preview": {"type": "string","enum": ["text","unsupported","too_large"]}}},
-      "ProjectRevision": {"type": "object","additionalProperties": false,"required": ["sha","label"],"properties": {"sha": {"type": "string"},"label": {"type": "string"}}}
+      "ProjectRevision": {"type": "object","additionalProperties": false,"required": ["sha","label"],"properties": {"sha": {"type": "string"},"label": {"type": "string"}}},
+      "IssueNumber": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+      "IssueState": {"type": "string", "enum": ["open", "closed"]},
+      "ProjectIssueSummary": {"type": "object", "additionalProperties": false, "required": ["number", "title", "state"], "properties": {"number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}}},
+      "ProjectIssuePage": {"type": "object", "additionalProperties": false, "required": ["repository", "items", "has_more"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/ProjectIssueSummary"}}, "has_more": {"type": "boolean"}}},
+      "ProjectIssueDetail": {"type": "object", "additionalProperties": false, "required": ["repository", "number", "title", "state", "body"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}, "body": {"type": "string"}}}
     }
   }
 }

@@ -214,3 +214,12 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
   background: #f6f5f9;
   font-size: 0.875rem;
 }
+
+.issue-title { font-size: 1.05rem; margin-block: 16px 0; }
+.issue-body {
+  padding: 14px;
+  border: 1px solid #e1dceb;
+  border-radius: 8px;
+  background: #f6f5f9;
+  white-space: pre-wrap;
+}
