@@ -1,6 +1,8 @@
 # 阶段任务清单
 
-本页是任务状态的单一来源；执行状态为待开始、进行中、待验收、已完成、阻塞；暂停或取消时注明原因与恢复条件 / 去向。方案状态和验证事实按[文档治理](../governance/documentation.md#状态词)另述，不从本地测试推导发布。已完成必须有可定位证据，不能因文档存在而关闭功能任务。牵头专题及协同关系见[专题索引](topics.md)，近期四个子专题见[M0 计划](m0-validation.md)；原任务与验收 ID 保留。
+本页是任务状态的单一来源；执行状态为待开始、进行中、待验收、已完成、阻塞；暂停或取消时注明原因与恢复条件 / 去向。方案状态和验证事实按[文档治理](../governance/documentation.md#状态词)另述，不从本地测试推导发布。已完成必须有可定位证据，不能因文档存在而关闭功能任务。牵头专题及协同关系见[专题索引](topics.md)，底座验证的四个子专题见[M0 计划](m0-validation.md)；原任务与验收 ID 保留。
+
+依赖列用于核对具体任务的开工条件。阶段晋级另按[路线图](roadmap.md)和[验收矩阵](acceptance.md#m0-exit)判断。
 
 | ID | 牵头专题 / 近期子专题 | 阶段 / 任务 | 依赖 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -22,9 +24,9 @@
 | M1-02 | TOP-IAM | OIDC 会话、显式账号绑定、Token 保护与撤销 | M1-01 | IAM-01、IAM-02 | 进行中。OIDC 会话、显式绑定与解绑、独立资源只读授权、凭据加密与本地停用已验。真实工作台连续路径及两合成发行方的同主体同邮箱隔离已复核。Radish 发行方联测后置。缓存和后台失权随相应能力验收。 [阶段复核](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [接续事项](../status/current.md#m1-02-接续事项) |
 | M1-03 | TOP-WORKBENCH | 项目 / 组件 / 仓库关联和代码只读页面 | M1-02 的资源只读授权 | REPO-01、UI-01 | 个人项目和代码只读切片已验。固定版 Gitea 上验证关联、重命名、转移、重名替换、失权与删除；桌面和窄屏覆盖主要交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md) |
 | M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 单仓库分支切片已验。固定版 Gitea 原生推送可验签入队；已验重复和乱序、租约接管、漏投递周期恢复、服务重启和真实失权后有界失败。 [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) |
-| M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1 | ISSUE-01 | 进行中。只读列表和详情、独立写授权、普通用户创建、标题正文编辑及评论读取和发表已验。评论覆盖原文安全显示、实际失权、并发防重和超时回查。关闭与重开待实现。 [只读实测](../records/2026-12-11-m2-issue-read.md) · [创建实测](../records/2026-12-11-m2-issue-create.md) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [评论实测](../records/2026-12-11-m2-issue-comments.md) |
+| M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1-02 会话、绑定与资源只读授权，M1-03 组件仓库定位，写入另核 [Issue 写授权](../architecture/identity-access.md#issue-写授权) | ISSUE-01 | 进行中。只读列表和详情、独立写授权、普通用户创建、标题正文编辑及评论读取和发表已验。评论覆盖原文安全显示、实际失权、并发防重和超时回查。关闭与重开待实现。 [只读实测](../records/2026-12-11-m2-issue-read.md) · [创建实测](../records/2026-12-11-m2-issue-create.md) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [评论实测](../records/2026-12-11-m2-issue-comments.md) |
 | M2-02 | TOP-WORKBENCH | 标签 / 负责人 / 里程碑与并发 / 超时交互 | M2-01 | ISSUE-01、UI-01 | 待开始 |
-| M3-01 | TOP-COMPAT | 工作流触发、运行 / job、取消 / 重跑、日志下载 | M1 | BUILD-01 | 待开始 |
+| M3-01 | TOP-COMPAT | 工作流触发、运行 / job、取消 / 重跑、日志下载 | M1 会话、仓库定位、事件对账和本路径失权处理，另核 [Runner 准入](m0-s01-baseline.md#runner-resumption)、目标工作流与普通用户权限 | BUILD-01 | 待开始 |
 | M3-02 | TOP-DELIVERY | OCI 镜像来源、Digest、包权限与缺失检测 | M3-01 | ART-01 | 待开始 |
 | M3-03 | TOP-COMPAT | 首批 Action 矩阵及不支持字段行为 | M0-04、M3-01 | COMP-01、COMP-02 | 待开始 |
 | M3-04 | TOP-COMPAT | GitHub API 子集 / Token 映射 / Webhook 兼容入口 | M0-04、M2-01 | COMP-03 | 待开始 |

@@ -35,7 +35,7 @@ M0—M6 是时间与依赖维度，专题是能力维度，两者不是同一棵
 
 ## 近期子专题
 
-近期四项集中在[M0 子专题计划](m0-validation.md)，复用既有设计，不提前创建业务工程。子专题 ID 用于范围和证据关联；原任务 / 验收 ID 保持不变。
+底座验证的四项工作见[M0 子专题计划](m0-validation.md)，工作台开发见[M1–M2 子专题](#workbench-slices)。子专题 ID 用于范围和证据关联；原任务 / 验收 ID 保持不变。
 
 | 子专题 | 牵头 / 协同专题 | 任务 / 验收 | 交付边界 |
 | --- | --- | --- | --- |
@@ -61,15 +61,24 @@ M0 收口顺序由[M0 四批计划](m0-validation.md#closeout-batches)承载，�
 
 任务已实现、待验收或已完成的语义分别见[状态词](../governance/documentation.md#状态词)。S01 准备、S02 身份 / 权限、S03 Issue / Actions / OCI / Release 可分批取证，整项完成必须覆盖本计划要求的全部范围；S04 的样例冻结不代替 M3 完整兼容验收。
 
+<a id="workbench-slices"></a>
+
+## M1–M2 工作台子专题
+
+下表连接现有设计、[任务与开工依赖](tasks.md)和[验收标准](acceptance.md)，即时顺位见[当前状态](../status/current.md#m2-01-接续事项)。
+
+| 牵头专题 | 设计与交付边界 | 任务与验收 |
+| --- | --- | --- |
+| TOP-BASE | [服务与接口](../architecture/overview.md#接口)、[事件与对账](../architecture/overview.md#首个事件与对账切片) | M1-01 / BASE-02、M1-04 / EVENT-01 |
+| TOP-IAM | [会话、绑定与解绑](../architecture/identity-access.md#登录流程)、[资源授权和停用](../architecture/identity-access.md#资源只读授权与本地停用) | M1-02 / IAM-01、IAM-02 |
+| TOP-WORKBENCH | [个人项目与仓库浏览](../architecture/workbench-and-issues.md#个人项目与代码只读)、[Issue 读取](../architecture/workbench-and-issues.md#组件-issue-只读入口)、[创建与回查](../architecture/workbench-and-issues.md#创建-issue-与核对结果)、[编辑](../architecture/workbench-and-issues.md#编辑-issue-标题与正文)、[评论](../architecture/workbench-and-issues.md#issue-评论与提交回查)、[状态与分类分配](../architecture/workbench-and-issues.md#issue-首版契约) | M1-03 / REPO-01、M2-01 和 M2-02 / ISSUE-01，交互另核 UI-01 |
+
 ## 后续子专题清单
 
-以下是后续拆分边界，尚未细化为可执行子专题，也不创建占位文件。临近相应阶段时，在牵头专题内展开，任务过大或有独立交付边界时再建立子专题文档。
+M3–M6 按实际进入条件细化。涉及构建与制品时，先核对从源码 SHA 到具体运行和制品的关联，沿用既有[交付设计](../architecture/delivery-flow.md#完整链路)。
 
 | 牵头专题 | 待展开范围 | 对应任务 |
 | --- | --- | --- |
-| TOP-BASE | Go / React / OpenAPI 与显式迁移基础；事件持久化、去重与对账 | M1-01、M1-04 |
-| TOP-IAM | OIDC 会话；显式账号绑定；Token 保护、刷新与撤销；失权和后台授权 | M1-02 |
-| TOP-WORKBENCH | 项目与仓库关联 / 只读；Issue 主路径；分类分配与并发失败交互 | M1-03、M2-01、M2-02 |
 | TOP-COMPAT | 构建运行与日志；Action / 权限样例；兼容 REST / Webhook 子集 | M3-01、M3-03、M3-04 |
 | TOP-DELIVERY | OCI 来源与包权限；多组件清单；发布幂等与恢复；部署授权与环境锁；健康、晋级与回退 | M3-02、M4-01、M4-02、M5-01、M5-02 |
 | TOP-OPS | 干净安装；备份迁移与恢复；底座升级；随包声明；完整用户场景 | M6-01—M6-05 |

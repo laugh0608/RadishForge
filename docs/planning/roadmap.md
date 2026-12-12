@@ -4,7 +4,7 @@ P0 规划与治理基础及 G0-01 本地 Git 初始化已完成。M0-S01 已有�
 
 M0-S04 已固定首批 REST、CLI 与工作流输入。REST 已取得 GitHub 所有者与匿名参考、所有者只读 PAT 对照、固定版 Gitea 同源普通角色结果。OCI 首版承诺已定，发布包权限、清理与原 Digest 恢复已[短测取证](../records/2026-11-17-m0-oci-retention-validation.md)。GitHub 普通角色与正式 amd64 工作流对照仍待取证。 [M0-S04 接续事项](m0-validation.md#接续事项) · [27 条差异基线](../architecture/github-compatibility.md#m0-现有差异基线)
 
-M0 已取得 Gitea Runner 在专用 arm64 VM 上的首条私有工作流证据。分支和 Tag 触发、主动失败、取消 / 重跑及 Runner 失联均有独立运行记录。单镜像 Digest 与 Release 已由普通读者独立核对，四份兼容样例已按原件梳理。同组取消已验证，job 权限和环境审批仍约束 M0 出口。M1—M6 待阶段评审。 [arm64 策略实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
+M0 已取得 Gitea Runner 在专用 arm64 VM 上的首条私有工作流证据。分支和 Tag 触发、主动失败、取消 / 重跑及 Runner 失联均有独立运行记录。单镜像 Digest 与 Release 已由普通读者独立核对，四份兼容样例已按原件梳理。同组取消已验证，job 权限和环境审批仍约束 M0 出口。M1 已完成首轮复核，正式晋级待验。 [arm64 策略实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
 
 固定模板的单一私有 Issue 列表在 arm64 上通过手动派发准入验证，已确认作为首版「需适配」路径。依赖原生环境审批的单字段变体已取得受控仓库拒绝及零新增 run / job 证据，最终支持组合仍按 M0 出口收口。 [受控模板准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [环境字段拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md)
 
@@ -25,7 +25,9 @@ G0 已启用 GitHub 主线必需检查，并完成合入、回流及手动 CI �
 | M6 | 私有化安装、升级、备份恢复、底座升级、随包声明 | M1—M5；干净环境安装与隔离恢复通过 |
 | 后续 | Forgejo 适配、更多 API / Actions、高级 PR UI、Kubernetes 与审批 | 独立范围与验收，不继承 Gitea 通过结果 |
 
-阶段内按纵向用例逐个完成，不先堆满所有页面或空模块。M2 和 M3 可在接口稳定后调整顺序，但不省略 Issue；部署预研可提前，真实部署必须等待清单与权限成立。
+**开工与晋级分别判断。** 上表给出完整阶段的依赖。开发一个切片时按[任务清单](tasks.md)核对实际会调用的能力、权限及失败行为。M2-01 可用已验证的会话、绑定和组件仓库读取能力，写入另验真实用户的 Issue 授权。M0 支持组合仍需冻结，M1 缓存与后台作业的失权处理仍需验收。M3 涉及这些能力时，先验证本次会用到的范围，正式晋级保留完整阶段要求。
+
+M2 和 M3 可在接口稳定后调整顺序。M2-01 完成后，按[构建与制品链路](../architecture/delivery-flow.md#完整链路)判断能否用工作台追溯一次真实构建，再安排 M3-01 与 M2-02。分类分配仍在首版，完整构建和制品验收按 BUILD-01、ART-01 分开执行。部署预研可提前，真实部署必须等待清单与权限成立。
 
 ## 近期推进与专题关系
 
