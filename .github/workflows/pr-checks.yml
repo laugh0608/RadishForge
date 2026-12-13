@@ -58,21 +58,66 @@ jobs:
       - name: Run local test suite
         run: python3 -B -m unittest discover -s scripts/tests -v
 
+  go-tests:
+    name: Go Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Checkout candidate tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: go test -mod=readonly ./...
+
+  web-build:
+    name: Web Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout candidate tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
   candidate-quality:
     name: Candidate Quality
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs: [repo-governance, local-tests]
+    needs: [repo-governance, local-tests, go-tests, web-build]
     steps:
       - name: Require every component to succeed
         shell: bash
         env:
           GOVERNANCE_RESULT: ${{ needs.repo-governance.result }}
           TESTS_RESULT: ${{ needs.local-tests.result }}
+          GO_RESULT: ${{ needs.go-tests.result }}
+          WEB_RESULT: ${{ needs.web-build.result }}
         run: |
-          printf 'Repository Governance: %s\nPython Tests: %s\n' "$GOVERNANCE_RESULT" "$TESTS_RESULT"
-          if [[ "$GOVERNANCE_RESULT" != success || "$TESTS_RESULT" != success ]]; then
-            echo "::error::All Candidate Quality components must succeed."
-            exit 1
-          fi
+          printf 'Repository Governance: %s\nPython Tests: %s\nGo Tests: %s\nWeb Build: %s\n' \
+            "$GOVERNANCE_RESULT" "$TESTS_RESULT" "$GO_RESULT" "$WEB_RESULT"
+          for result in "$GOVERNANCE_RESULT" "$TESTS_RESULT" "$GO_RESULT" "$WEB_RESULT"; do
+            if [[ "$result" != success ]]; then
+              echo "::error::All Candidate Quality components must succeed."
+              exit 1
+            fi
+          done

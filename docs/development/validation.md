@@ -1,6 +1,6 @@
 # 验证分层
 
-当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/m0/README.md)。PR CI 执行治理检查及本地测试，真实上游探针与产品验收各自按实际范围取证。
+当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/m0/README.md)。PR CI 聚合治理检查、Python 测试、`go test -mod=readonly ./...` 及 Web 构建。未配置测试数据库的集成用例、真实上游探针与浏览器验收须单列证据。
 
 M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。工作台在 `apps/web` 通过 `npm run check` 从 OpenAPI 重新生成客户端并校验 TypeScript，通过 `npm run build` 构建。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
 

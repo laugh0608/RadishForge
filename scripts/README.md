@@ -24,7 +24,7 @@ Windows 可用 `py -3` 替代 `python3`，不额外维护仅转发命令的 shel
 
 ## 维护方式
 
-新增真实约束时同步治理专题与检查器，补充能揭露错误放行的负例。[PR Checks](../.github/workflows/pr-checks.yml) 复用本页两条检查命令，并由 `Candidate Quality` 汇总结果。
+新增真实约束时同步治理专题与检查器，补充能揭露错误放行的负例。[PR Checks](../.github/workflows/pr-checks.yml) 复用本页两条检查命令，另跑 [Go 测试和 Web 构建](../docs/development/validation.md)，四项由 `Candidate Quality` 汇总。
 
 ## M0 本机验证工具
 

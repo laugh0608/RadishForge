@@ -283,6 +283,7 @@ noscript {display: block; padding: 1em}
     "plan": {"label": "规划层级整合记录", "href": "../records/2026-11-01-planning-integration.md"},
     "git": {"label": "Git 初始化与协作规则复核", "href": "../records/2026-10-29-local-git-bootstrap.md"},
     "remote": {"label": "远端保护及设置读回", "href": "../records/2026-10-29-remote-governance.md"},
+    "ci-local": {"label": "新增 Go 与 Web 检查的本地验证", "href": "../records/2026-12-13-candidate-checks.md"},
     "ci": {"label": "Candidate Quality 验收记录", "href": "../records/2026-11-24-candidate-quality.md"},
     "security": {"label": "安全报告渠道", "href": "../../SECURITY.md"}
   },
@@ -370,7 +371,7 @@ noscript {display: block; padding: 1em}
     {"id": "checks", "parent": "TOP-GOV", "title": "本地治理与故障回归", "status": "已完成", "stages": ["P0"], "note": "Python 标准库检查文本、相对链接、根入口、规则模板与 Git 约束，故障变体验证拒绝路径。", "sources": ["local", "basegov", "qa"], "upstream": {"planning": "治理约定"}, "tasks": ["P0-05"]},
     {"id": "git-base", "parent": "TOP-GOV", "title": "Git 分支与共同基线", "status": "已完成", "stages": ["G0"], "note": "已初始化 Git，以 dev 日常集成、master 稳定晋级。远端默认分支与 PR 晋级策略有独立记录。", "sources": ["git", "gov"], "upstream": {"checks": "本地检查入口"}, "tasks": ["G0-01"]},
     {"id": "protection", "parent": "TOP-GOV", "title": "远端保护与安全报告渠道", "status": "进行中", "stages": ["G0"], "note": "基础 Ruleset 和仓库设置已读回。独立账号权限、拒绝行为和安全报告渠道待补齐。", "sources": ["remote", "security", "tasks"], "upstream": {"git-base": "共同提交与分支基线"}, "tasks": ["G0-02"]},
-    {"id": "quality", "parent": "TOP-GOV", "title": "Candidate Quality 主线 CI", "status": "已完成", "stages": ["G0"], "note": "严格必需检查已启用。实际 PR 验证失败、跳过及取消均阻止聚合通过，成功合入后已回流 dev。", "sources": ["ci", "rules"], "upstream": {"checks": "治理检查与本地测试", "protection": "已启用的主线规则"}, "tasks": ["G0-03"]},
+    {"id": "quality", "parent": "TOP-GOV", "title": "Candidate Quality 主线 CI", "status": "已完成", "stages": ["G0"], "note": "原治理与 Python 检查已在 PR 验证，严格必需检查已启用。新增 Go 与 Web 检查仅完成本地验证，托管结果待核。", "sources": ["ci", "ci-local", "rules"], "upstream": {"checks": "治理检查与本地测试", "protection": "已启用的主线规则"}, "tasks": ["G0-03"]},
     {"id": "assets", "parent": "TOP-GOV", "title": "二进制资产门禁", "status": "已接入", "stages": ["G0"], "note": "已在提交、推送钩子和 PR 工作流接入共享资产检查。单文件超过 5 MiB 需登记例外，新增合计超过 10 MiB 提示复核。", "sources": ["rules"], "upstream": {"quality": "PR 检查入口"}, "tasks": []},
     {"id": "docs", "parent": "TOP-GOV", "title": "文档与架构图同步", "status": "已接入", "stages": ["P0", "G0"], "note": "任务状态、当前重点、设计与实际证据各有正式入口。模块、关系或证据变化时同批同步本图，每周收工复核。", "sources": ["doc", "tasks", "now"], "upstream": {"planning": "文档分层与证据归属"}, "tasks": []},
     {"id": "future", "parent": "TOP-OPS", "title": "首版之后的扩展", "status": "远期规划", "stages": ["后续"], "note": "Kubernetes、渐进发布、高可用与多级审批留作后续评估。当前发行和运维验收使用首版 Compose 场景。", "sources": ["scope", "road"], "upstream": {}, "tasks": []}
