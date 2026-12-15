@@ -1,6 +1,8 @@
 # 当前状态
 
-2026-12-12 复核任务依赖与接续顺序。12 月 11 日，M2-01 的 Issue 只读切片已提交为 `324f9f4`，独立写授权、创建和编辑已提交为 `2d63ad7`，评论和提交回查已提交为 `fabac1e`。下一切片为关闭与重开。M0 出口和 M1 阶段晋级等待各自验收条件。 [当日提交回顾](../records/2026-12-11-day-review.md) · [M2-01 接续事项](#m2-01-接续事项) · [架构与进度图](../architecture/architecture-map.html)
+2026-12-15，M2-01 的关闭与重开已通过固定版 Gitea、PostgreSQL 和 Chrome 自动化验证。M3-01 的权限与运行关联条件未齐，下一步先做 M2-02 的仓库标签。M0 出口和 M1 晋级仍按各自条件评审。 [状态实测](../records/2026-12-15-m2-issue-state.md) · [接续事项](#m2-01-接续事项) · [架构与进度图](../architecture/architecture-map.html)
+
+12 月 11 日，Issue 只读、独立写授权与创建编辑、评论与提交回查分别提交为 `324f9f4`、`2d63ad7`、`fabac1e`。12 月 15 日，[PR #3](https://github.com/laugh0608/RadishForge/pull/3) 以 `848964d` 合入 master 并快进回流 dev。 [前序提交回顾](../records/2026-12-11-day-review.md)
 
 12 月 7 日，M1-02 的资源授权、M1-03 的项目工作台及 M1-04 的签名事件与对账分别提交为 `8f91760`、`ad0d302`、`62cbd78`。M1 连续路径和双发行方隔离的复核记录已提交为 `877c369`。显式解绑通过定向验收并已提交为 `e5344e9`。托管 x64 日志取证已提交为 `574ad38`。Radish 发行方联测后置。 [当日提交回顾](../records/2026-12-07-day-review.md) · [M1 阶段复核](../records/2026-12-07-m1-stage-review.md)
 
@@ -54,7 +56,7 @@ COMP-01 已复核双端 REST 证据，并只读确认 GitHub 个人私有测试�
 - 同批已取得一次并发刷新单一成功后继、旧值重放 / 后继只读边界、账号恢复，以及原生 UI 单用户撤销 / 跨 grant 隔离 / 显式重新同意的证据；真实等待 3602.849 秒后 refresh token 自身到期拒绝，同一客户端重新授权有效、旧值仍拒绝。最终源码受控组合 / 旧配置均回归，25 项本地检查通过。四批均保留差异退出 2，不以本批切片关闭完整 M0-02 / IAM 或 M0。
 - 固定 OpenAPI、OAuth 路由和两套实例的 Discovery 均无公开单用户 grant 撤销入口。`DELETE /api/v1/token` 删除 PAT，原生设置页由用户撤销自己的 grant，工作台分别报告本地停用和上游状态。公开自动撤销缺口保留，产品解绑和后台任务停止仍在 M1 验收。见 [ADR 0003 撤销边界](../adr/0003-gitea-authorization-profiles.md#2026-11-09-单用户-grant-撤销边界)。
 - M0-S03 的[Issue 上游切片](../records/2026-11-04-m0-issue-validation.md)覆盖列表 / 筛选 / 分页排除真实 PR、正文版本冲突、编辑 / 关闭 / 重开、标签 / 负责人 / 里程碑操作，以及只读 scope、仓库读写角色、跨用户 / 撤权和资源删除。最终批次 32 条命名记录保留 12 条 gap：非法输入被忽略 / 转换、无效筛选变宽、部分错误返回 500、复合编辑 500 后标题已改变、创建分类字段被静默丢弃。受控前检不表示上游已修复，也不关闭完整 ISSUE-01 或 M0-03。
-- 两种真实 TLS 响应丢失场景均只发一次合成 Issue POST：上游 201 后超时可通过只读回查观察到唯一结果；未转发 / 零匹配及两个匹配仍为 unknown、自动重试为 0。[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)明确目录与权限、正文版本与复合写入、失败后回读的边界；生产持久化关联与 UI 尚未实现。共享 OAuth 回归保留禁用账号可刷新的既有差异。
+- 两种真实 TLS 响应丢失场景均只发一次合成 Issue POST：上游 201 后超时可通过只读回查观察到唯一结果；未转发 / 零匹配及两个匹配仍为 unknown、自动重试为 0。[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)明确目录与权限、正文版本与复合写入、失败后回读的边界；工作台已接入[创建与评论回执](../architecture/domain-model.md#issue-写入回执)及相应交互。共享 OAuth 回归保留禁用账号可刷新的既有差异。
 - [Release 切片](../records/2026-11-04-m0-release-validation.md)覆盖草稿 / 分页、编辑 / 发布、固定 Tag SHA、raw / multipart 附件与真实字节摘要、普通写者 / 读者 / 外部用户、撤权 / 删除、跨对象关联和重复。创建 / 发布 / 附件的已提交响应丢失均只写一次并经 GET 对账；未转发、半包断开和同名多匹配仍 unknown、自动重试 0。保留五项差异：草稿只读 scope 的元数据 / 下载不一致、空字段清除被忽略、Tag POST 声明 / 实测状态码不一致、已有 Tag 与 target 不同仍发布、无效 target 发布 500；不宣称原生修复或完整发布器通过。
 - [OCI 切片](../records/2026-11-04-m0-oci-validation.md)覆盖独立 package PAT / Registry Bearer、私有组织 / team、原始 Blob / Manifest Digest、Docker scratch 构建 / regctl 推拉 / Docker load、撤权 / 删除及九个真实超时 / 半包场景。旧 Registry Token 在团队降权、移出私有组织或禁用账号后受相应限制；四条差异仍保留：公开个人包的仓库 link 不提供隐私、Registry pull 参数不收窄 write PAT、覆盖最后 Tag 后旧 Digest 404、删除 PAT 后旧 JWT 仍可读写。Metadata 声明 24 小时但未真实等待，未证明即时单凭据撤销 / 强制保留，见[ADR 0006](../adr/0006-oci-authorization-and-digest-retention.md)。
 - 原四种 OAuth 组合逐字未变；新增[Registry 专用契约](../../tests/contracts/m0/gitea-registry-profile.json)限定 PAT / 固定 origin / service 和 regctl 资产摘要。regctl v0.11.7 darwin/arm64 为任务临时工具，不是产品依赖；使用任务 CA、私密配置且关闭 Docker 凭据 / 证书导入，Buildx 状态在任务目录，无系统 / daemon 信任修改。
@@ -88,7 +90,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 以上验证本地治理及 M0 scope、Issue / Release / OCI 输入 / 对账、客户端隔离、amd64 预检、日志取证、二进制和 HTTP 失败决策，无需启动服务。
 
-[PR Checks](../../.github/workflows/pr-checks.yml) 还运行 `go test -mod=readonly ./...` 和 `apps/web` 下的 `npm run build`，安装前先核对授权和锁文件。见[验证分层](../development/validation.md)和[新增候选检查的本地验证](../records/2026-12-13-candidate-checks.md)。扩展后的工作流尚未在托管环境实跑。上游协议通过 [M0 契约入口](../../tests/contracts/m0/README.md) 在获准隔离环境中另行取证，涉及 Docker、网络和合成数据写入。
+[PR Checks](../../.github/workflows/pr-checks.yml) 还运行 `go test -mod=readonly ./...` 和 `apps/web` 下的 `npm run build`，安装前先核对授权和锁文件。见[验证分层](../development/validation.md)和[新增候选检查的本地验证](../records/2026-12-13-candidate-checks.md)。[PR #3 的托管检查](https://github.com/laugh0608/RadishForge/actions/runs/49522850949)已通过，四项检查及汇总均成功。上游协议通过 [M0 契约入口](../../tests/contracts/m0/README.md) 在获准隔离环境中另行取证，涉及 Docker、网络和合成数据写入。
 
 ## 下一步
 
@@ -100,7 +102,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **在本机 Mac 继续产品开发。** M2-01 先交付 Issue 关闭与重开，按接续事项核对权限、状态变化和写后回读。涉及 Runner 真实派发、权限或制品行为时，按该功能使用所需的隔离运行环境。 [M2-01 接续事项](#m2-01-接续事项)
+1. **在本机 Mac 推进 M2-02。** 先验证当前仓库标签的读取、单项增删、并发变化和失权，再接负责人和里程碑。 [实施顺序与 M3 条件](#m2-01-接续事项)
 2. **按独立条件补 GitHub 普通角色并评审 M0 出口。** 独立身份及目标仓库获准后，核对普通角色的读写和撤权。按开发采用的 arm64 组合核对真实工作流、工具链、普通角色和撤权证据，按验收矩阵评审 M0。M2 的 Issue 主路径依赖 M1 的身份与仓库能力，额外宿主对照随发行验收。 [角色条件](../records/2026-11-17-m0-rest-evidence-review.md) · [M0 出口](../planning/acceptance.md#m0-exit)
 3. **发布准备期集中做 Linux / Windows 宿主兼容。** 功能完善、准备正式发布并转入长期维护时，接续已知的 amd64 `setup-node` 失败。届时先准备有界日志取证并验证超限与截断行为，再在获准的单次运行中提取脱敏错误段。保留已取证的内层终态和仓库外三项 `404` 对照，按实际错误确定修正与复测范围。 [下批建议](../planning/m0-validation.md#下批建议) · [托管 x64 实测](../records/2026-12-07-m0-x64-log-readback-run.md)
 
@@ -116,13 +118,11 @@ M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持�
 
 ### M2-01 接续事项
 
-下一批从组件的 Issue 详情交付关闭与重开。复用普通用户的 `issue_write` 授权、项目归属和稳定仓库 / Issue 定位。服务端以 Gitea 当前实际状态核对用户所见与目标状态，发出状态写入后读回同一 Issue。已经达到目标时直接确认当前状态。并发变化或写入超时先回读，仍无法确认时保留待确认状态，等待用户核对后再决定是否继续。正文的 `content_version` 只用于正文并发校验。 [现有契约](../architecture/workbench-and-issues.md#issue-首版契约) · [上游状态实测](../records/2026-11-04-m0-issue-validation.md#主路径与权限证据)
+M2-01 已完成。OpenAPI 按职责拆分，客户端仍从[同一入口](../../api/openapi.json)生成。关闭与重开复用普通用户的独立写授权和编辑锁，按稳定 ID 及当前状态回读。重复操作跳过写入，结果未知时仅回查。 [状态契约](../architecture/workbench-and-issues.md#关闭与重开-issue) · [状态实测](../records/2026-12-15-m2-issue-state.md)
 
-验收以固定版 Gitea、普通账号和合成私有仓库进行，覆盖真实关闭、重开、重复请求、并发变化、失权、PR 编号拒绝、超时及回读失败。浏览器核对处理期间的按钮状态、清晰的结果和键盘操作。当前 OpenAPI 为 1499 行，增加契约前先按职责整理体量，并继续从现有入口生成客户端。状态切片通过后，核对下列转向条件。 [自有契约](../../api/openapi.json) · [验收矩阵](../planning/acceptance.md)
+**先做 M2-02。** 从组件 Issue 详情读取当前仓库可用标签和已选标签。按稳定仓库、Issue 和标签 ID 核对归属，读写分别使用当前用户的相应授权。先实现单项添加和移除，避免整组替换覆盖他人并发修改。写后核对实际集合，覆盖失效或跨仓库 ID、上游静默忽略、重复操作、并发变更、撤权、超时和回查失败。桌面和窄屏验证键盘、焦点与待确认状态。负责人和里程碑接续，完整 ISSUE-01 和 UI-01 保持待验。 [首版契约](../architecture/workbench-and-issues.md#issue-首版契约) · [上游差异](../records/2026-11-04-m0-issue-validation.md)
 
-**M2-01 结束后的选择。** 先复核[任务依赖](../planning/tasks.md)，包括 M1 对本路径涉及的缓存和后台作业的撤权处理。只有相关能力已验、工作流接口稳定且具备获准的隔离 Runner 环境，才优先进入 M3-01。在工作台从一次提交或 Tag 找到准确的 run、attempt 和 job，区分失败、取消、失联和结果未知。沿 M3-02 核对同一来源的镜像 Digest 与独立读回，不能用最近一次运行代替准确关联。M0 的单镜像试验仅作对照。
-
-若条件未齐，先做 M2-02 分类、分配与并发回读。等待项只在缺少的权限、环境或输入变化时重查。若构建先行，首条制品链路核对后回到 M2-02。首版 Issue 验收仍覆盖全部操作，复杂评审和实时日志保留原生入口。[阶段与依赖](../planning/roadmap.md) · [验收矩阵](../planning/acceptance.md)
+**M3-01 暂不启动。** 等目标工作流接口、普通用户 Actions 权限与本路径缓存和后台作业失权处理可核验，并取得[隔离 Runner 准入](../planning/m0-s01-baseline.md#runner-resumption)后复评。先从固定提交或 Tag 找到对应的 run、attempt、job，区分失败、取消、失联和结果未知。M3-02 再按同一来源核对镜像 Digest 与独立读回。 [开工评估](../records/2026-12-15-m2-issue-state.md#m3-01-开工评估) · [任务依赖](../planning/tasks.md) · [阶段路线图](../planning/roadmap.md)
 
 ### M1-02 接续事项
 

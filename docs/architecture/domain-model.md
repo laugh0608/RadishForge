@@ -42,7 +42,9 @@
 
 `issue_write_requests` 在发送创建或评论请求前认领 UUID。同一工作台身份在同一实例和仓库的一个目标内至多有一条处理中或待确认请求。仓库级创建的 `target_issue_id` 为 0，评论使用稳定 Issue ID。已知 `result_id` 分别为仓库内 Issue 编号或 Gitea 评论 ID。写入输入只保存摘要，正文继续由 Gitea 管理。
 
-收到可靠编号后按该编号核对，当前 Issue 的内容编辑另按已读修订和写后回读处理。上游结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md) · [编辑行为](workbench-and-issues.md#编辑-issue-标题与正文)
+创建和评论收到可靠编号后按该编号核对。结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md)
+
+[标题正文编辑](workbench-and-issues.md#编辑-issue-标题与正文)按已读修订核对，[关闭与重开](workbench-and-issues.md#关闭与重开-issue)按稳定 Issue ID 和目标状态回读。两者共用事务锁，不占用创建或评论的 UUID 回执。自有库不保存 Issue 状态副本。
 
 ## 状态与一致性
 

@@ -1,0 +1,560 @@
+{
+  "issues": {
+    "post": {
+      "operationId": "createProjectIssue",
+      "summary": "Create an Issue with the user's dedicated write grant and a durable request ID",
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../openapi.json#/components/schemas/ProjectIssueDraft"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "Gitea created the Issue and a separate read confirmed the submitted fields.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "200": {
+          "description": "An existing request receipt or a definitively rejected attempt.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "202": {
+          "description": "The request is sending or its upstream outcome is unknown.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid component, request UUID, title or body."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    },
+    "get": {
+      "operationId": "listProjectIssues",
+      "summary": "List Issues in the component repository with the current user's Gitea access",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "state", "in": "query", "schema": {"$ref": "../openapi.json#/components/schemas/IssueState"}, "description": "Defaults to open."},
+        {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}, "description": "One-based page of up to 20 Issues."}
+      ],
+      "responses": {
+        "200": {"description": "The Issue page, excluding pull requests.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssuePage"}}}},
+        "400": {"description": "Invalid component, state or page."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+        "404": {"description": "Projects are disabled or the owned project or component is absent."},
+        "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+        "503": {"description": "The project store or Gitea response could not be verified."}
+      }
+    }
+  },
+  "issue": {
+    "patch": {
+      "operationId": "editProjectIssue",
+      "summary": "Edit Issue title or body with a checked snapshot and reconcile the same Issue",
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/IssueNumber"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../openapi.json#/components/schemas/ProjectIssueEdit"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The requested values were confirmed by readback.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "202": {
+          "description": "Only part of the request was observed, or its outcome is still uncertain.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid input, unsupported edit fields or an upstream validation rejection.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin, upstream account or Issue edit permission was rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "The grant, owned component or Issue is unavailable.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The Issue changed or another edit is in progress, or the grant has changed.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "412": {
+          "description": "The upstream precondition failed.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "422": {
+          "description": "Gitea rejected the request fields.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "423": {
+          "description": "Gitea rejected edits to the archived repository.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueEditResult"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "The Issue or access could not be verified before sending the edit."
+        }
+      }
+    },
+    "get": {
+      "operationId": "readProjectIssue",
+      "summary": "Read an Issue by its number in the component repository",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}
+      ],
+      "responses": {
+        "200": {"description": "The Issue, including its original body text.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueDetail"}}}},
+        "400": {"description": "Invalid project, component or Issue number, or an unexpected query parameter."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+        "404": {"description": "The owned component or Issue is unavailable, including numbers used by pull requests."},
+        "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+        "503": {"description": "The project store or Gitea response could not be verified."}
+      }
+    }
+  },
+  "state": {
+    "put": {
+      "operationId": "changeProjectIssueState",
+      "summary": "Close or reopen the displayed Issue and verify its current state",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueStateChange"}}}
+      },
+      "responses": {
+        "200": {"description": "Saved and verified, already at the target without a write, or observed at the target after an uncertain response.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}}},
+        "202": {"description": "The change could not be confirmed. Read the same Issue before considering another request.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}}},
+        "400": {"description": "Invalid input or upstream validation failure.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "401": {"description": "An active workbench session is required.", "content": {"text/plain": {"schema": {"type": "string"}}}},
+        "403": {"description": "The origin, repository or Issue action was denied.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "404": {"description": "The component, authorization or Issue is unavailable. Pull requests are excluded.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "409": {"description": "The Issue identity, grant or state changed, or another edit is in progress.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "412": {"description": "The upstream precondition failed.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}}},
+        "422": {"description": "Gitea rejected the state change.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}}},
+        "423": {"description": "The repository is archived.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueStateResult"}}}},
+        "503": {"description": "The target or access could not be verified.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+      }
+    }
+  },
+  "issue-creation": {
+    "get": {
+      "operationId": "getLatestProjectIssueCreation",
+      "summary": "Read the latest Issue creation and check a known Gitea issue number when needed",
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Latest Issue creation state or idle.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "202": {
+          "description": "Sending or awaiting confirmation.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid component or query."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "issue-creation-request": {
+    "get": {
+      "operationId": "getProjectIssueCreation",
+      "summary": "Check one Issue creation request without creating another Issue",
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "request_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/IssueRequestID"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The persisted request state.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "202": {
+          "description": "Sending or awaiting confirmation.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid component or request ID."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "issue-creation-acknowledge": {
+    "post": {
+      "operationId": "acknowledgeProjectIssueCreation",
+      "summary": "Record explicit confirmation that the user reviewed a pending outcome",
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../openapi.json#/components/schemas/IssueCreationAcknowledgment"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Current state after the check or acknowledgment.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "202": {
+          "description": "The original request is still sending.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/IssueCreation"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid confirmation or request ID."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "comments": {
+    "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}],
+    "get": {
+      "operationId": "listProjectIssueComments", "summary": "Read the Issue discussion from Gitea",
+      "responses": {
+        "200": {"description": "The scoped Issue discussion.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueDiscussion"}}}},
+        "400": {"$ref": "../openapi.json#/components/responses/IssueComment400"}, "401": {"$ref": "../openapi.json#/components/responses/IssueComment401"}, "403": {"$ref": "../openapi.json#/components/responses/IssueComment403"},
+        "404": {"$ref": "../openapi.json#/components/responses/IssueComment404"}, "409": {"$ref": "../openapi.json#/components/responses/IssueComment409"}, "503": {"$ref": "../openapi.json#/components/responses/IssueComment503"}
+      }
+    },
+    "post": {
+      "operationId": "createProjectIssueComment", "summary": "Publish a comment at most once per durable request UUID",
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueCommentDraft"}}}},
+      "responses": {
+        "201": {"description": "The comment was confirmed by readback.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "400": {"$ref": "../openapi.json#/components/responses/IssueComment400"}, "401": {"$ref": "../openapi.json#/components/responses/IssueComment401"}, "403": {"$ref": "../openapi.json#/components/responses/IssueComment403"},
+        "404": {"$ref": "../openapi.json#/components/responses/IssueComment404"}, "409": {"$ref": "../openapi.json#/components/responses/IssueComment409"}, "503": {"$ref": "../openapi.json#/components/responses/IssueComment503"}
+      }
+    }
+  },
+  "comment-creation": {
+    "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}],
+    "get": {
+      "operationId": "getLatestProjectIssueCommentCreation", "summary": "Read the current comment request",
+      "responses": {
+        "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "400": {"$ref": "../openapi.json#/components/responses/IssueComment400"}, "401": {"$ref": "../openapi.json#/components/responses/IssueComment401"}, "403": {"$ref": "../openapi.json#/components/responses/IssueComment403"},
+        "404": {"$ref": "../openapi.json#/components/responses/IssueComment404"}, "409": {"$ref": "../openapi.json#/components/responses/IssueComment409"}, "503": {"$ref": "../openapi.json#/components/responses/IssueComment503"}
+      }
+    }
+  },
+  "comment-creation-request": {
+    "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}, {"name": "request_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueRequestID"}}],
+    "get": {
+      "operationId": "getProjectIssueCommentCreation", "summary": "Check one comment request without sending another comment",
+      "responses": {
+        "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "400": {"$ref": "../openapi.json#/components/responses/IssueComment400"}, "401": {"$ref": "../openapi.json#/components/responses/IssueComment401"}, "403": {"$ref": "../openapi.json#/components/responses/IssueComment403"},
+        "404": {"$ref": "../openapi.json#/components/responses/IssueComment404"}, "409": {"$ref": "../openapi.json#/components/responses/IssueComment409"}, "503": {"$ref": "../openapi.json#/components/responses/IssueComment503"}
+      }
+    }
+  },
+  "comment-creation-acknowledge": {
+    "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}],
+    "post": {
+      "operationId": "acknowledgeProjectIssueCommentCreation", "summary": "Record explicit review of an uncertain comment",
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCreationAcknowledgment"}}}},
+      "responses": {
+        "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueCommentCreation"}}}},
+        "400": {"$ref": "../openapi.json#/components/responses/IssueComment400"}, "401": {"$ref": "../openapi.json#/components/responses/IssueComment401"}, "403": {"$ref": "../openapi.json#/components/responses/IssueComment403"},
+        "404": {"$ref": "../openapi.json#/components/responses/IssueComment404"}, "409": {"$ref": "../openapi.json#/components/responses/IssueComment409"}, "503": {"$ref": "../openapi.json#/components/responses/IssueComment503"}
+      }
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "projects": {
+    "get": {
+      "operationId": "listProjects",
+      "summary": "List projects owned by the current workbench identity",
+      "responses": {
+        "200": {
+          "description": "The requested workbench data.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/ProjectPage"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "One or more request fields are invalid."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin validation failed or Gitea denied repository access."
+        },
+        "404": {
+          "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+        },
+        "503": {
+          "description": "The project store or Gitea response could not be verified."
+        }
+      },
+      "parameters": [
+        {
+          "name": "after",
+          "in": "query",
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          },
+          "description": "Opaque cursor from next_after."
+        }
+      ]
+    },
+    "post": {
+      "operationId": "createProject",
+      "summary": "Create a project for the current workbench identity",
+      "responses": {
+        "201": {
+          "description": "The requested workbench data.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/ProjectItem"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "One or more request fields are invalid."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin validation failed or Gitea denied repository access."
+        },
+        "404": {
+          "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+        },
+        "503": {
+          "description": "The project store or Gitea response could not be verified."
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "project": {
+    "get": {
+      "operationId": "getProject",
+      "summary": "Read one owned project and a page of its components",
+      "responses": {
+        "200": {
+          "description": "The requested workbench data.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/ProjectDetail"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "One or more request fields are invalid."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin validation failed or Gitea denied repository access."
+        },
+        "404": {
+          "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+        },
+        "503": {
+          "description": "The project store or Gitea response could not be verified."
+        }
+      },
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          },
+          "description": "Opaque cursor from next_after."
+        }
+      ]
+    }
+  },
+  "components": {
+    "post": {
+      "operationId": "addProjectComponent",
+      "summary": "Link a component to the stable ID of a repository the current user can access",
+      "responses": {
+        "201": {
+          "description": "The requested workbench data.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/ProjectItem"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "One or more request fields are invalid."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin validation failed or Gitea denied repository access."
+        },
+        "404": {
+          "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+        },
+        "503": {
+          "description": "The project store or Gitea response could not be verified."
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "owner",
+                "repo"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "owner": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "repo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        }
+      ]
+    }
+  },
+  "repository": {
+    "get": {
+      "operationId": "readProjectRepository",
+      "summary": "Read Gitea code and references through the stored repository ID with live user permission",
+      "responses": {
+        "200": {
+          "description": "The requested workbench data.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/ProjectRepositoryCode"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "One or more request fields are invalid."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "Origin validation failed or Gitea denied repository access."
+        },
+        "404": {
+          "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+        },
+        "503": {
+          "description": "The project store or Gitea response could not be verified."
+        }
+      },
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "component_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "../openapi.json#/components/schemas/ProjectID"
+          }
+        },
+        {
+          "name": "view",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "files",
+              "branches",
+              "tags",
+              "commits"
+            ]
+          },
+          "description": "Defaults to files."
+        },
+        {
+          "name": "path",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "description": "Repository-relative code path in the files view."
+        },
+        {
+          "name": "ref",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+          },
+          "description": "Optional immutable commit ID for files or commits."
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "description": "One-based page for branches, tags or commits."
+        }
+      ]
+    }
+  }
+}

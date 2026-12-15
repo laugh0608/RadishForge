@@ -18,6 +18,8 @@ Issue 编辑定向检查包括正文版本零、单字段请求以及保存结�
 
 评论定向检查校验父 Issue、原文和请求目标。固定版 Gitea 另验只读与写授权分工、普通协作者发表、锁定与撤权、当前回执迁移和超过读取上限的讨论。受控故障批验证真实创建后的超时、已知评论 ID 回查及重复提交。浏览器检验窄屏、键盘、原文显示和草稿保留。 [Issue 评论实测](../records/2026-12-11-m2-issue-comments.md)
 
+关闭与重开测试校验稳定 Issue ID、显式状态转换、单字段请求、重复操作和回读结果。隔离验证用固定版 Gitea、普通协作者和独立所有者回读，覆盖 PR 编号、撤权、重叠编辑、外部状态变化及写入超时后首次回读失败。浏览器核对确认、取消、焦点、待确认期间禁止重发和原列表筛选。OpenAPI 变更须通过本地引用与操作名检查，并从主文件重新生成客户端和构建。 [状态契约](../architecture/workbench-and-issues.md#关闭与重开-issue) · [本批记录](../records/2026-12-15-m2-issue-state.md)
+
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
 | 层级 | 范围 | 证据 |

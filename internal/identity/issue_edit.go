@@ -87,11 +87,17 @@ func (w IssueWriter) Edit(ctx context.Context, number int64, edit IssueEdit) (Is
 	if number <= 0 || !edit.normalize() {
 		return IssueEditResult{}, ErrRepositoryInput
 	}
+	return w.withLockedIssue(ctx, number, edit.apply)
+}
+
+// Serialize workbench edits and state transitions through the final readback.
+func (w IssueWriter) withLockedIssue(ctx context.Context, number int64,
+	apply func(context.Context, IssueWriter, upstreamIssue) (IssueEditResult, error),
+) (IssueEditResult, error) {
 	tx, err := w.reader.session.grants.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return IssueEditResult{}, err
 	}
-	// A transaction-scoped lock keeps separate workbench requests from racing title-only edits.
 	w.reader.edit = &issueEditLock{tx: tx}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
@@ -117,6 +123,10 @@ jsonb_build_array('radishforge:issue-edit', $1::text, $2::bigint, $3::bigint)::t
 	if err != nil {
 		return IssueEditResult{}, err
 	}
+	return apply(ctx, w, before)
+}
+
+func (edit IssueEdit) apply(ctx context.Context, w IssueWriter, before upstreamIssue) (IssueEditResult, error) {
 	if revision := before.editRevision(); revision == "" {
 		return IssueEditResult{}, errProviderUnavailable
 	} else if revision != edit.Revision {
@@ -132,24 +142,35 @@ jsonb_build_array('radishforge:issue-edit', $1::text, $2::bigint, $3::bigint)::t
 		current, err := w.reader.issueDetail(ctx, w.repo, before)
 		return IssueEditResult{Status: "saved", Current: &current}, err
 	}
+	payload, _ := json.Marshal(patch)
+	result, err := w.patchAndRead(ctx, before, payload)
+	if err != nil {
+		return IssueEditResult{}, err
+	}
+	if result.Current != nil && result.Current.EditRevision == "" {
+		result.Current = nil
+	}
+	result.Status = patch.outcome(result.UpstreamStatus, result.Current)
+	if result.Reason == "" && result.Status != "saved" {
+		result.Reason = "readback_unconfirmed"
+	}
+	return result, nil
+}
+
+func (w IssueWriter) patchAndRead(ctx context.Context, before upstreamIssue, payload []byte) (IssueEditResult, error) {
 	if err := w.checkWriteTarget(ctx); err != nil {
 		return IssueEditResult{}, err
 	}
-	payload, _ := json.Marshal(patch)
-	status, reason := w.patchIssue(ctx, number, payload)
+	status, reason := w.patchIssue(ctx, before.Number, payload)
 
 	// Always reconcile by reading the same Issue. No alternate mutation follows a failed PATCH.
-	observed, readErr := w.reader.readIssue(ctx, w.repo, number)
+	observed, readErr := w.reader.readIssue(ctx, w.repo, before.Number)
 	result := IssueEditResult{UpstreamStatus: status, Reason: reason}
 	if readErr == nil && observed.ID == before.ID {
 		current, err := w.reader.issueDetail(ctx, w.repo, observed)
-		if err == nil && current.EditRevision != "" {
+		if err == nil {
 			result.Current = &current
 		}
-	}
-	result.Status = patch.outcome(status, result.Current)
-	if result.Reason == "" && result.Status != "saved" {
-		result.Reason = "readback_unconfirmed"
 	}
 	return result, nil
 }
@@ -190,10 +211,17 @@ func (w IssueWriter) patchIssue(ctx context.Context, number int64, data []byte) 
 	}
 }
 
-func (p issuePatch) outcome(status int, current *IssueDetail) string {
+func issuePatchRejected(status int) bool {
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusBadRequest,
 		http.StatusPreconditionFailed, http.StatusUnprocessableEntity, http.StatusLocked:
+		return true
+	}
+	return false
+}
+
+func (p issuePatch) outcome(status int, current *IssueDetail) string {
+	if issuePatchRejected(status) {
 		return "rejected"
 	}
 	if current != nil {

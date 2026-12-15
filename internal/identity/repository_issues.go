@@ -31,6 +31,7 @@ type IssuePage struct {
 type IssueDetail struct {
 	Repository Repository `json:"repository"`
 	IssueSummary
+	IssueID        string `json:"issue_id"`
 	Body           string `json:"body"`
 	URL            string `json:"url"`
 	ContentVersion string `json:"content_version,omitempty"`
@@ -118,7 +119,7 @@ func (r repositoryReader) readIssue(ctx context.Context, repo upstreamRepository
 		return upstreamIssue{}, err
 	}
 	_, err = issue.summary(repo.ID)
-	if err != nil || issue.Number != number || issue.Body == nil {
+	if err != nil || issue.ID <= 0 || issue.Number != number || issue.Body == nil {
 		return upstreamIssue{}, errProviderUnavailable
 	}
 	return issue, nil
@@ -133,7 +134,10 @@ func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamReposito
 	if err != nil {
 		return IssueDetail{}, err
 	}
-	result := IssueDetail{Repository: r.view(current), IssueSummary: summary, Body: *issue.Body, URL: r.issueURL(current, issue.Number)}
+	result := IssueDetail{
+		Repository: r.view(current), IssueSummary: summary, IssueID: strconv.FormatInt(issue.ID, 10),
+		Body: *issue.Body, URL: r.issueURL(current, issue.Number),
+	}
 	result.EditRevision = issue.editRevision()
 	if result.EditRevision != "" {
 		result.ContentVersion = strconv.FormatInt(*issue.ContentVersion, 10)

@@ -106,9 +106,6 @@ func (r repositoryReader) commentTarget(ctx context.Context, repo upstreamReposi
 	if err != nil {
 		return issueCommentTarget{}, err
 	}
-	if issue.ID <= 0 {
-		return issueCommentTarget{}, errProviderUnavailable
-	}
 	return issueCommentTarget{r, repo, number, issue.ID, r.issueURL(repo, number)}, nil
 }
 

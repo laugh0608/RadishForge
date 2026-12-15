@@ -38,6 +38,7 @@ func Register(mux *http.ServeMux, db *pgxpool.Pool, auth *identity.Service) {
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues", h.issues)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.issues)
 	mux.HandleFunc("PATCH /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.editIssue)
+	mux.HandleFunc("PUT /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/state", h.changeIssueState)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", h.issueComments)
 	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", h.createIssueComment)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation", h.issueCommentCreationState)

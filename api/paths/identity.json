@@ -1,0 +1,463 @@
+{
+  "login": {
+    "post": {
+      "operationId": "startLogin",
+      "summary": "Start an OIDC login from the workbench origin",
+      "responses": {
+        "303": { "description": "Navigate to the configured issuer." },
+        "403": { "description": "The request origin does not match the workbench." },
+        "404": { "description": "OIDC login is not configured." },
+        "503": { "description": "A login transaction could not be started." }
+      }
+    }
+  },
+  "oidc-callback": {
+    "get": {
+      "operationId": "completeOIDCLogin",
+      "summary": "Validate the OIDC authorization response and establish a workbench session",
+      "description": "The issuer sends either an authorization code or an error. A successful callback sets the workbench session cookie and redirects to the workbench.",
+      "parameters": [
+        { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+        { "name": "code", "in": "query", "schema": { "type": "string" } },
+        { "name": "error", "in": "query", "schema": { "type": "string" } },
+        { "name": "iss", "in": "query", "schema": { "type": "string" } }
+      ],
+      "responses": {
+        "303": { "description": "Session established. Navigate back to the workbench." },
+        "400": { "description": "The callback is invalid, expired or already consumed." },
+        "401": { "description": "The issuer denied login or the identity could not be verified." },
+        "404": { "description": "OIDC login is not configured." },
+        "503": { "description": "The issuer or workbench session store is unavailable." }
+      }
+    }
+  },
+  "session": {
+    "get": {
+      "operationId": "getSession",
+      "summary": "Read the current workbench session state",
+      "responses": {
+        "200": {
+          "description": "Login availability and authentication state. Provider tokens are kept outside this response.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["login_enabled", "authenticated"],
+                "properties": {
+                  "login_enabled": { "type": "boolean" },
+                  "authenticated": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "403": { "description": "The request host does not match the workbench." },
+        "503": { "description": "The workbench session could not be verified." }
+      }
+    }
+  },
+  "logout": {
+    "post": {
+      "operationId": "endSession",
+      "summary": "End the local workbench session",
+      "responses": {
+        "303": { "description": "The workbench session has ended. Navigate back to the workbench." },
+        "403": { "description": "The request origin does not match the workbench." },
+        "404": { "description": "OIDC login is not configured." },
+        "503": { "description": "The workbench could not confirm that the session ended." }
+      }
+    }
+  },
+  "gitea": {
+    "get": {
+      "operationId": "getGiteaBinding",
+      "summary": "Read the confirmed or pending Gitea account for this workbench session",
+      "responses": {
+        "200": {
+          "description": "The configured instance and any visible account binding.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["instance_id"],
+                "properties": {
+                  "instance_id": { "type": "string" },
+                  "binding_id": { "type": "string", "format": "uuid", "description": "Identifies this confirmed binding for explicit unlinking." },
+                  "binding": {
+                    "type": "object",
+                    "required": ["user_id", "login"],
+                    "properties": { "user_id": { "type": "string" }, "login": { "type": "string" } }
+                  },
+                  "candidate": {
+                    "type": "object",
+                    "required": ["user_id", "login", "confirmation"],
+                    "properties": {
+                      "user_id": { "type": "string" },
+                      "login": { "type": "string" },
+                      "confirmation": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "401": { "description": "An active workbench session is required." },
+        "403": { "description": "The request host does not match the workbench." },
+        "404": { "description": "Gitea account binding is not configured." },
+        "503": { "description": "The binding or workbench session could not be verified." }
+      }
+    }
+  },
+  "gitea-start": {
+    "post": {
+      "operationId": "startGiteaBinding",
+      "summary": "Start identity-only authorization at the configured Gitea instance",
+      "responses": {
+        "303": { "description": "Navigate to Gitea to verify the selected account." },
+        "401": { "description": "An active workbench session is required." },
+        "403": { "description": "The request origin does not match the workbench." },
+        "404": { "description": "Gitea account binding is not configured." },
+        "409": { "description": "The current state does not allow a new binding." },
+        "503": { "description": "The instance or binding could not be verified." }
+      }
+    }
+  },
+  "gitea-callback": {
+    "get": {
+      "operationId": "completeGiteaAuthorization",
+      "summary": "Validate the Gitea response and prepare an account for explicit confirmation",
+      "parameters": [
+        { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+        { "name": "code", "in": "query", "schema": { "type": "string" } },
+        { "name": "error", "in": "query", "schema": { "type": "string" } },
+        { "name": "iss", "in": "query", "schema": { "type": "string" } }
+      ],
+      "responses": {
+        "303": { "description": "Navigate back to the candidate account for review." },
+        "400": { "description": "The callback is invalid, expired or already consumed." },
+        "401": { "description": "The session, grant or Gitea identity was rejected." },
+        "403": { "description": "The request host does not match the workbench." },
+        "404": { "description": "Gitea account binding is not configured." },
+        "409": { "description": "The current binding request changed or expired during verification." },
+        "503": { "description": "Gitea or the workbench store is unavailable." }
+      }
+    }
+  },
+  "gitea-confirm": {
+    "post": {
+      "operationId": "confirmGiteaBinding",
+      "summary": "Save the reviewed Gitea account for this workbench identity",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/x-www-form-urlencoded": {
+            "schema": {
+              "type": "object",
+              "required": ["confirmation"],
+              "properties": { "confirmation": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "responses": {
+        "303": { "description": "Binding saved. Navigate back to the workbench." },
+        "400": { "description": "The confirmation is invalid." },
+        "401": { "description": "An active workbench session is required." },
+        "403": { "description": "The request origin does not match the workbench." },
+        "404": { "description": "Gitea account binding is not configured." },
+        "409": { "description": "The candidate changed, expired or the account is already claimed." },
+        "503": { "description": "The workbench could not confirm that the binding was saved." }
+      }
+    }
+  },
+  "gitea-unbind": {
+    "post": {
+      "operationId": "unbindGiteaAccount",
+      "summary": "Remove the confirmed Gitea account and its local resource grant",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/x-www-form-urlencoded": {
+            "schema": {
+              "type": "object",
+              "required": ["binding_id"],
+              "properties": { "binding_id": { "type": "string", "format": "uuid" } }
+            }
+          }
+        }
+      },
+      "responses": {
+        "303": { "description": "The local binding was removed. Navigate back to the workbench." },
+        "400": { "description": "The unlink confirmation is invalid." },
+        "401": { "description": "An active workbench session is required." },
+        "403": { "description": "The request origin does not match the workbench." },
+        "404": { "description": "Gitea account binding is not configured." },
+        "409": { "description": "The reviewed binding no longer exists or has changed." },
+        "503": { "description": "The workbench could not confirm that the binding was removed." }
+      }
+    }
+  },
+  "gitea-resource": {
+    "get": {
+      "operationId": "getGiteaResourceAuthorization",
+      "summary": "Read the workbench status of the current account's Gitea resource authorization",
+      "responses": {
+        "200": {
+          "description": "Local authorization status and the separately reported upstream revocation status.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["status", "upstream_status"],
+                "properties": {
+                  "status": {"type": "string", "enum": ["not_authorized", "authorizing", "verifying", "active", "refreshing", "stopped", "reauthorize", "unknown"]},
+                  "upstream_status": {"type": "string", "const": "unknown"}
+                }
+              }
+            }
+          }
+        },
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The request host does not match the workbench."},
+        "404": {"description": "Resource authorization is not configured."},
+        "409": {"description": "A confirmed Gitea account is required."},
+        "503": {"description": "Authorization status could not be verified."}
+      }
+    }
+  },
+  "gitea-resource-start": {
+    "post": {
+      "operationId": "startGiteaResourceAuthorization",
+      "summary": "Ask Gitea for resource read authorization using a dedicated client",
+      "responses": {
+        "303": {"description": "Navigate to Gitea to authorize access."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The request origin does not match the workbench."},
+        "404": {"description": "Resource authorization is not configured."},
+        "409": {"description": "A confirmed binding is required or the current grant is active or refreshing."},
+        "503": {"description": "The authorization flow could not be started."}
+      }
+    }
+  },
+  "gitea-resource-callback": {
+    "get": {
+      "operationId": "completeGiteaResourceAuthorization",
+      "summary": "Verify Gitea's authorization response and save the encrypted user credentials",
+      "parameters": [
+        {"name": "state", "in": "query", "required": true, "schema": {"type": "string"}},
+        {"name": "code", "in": "query", "schema": {"type": "string"}},
+        {"name": "error", "in": "query", "schema": {"type": "string"}},
+        {"name": "iss", "in": "query", "schema": {"type": "string"}}
+      ],
+      "responses": {
+        "303": {"description": "Authorization saved. Navigate back to the workbench."},
+        "400": {"description": "The callback is invalid, expired, consumed or stopped."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The request origin, Gitea account or resource grant was rejected."},
+        "404": {"description": "Resource authorization is not configured."},
+        "409": {"description": "The binding is missing or authorization changed during verification."},
+        "503": {"description": "The provider or the authorization result could not be verified."}
+      }
+    }
+  },
+  "gitea-resource-stop": {
+    "post": {
+      "operationId": "stopGiteaResourceAuthorization",
+      "summary": "Stop the local grant and discard saved Gitea credentials",
+      "responses": {
+        "303": {"description": "The workbench has no usable resource authorization. Upstream revocation is unverified."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The request origin does not match the workbench."},
+        "404": {"description": "Resource authorization is not configured."},
+        "409": {"description": "A confirmed Gitea account is required."},
+        "503": {"description": "The local stop could not be verified."}
+      }
+    }
+  },
+  "gitea-issue-write": {
+    "get": {
+      "operationId": "getGiteaIssueWriteAuthorization",
+      "summary": "Read local Issue write authorization status",
+      "responses": {
+        "200": {
+          "description": "The status of the distinct Issue write grant.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../openapi.json#/components/schemas/GiteaIssueWriteGrant"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "gitea-issue-write-start": {
+    "post": {
+      "operationId": "startGiteaIssueWriteAuthorization",
+      "summary": "Redirect to the dedicated Issue write OAuth client",
+      "responses": {
+        "303": {
+          "description": "Navigate to Gitea to authorize Issue access."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "gitea-issue-write-callback": {
+    "get": {
+      "operationId": "completeGiteaIssueWriteAuthorization",
+      "summary": "Complete separate Issue write consent and save encrypted credentials",
+      "parameters": [
+        {
+          "name": "state",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "code",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "error",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "iss",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "303": {
+          "description": "Grant saved. Navigate to the workbench."
+        },
+        "400": {
+          "description": "Invalid or expired callback."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "gitea-issue-write-stop": {
+    "post": {
+      "operationId": "stopGiteaIssueWriteAuthorization",
+      "summary": "Stop the local Issue write grant",
+      "responses": {
+        "303": {
+          "description": "Local Issue write authorization was stopped."
+        },
+        "401": {
+          "description": "An active workbench session is required."
+        },
+        "403": {
+          "description": "The workbench origin was rejected or the current user lacks access."
+        },
+        "404": {
+          "description": "Authorization is not configured or the owned resource is unavailable."
+        },
+        "409": {
+          "description": "Binding or authorization changed, or an Issue creation request conflicts."
+        },
+        "503": {
+          "description": "The authorization, upstream result or local state could not be verified."
+        }
+      }
+    }
+  },
+  "gitea-resource-repository": {
+    "get": {
+      "operationId": "readGiteaResourceRepository",
+      "summary": "Read one repository's metadata using the current Gitea account's permission",
+      "parameters": [
+        {"name": "owner", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}},
+        {"name": "repo", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}}
+      ],
+      "responses": {
+        "200": {
+          "description": "Repository metadata obtained using the user's live authorization.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "full_name", "private"],
+                "properties": {
+                  "id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                  "full_name": {"type": "string"},
+                  "private": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        },
+        "400": {"description": "The repository owner or name is invalid."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "Access was denied or Gitea did not expose the requested repository or credential."},
+        "404": {"description": "Resource authorization is not configured."},
+        "409": {"description": "Binding or usable resource authorization is missing, changing or stopped."},
+        "503": {"description": "Repository access or authorization could not be verified."}
+      }
+    }
+  }
+}

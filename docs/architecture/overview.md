@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑和评论。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](workbench-and-issues.md#关闭与重开-issue)。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
 
 ```mermaid
 flowchart TB
@@ -36,7 +36,9 @@ flowchart TB
 
 ## 接口
 
-工作台仅访问自有 `/api/v1`，由正式 OpenAPI 生成 TypeScript 客户端。外部兼容 API 使用独立入口 / 契约，不把自有业务 API 伪装成 GitHub；具体策略见[GitHub 兼容](github-compatibility.md)。
+工作台仅访问自有 `/api/v1`。[OpenAPI 主文件](../../api/openapi.json)保留完整路由、共享组件、健康检查和事件入口。身份、项目与 Issue 的 Path Item 分别位于 [identity.json](../../api/paths/identity.json)、[projects.json](../../api/paths/projects.json)、[issues.json](../../api/paths/issues.json)。相对引用从所在文件解析，复制契约时保留整个 `api/` 目录。生成 TypeScript 客户端仍只传入主文件。当前生成器会把外部 Path Item 放进 schemas。[生成配置](../../apps/web/openapi-ts.config.ts)在解析时将这些路由引用还原到 paths，避免导出无关类型。升级生成器时复查[引用测试](../../scripts/tests/test_openapi.py)和[生成结果](../records/2026-12-15-m2-issue-state.md#契约与本地检查)。
+
+外部兼容 API 使用独立入口 / 契约，不把自有业务 API 伪装成 GitHub；具体策略见[GitHub 兼容](github-compatibility.md)。
 
 `GET /api/v1/health` 检查 HTTP 进程存活。`GET /api/v1/ready` 在两秒窗口内只读核对自有 PostgreSQL 迁移账本。工作台通过由同一份 OpenAPI 生成的客户端访问两项检查。浏览器始终请求同源 `/api/v1`，上游地址由开发代理或部署入口选择。 [自有 OpenAPI](../../api/openapi.json) · [生成配置](../../apps/web/openapi-ts.config.ts)
 
@@ -50,7 +52,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 4. 关键状态以 API 重新查询，周期对账弥补丢失事件；记录同步水位和过期状态。
 5. SSE 只传自有视图更新；断线重连后取快照，不宣称提供底座原生实时日志流。
 
-Issue 创建和评论在发送前持久化请求 UUID、输入摘要与目标，收到可验证的上游编号后按原对象回读。标题和正文编辑在发送前比较已读修订，连接同一自有数据库的工作台编辑按实例、仓库和 Issue 编号取事务锁，发送后按实际结果回读。上游写入结果不明时保留待确认状态，由用户核对后决定后续操作。发布与部署的跨系统步骤记录各自的已知结果，超时时先对账再决定后续操作。 [工作台写入合同](workbench-and-issues.md#创建-issue-与核对结果) · [持久化边界](domain-model.md#issue-写入回执) · [交付链路](delivery-flow.md)
+Issue 创建和评论在发送前持久化请求 UUID、输入摘要与目标，收到可验证的上游编号后按原对象回读。标题和正文编辑在发送前比较已读修订，连接同一自有数据库的工作台编辑按实例、仓库和 Issue 编号取事务锁，发送后按实际结果回读。关闭与重开共用这把锁，使用 Issue 稳定 ID 和目标状态单独核对。上游写入结果不明时保留待确认状态，由用户核对后决定后续操作。发布与部署的跨系统步骤记录各自的已知结果，超时时先对账再决定后续操作。 [工作台写入合同](workbench-and-issues.md#创建-issue-与核对结果) · [持久化边界](domain-model.md#issue-写入回执) · [交付链路](delivery-flow.md)
 
 ### 首个事件与对账切片
 

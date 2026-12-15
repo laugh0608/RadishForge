@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { editProjectIssue, getGiteaIssueWriteAuthorization, readProjectIssue } from './api/generated';
 import type { IssueEditResult, ProjectIssueDetail } from './api/generated';
+import { RepositoryIssueActions } from './RepositoryIssueActions';
+import { issueWriteOptions } from './useIssueWriteReceipt';
 
 type Draft = { base: ProjectIssueDetail; title: string; body: string };
 
@@ -30,10 +32,6 @@ function editMessage(result: IssueEditResult) {
 
 function isEditResult(value: unknown): value is IssueEditResult {
   return typeof value === 'object' && value !== null && 'status' in value;
-}
-
-function options(signal: AbortSignal) {
-  return { baseUrl: window.location.origin, redirect: 'error' as const, signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]) };
 }
 
 export function RepositoryIssueEditor({ projectID, componentID, number, issue, onCurrent }: {
@@ -90,7 +88,7 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     setMessage('');
     try {
       const { data, error, response } = await editProjectIssue({
-        ...options(controller.signal), path,
+        ...issueWriteOptions(controller.signal), path,
         body: { revision: draft.base.edit_revision, title: titleChanged ? trimmed : undefined, body: bodyChanged ? draft.body : undefined },
       });
       if (controller.signal.aborted) return;
@@ -140,7 +138,7 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     setMessage('');
     setResult({ ...review, current: undefined });
     try {
-      const { data } = await readProjectIssue({ ...options(controller.signal), path });
+      const { data } = await readProjectIssue({ ...issueWriteOptions(controller.signal), path });
       if (controller.signal.aborted) return;
       if (data) {
         onCurrent(data);
@@ -169,14 +167,15 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     titleInput.current?.focus();
   }
 
-  if (!draft && !(mayEdit && issue?.edit_revision) && !message) return null;
+  if (!draft && !(mayEdit && issue) && !message) return null;
   return (
     <section className="issue-creation" aria-label="编辑 Issue">
-      {!draft && mayEdit && issue?.edit_revision ? (
-        <button type="button" ref={editButton} onClick={() => {
-          setMessage('');
-          setDraft({ base: issue, title: issue.title, body: issue.body });
-        }}>编辑标题与正文</button>
+      {!draft && mayEdit && issue ? (
+        <RepositoryIssueActions key={issue.issue_id} issue={issue} path={path} onCurrent={onCurrent}
+          editButton={editButton} onEdit={() => {
+            setMessage('');
+            setDraft({ base: issue, title: issue.title, body: issue.body });
+          }} />
       ) : null}
       {draft ? (
         <form className="issue-form" onSubmit={save}>
