@@ -5,8 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,34 +36,16 @@ func (s *RepositorySession) ReadIssueLabels(ctx context.Context, instance string
 }
 
 func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueLabels, error) {
-	// Continue to an empty page even if the server clamps the requested limit.
-	const limit, maxPages = 50, 20
 	catalog := make(map[int64]string)
-	for page := 1; ; page++ {
-		if err := r.checkCurrent(ctx); err != nil {
-			return IssueLabels{}, err
+	err := readIssueCatalog(ctx, r, repo, "labels", url.Values{}, func(row upstreamLabel) error {
+		if row.ID <= 0 || strings.TrimSpace(row.Name) == "" || catalog[row.ID] != "" {
+			return errProviderUnavailable
 		}
-		path := "/api/v1/repos/" + repo.FullName + "/labels?limit=" + strconv.Itoa(limit) + "&page=" + strconv.Itoa(page)
-		var rows []upstreamLabel
-		err := r.get(ctx, path, &rows)
-		if errors.Is(err, giteaHTTPDenial(http.StatusForbidden)) || errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
-			return IssueLabels{}, ErrRepositoryUnavailable
-		}
-		if err != nil {
-			return IssueLabels{}, err
-		}
-		if rows == nil || len(rows) > limit || (page > maxPages && len(rows) > 0) {
-			return IssueLabels{}, errProviderUnavailable
-		}
-		if len(rows) == 0 {
-			break
-		}
-		for _, row := range rows {
-			if row.ID <= 0 || strings.TrimSpace(row.Name) == "" || catalog[row.ID] != "" {
-				return IssueLabels{}, errProviderUnavailable
-			}
-			catalog[row.ID] = row.Name
-		}
+		catalog[row.ID] = row.Name
+		return nil
+	})
+	if err != nil {
+		return IssueLabels{}, err
 	}
 	view, err := issue.labelView(catalog)
 	if err != nil {

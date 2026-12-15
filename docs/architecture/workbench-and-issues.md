@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑、评论、关闭与重开、仓库标签及负责人增删。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑、评论、关闭与重开、标签和负责人增删、里程碑分配与清空。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -42,7 +42,7 @@ Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 
 
 ## 创建 Issue 与核对结果
 
-普通用户先在 Gitea 账号区同意独立 Issue 写授权，再从项目组件的 Issue 视图提交标题和正文。服务端校验项目归属、当前账号和稳定仓库 ID，Gitea 执行仓库和 Issue 单元的实际权限判断。创建时不提交分类字段。已有 Issue 可在详情中单项增删仓库标签和负责人。Gitea 返回 201 后，服务按返回编号回读详情，核对仓库、作者、标题与正文，再显示创建成功。 [Issue 写授权](identity-access.md#issue-写授权) · [创建实测](../records/2026-12-11-m2-issue-create.md)
+普通用户先在 Gitea 账号区同意独立 Issue 写授权，再从项目组件的 Issue 视图提交标题和正文。服务端校验项目归属、当前账号和稳定仓库 ID，Gitea 执行仓库和 Issue 单元的实际权限判断。创建时不提交分类字段。已有 Issue 可在详情中单项增删仓库标签和负责人，分配、更换或清空里程碑。Gitea 返回 201 后，服务按返回编号回读详情，核对仓库、作者、标题与正文，再显示创建成功。 [Issue 写授权](identity-access.md#issue-写授权) · [创建实测](../records/2026-12-11-m2-issue-create.md)
 
 工作台在发送 POST 前用 PostgreSQL 记下请求 UUID、目标仓库、操作人、正文及标题摘要和处理状态。相同请求 UUID 只能认领一次，同仓库对当前工作台身份最多有一条处理中或待确认的请求。已收到可靠的 Gitea 编号时持久记录该编号，查询结果时仅按这个编号回读；响应丢失且没有编号时保留“结果待确认”，用户可刷新列表核对。该状态下仍保留当前草稿，确认已人工核对后才开放新请求。自有请求记录保存操作事实，Issue 正文和状态由 Gitea 管理。 [自有 API](../../api/openapi.json) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
 
@@ -87,6 +87,14 @@ Issue 详情通过资源只读授权读取 Gitea 的评论端点，显示作者�
 - `GET …/issues/{number}/assignees` 按稳定仓库 ID 定位，排除 PR。将同一 Issue 的已分配集合与仓库目录按稳定用户 ID 核对，返回 ID 字符串、登录名、是否可选和是否已分配。目录中登录名与 ID 映射不唯一、字段缺失或无权读取时不返回未核实的集合。修订覆盖仓库、Issue、用户 ID、登录名、候选资格和分配状态，独立于正文和标签。
 - `PUT …/issues/{number}/assignees/{user_id}` 接收 `issue_id`、`revision` 和布尔值 `assigned`。锁内重新核对候选资格，目标已满足时跳过写入。需要变更但修订已过期时返回冲突。服务端从核实过的目录取登录名，向 Gitea 的 Issue assignees 接口 POST 或 DELETE 单元素数组，保留其他人的分配。
 - 写后读回同一 Issue 和目录，比较完整目标集合。成功、拒绝、冲突与结果待确认沿用[标签回读语义](#仓库标签)。用户改名或登录名复用仍可能发生在前检和上游处理之间。读回不一致时提示核对，不自动补写。 [服务端](../../internal/identity/issue_assignees.go) · [OpenAPI](../../api/paths/issues.json)
+
+## 里程碑分配、更换与清空
+
+详情显示当前里程碑和本仓库可选目录。开放条目在前，已关闭条目带状态标记，固定版 Gitea 允许协作者选择已关闭条目。选择另一项后点击“更换里程碑”。已有关联时可选择“清空里程碑”并提交，空白选项不触发清空。标签、负责人和里程碑各自维护选择和回查状态。 [选择控件](../../apps/web/src/RepositoryIssueSelection.tsx) · [里程碑实测](../records/2026-12-15-m2-issue-milestones.md)
+
+- `GET …/issues/{number}/milestone` 使用 `resource_read`。按稳定仓库和 Issue ID 核对归属，排除 PR。查询 Gitea 的 `milestones?state=all`，与标签共用[有界分页](../../internal/identity/issue_catalog.go)。重复 ID、未知状态、当前关联与目录不一致或字段缺失均停止，不返回部分目录。仅明确的 null 表示未设置。上次关联的 ID 已从目录消失时显示可能删除的提示。
+- `PUT …/issues/{number}/milestone` 要求独立 `issue_write`。传入 `issue_id`、`revision` 和必填的 `milestone_id`。目标是本仓库的正整数字符串或明确的 null。修订覆盖仓库、Issue、当前关联和按固定顺序排列的完整目录。锁内重新核对，已达到目标时不再写入，过期修订或无效目标返回冲突。
+- 分页后再次读取 Issue，原关联变化则停止。向 Gitea 只 PATCH 整数 `milestone`，用 0 清空。写后核对权限、对象和完整目标修订，沿用[状态回读语义](#关闭与重开-issue)。原生操作仍可能在前检后发生。冲突或无法确认时先只读回查，禁止自动重发。 [服务端](../../internal/identity/issue_milestones.go) · [OpenAPI](../../api/paths/issues.json)
 
 ## Issue 首版契约
 

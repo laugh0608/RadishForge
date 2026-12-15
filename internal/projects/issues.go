@@ -80,7 +80,7 @@ func parseIssueQuery(r *http.Request) (issueQuery, bool) {
 	return query, true
 }
 
-// Discussion and labels both require a single component Issue and a current read grant.
+// All Issue subresources require a single component Issue and a current read grant.
 func issueSubresource[T any](h handler, read func(*identity.RepositorySession, context.Context, string, int64, int64) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)

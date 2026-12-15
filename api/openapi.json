@@ -61,6 +61,7 @@
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels/{label_id}": {"$ref": "./paths/issues.json#/label"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees": {"$ref": "./paths/issues.json#/assignees"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees/{user_id}": {"$ref": "./paths/issues.json#/assignee"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/milestone": {"$ref": "./paths/issues.json#/milestone"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/state": {"$ref": "./paths/issues.json#/state"},
     "/api/v1/projects/{project_id}/components/{component_id}/issue-creation": {"$ref": "./paths/issues.json#/issue-creation"},
     "/api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}": {"$ref": "./paths/issues.json#/issue-creation-request"},
@@ -335,6 +336,49 @@
           "reason": {"type": "string", "enum": ["stale_snapshot", "assignee_unavailable", "edit_in_progress", "timeout", "upstream_error", "transport_error", "response_error", "denied", "upstream_conflict", "upstream_rejected", "readback_unconfirmed"]},
           "upstream_status": {"type": "integer", "minimum": 100, "maximum": 599},
           "current": {"$ref": "#/components/schemas/ProjectIssueAssignees"}
+        }
+      },
+      "IssueMilestoneRevision": {
+        "type": "string", "pattern": "^[a-f0-9]{64}$",
+        "description": "Opaque revision of this Issue's current milestone and the complete repository milestone directory."
+      },
+      "ProjectIssueMilestone": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "title", "state"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/ProjectID"},
+          "title": {"type": "string", "minLength": 1},
+          "state": {"type": "string", "enum": ["open", "closed"]}
+        }
+      },
+      "ProjectIssueMilestones": {
+        "type": "object", "additionalProperties": false,
+        "required": ["repository_id", "issue_id", "revision", "milestone_id", "milestones"],
+        "properties": {
+          "repository_id": {"$ref": "#/components/schemas/ProjectID"},
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueMilestoneRevision"},
+          "milestone_id": {"oneOf": [{"$ref": "#/components/schemas/ProjectID"}, {"type": "null"}]},
+          "milestones": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueMilestone"}}
+        }
+      },
+      "ProjectIssueMilestoneChange": {
+        "type": "object", "additionalProperties": false,
+        "required": ["issue_id", "revision", "milestone_id"],
+        "properties": {
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueMilestoneRevision"},
+          "milestone_id": {"oneOf": [{"$ref": "#/components/schemas/ProjectID"}, {"type": "null"}], "description": "Select a milestone in this repository. Explicit null clears the selection. Omission is invalid."}
+        }
+      },
+      "IssueMilestoneResult": {
+        "type": "object", "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": {"type": "string", "enum": ["saved", "unchanged", "observed", "conflict", "unconfirmed", "rejected"]},
+          "reason": {"type": "string", "enum": ["stale_snapshot", "milestone_unavailable", "edit_in_progress", "timeout", "upstream_error", "transport_error", "response_error", "denied", "upstream_conflict", "upstream_rejected", "readback_unconfirmed"]},
+          "upstream_status": {"type": "integer", "minimum": 100, "maximum": 599},
+          "current": {"$ref": "#/components/schemas/ProjectIssueMilestones"}
         }
       },
       "ProjectIssueStateChange": {

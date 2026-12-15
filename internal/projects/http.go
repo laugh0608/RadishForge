@@ -43,6 +43,8 @@ func Register(mux *http.ServeMux, db *pgxpool.Pool, auth *identity.Service) {
 	mux.HandleFunc("PUT /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels/{label_id}", h.changeIssueLabel)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees", issueSubresource(h, (*identity.RepositorySession).ReadIssueAssignees))
 	mux.HandleFunc("PUT /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees/{user_id}", h.changeIssueAssignee)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/milestone", issueSubresource(h, (*identity.RepositorySession).ReadIssueMilestones))
+	mux.HandleFunc("PUT /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/milestone", h.changeIssueMilestone)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", issueSubresource(h, (*identity.RepositorySession).ReadIssueComments))
 	mux.HandleFunc("POST /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments", h.createIssueComment)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation", h.issueCommentCreationState)

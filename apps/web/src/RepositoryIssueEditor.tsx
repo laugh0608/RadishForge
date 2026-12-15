@@ -171,7 +171,7 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
   if (!draft && !issue && !message) return null;
   return (
     <section className="issue-creation" aria-label="Issue 分类、分配与编辑">
-      {issue ? (['labels', 'assignees'] as const).map(kind => (
+      {issue ? (['labels', 'assignees', 'milestones'] as const).map(kind => (
         <RepositoryIssueSelection key={kind + issue.issue_id} kind={kind} issueID={issue.issue_id} repositoryID={issue.repository.id}
           projectID={projectID} componentID={componentID} number={number} mayEdit={mayEdit} />
       )) : null}

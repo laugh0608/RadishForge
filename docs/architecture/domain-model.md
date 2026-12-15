@@ -44,7 +44,7 @@
 
 创建和评论收到可靠编号后按该编号核对。结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md)
 
-[标题正文编辑](workbench-and-issues.md#编辑-issue-标题与正文)按已读修订核对，[关闭与重开](workbench-and-issues.md#关闭与重开-issue)按稳定 Issue ID 和目标状态回读。[标签增删](workbench-and-issues.md#仓库标签)与[负责人增删](workbench-and-issues.md#负责人分配与移除)分别基于各自目录与选中集合的修订回读。这些操作共用事务锁，不占用创建或评论的 UUID 回执。自有库不保存 Issue 状态、标签或负责人集合副本。
+[标题正文编辑](workbench-and-issues.md#编辑-issue-标题与正文)按已读修订核对，[关闭与重开](workbench-and-issues.md#关闭与重开-issue)按稳定 Issue ID 和目标状态回读。[标签增删](workbench-and-issues.md#仓库标签)与[负责人增删](workbench-and-issues.md#负责人分配与移除)分别基于各自目录与选中集合的修订回读。[里程碑](workbench-and-issues.md#里程碑分配更换与清空)的修订包含当前关联和本仓库开放、已关闭条目的 ID、标题与状态。这些操作共用事务锁，不占用创建或评论的 UUID 回执。自有库不保存 Issue 状态、标签、负责人或里程碑副本。
 
 ## 状态与一致性
 

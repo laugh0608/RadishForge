@@ -46,6 +46,7 @@ type upstreamIssue struct {
 	Body           *string         `json:"body"`
 	ContentVersion *int64          `json:"content_version"`
 	Assignees      json.RawMessage `json:"assignees"`
+	Milestone      json.RawMessage `json:"milestone"`
 	Labels         json.RawMessage `json:"labels"`
 	PullRequest    json.RawMessage `json:"pull_request"`
 	Repository     struct {

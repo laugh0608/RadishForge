@@ -96,7 +96,7 @@ func (w IssueWriter) Edit(ctx context.Context, number int64, edit IssueEdit) (Is
 	return withLockedIssue(ctx, w, number, edit.apply)
 }
 
-// Serialize workbench edits, state transitions and label changes through the final readback.
+// Serialize workbench edits and classification changes through the final readback.
 func withLockedIssue[T any](ctx context.Context, w IssueWriter, number int64,
 	apply func(context.Context, IssueWriter, upstreamIssue) (IssueChangeResult[T], error),
 ) (IssueChangeResult[T], error) {
