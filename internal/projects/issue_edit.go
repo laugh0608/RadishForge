@@ -2,7 +2,6 @@ package projects
 
 import (
 	"context"
-	"errors"
 	"net/http"
 
 	"github.com/laugh0608/RadishForge/internal/identity"
@@ -53,13 +52,9 @@ func (h handler) changeIssueState(w http.ResponseWriter, r *http.Request) {
 	writeIssueEditResult(w, result, err)
 }
 
-func writeIssueEditResult(w http.ResponseWriter, result identity.IssueEditResult, err error) {
-	if errors.Is(err, identity.ErrIssueUnavailable) {
-		http.Error(w, "the requested Issue is unavailable", http.StatusNotFound)
-		return
-	}
+func writeIssueEditResult[T any](w http.ResponseWriter, result identity.IssueChangeResult[T], err error) {
 	if err != nil {
-		identity.WriteRepositoryError(w, err)
+		writeIssueAccessError(w, err)
 		return
 	}
 	status := http.StatusOK

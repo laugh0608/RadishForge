@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { editProjectIssue, getGiteaIssueWriteAuthorization, readProjectIssue } from './api/generated';
 import type { IssueEditResult, ProjectIssueDetail } from './api/generated';
+import { RepositoryIssueSelection } from './RepositoryIssueSelection';
 import { RepositoryIssueActions } from './RepositoryIssueActions';
 import { issueWriteOptions } from './useIssueWriteReceipt';
 
@@ -167,9 +168,13 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     titleInput.current?.focus();
   }
 
-  if (!draft && !(mayEdit && issue) && !message) return null;
+  if (!draft && !issue && !message) return null;
   return (
-    <section className="issue-creation" aria-label="编辑 Issue">
+    <section className="issue-creation" aria-label="Issue 分类、分配与编辑">
+      {issue ? (['labels', 'assignees'] as const).map(kind => (
+        <RepositoryIssueSelection key={kind + issue.issue_id} kind={kind} issueID={issue.issue_id} repositoryID={issue.repository.id}
+          projectID={projectID} componentID={componentID} number={number} mayEdit={mayEdit} />
+      )) : null}
       {!draft && mayEdit && issue ? (
         <RepositoryIssueActions key={issue.issue_id} issue={issue} path={path} onCurrent={onCurrent}
           editButton={editButton} onEdit={() => {

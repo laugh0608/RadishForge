@@ -45,6 +45,8 @@ type upstreamIssue struct {
 	State          string          `json:"state"`
 	Body           *string         `json:"body"`
 	ContentVersion *int64          `json:"content_version"`
+	Assignees      json.RawMessage `json:"assignees"`
+	Labels         json.RawMessage `json:"labels"`
 	PullRequest    json.RawMessage `json:"pull_request"`
 	Repository     struct {
 		ID int64 `json:"id"`
@@ -95,18 +97,25 @@ func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id 
 }
 
 func (s *RepositorySession) ReadIssue(ctx context.Context, instance string, id, number int64) (IssueDetail, error) {
+	return readIssueView(ctx, s, instance, id, number, repositoryReader.issueDetail)
+}
+
+func readIssueView[T any](ctx context.Context, s *RepositorySession, instance string, repoID, number int64,
+	view func(repositoryReader, context.Context, upstreamRepository, upstreamIssue) (T, error),
+) (T, error) {
+	var zero T
 	if number <= 0 {
-		return IssueDetail{}, ErrRepositoryInput
+		return zero, ErrRepositoryInput
 	}
-	reader, repo, err := s.openIssueRepository(ctx, instance, id)
+	reader, repository, err := s.openIssueRepository(ctx, instance, repoID)
 	if err != nil {
-		return IssueDetail{}, err
+		return zero, err
 	}
-	issue, err := reader.readIssue(ctx, repo, number)
+	issue, err := reader.readIssue(ctx, repository, number)
 	if err != nil {
-		return IssueDetail{}, err
+		return zero, err
 	}
-	return reader.issueDetail(ctx, repo, issue)
+	return view(reader, ctx, repository, issue)
 }
 
 func (r repositoryReader) readIssue(ctx context.Context, repo upstreamRepository, number int64) (upstreamIssue, error) {

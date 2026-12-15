@@ -71,7 +71,7 @@ M0 收口顺序由[M0 四批计划](m0-validation.md#closeout-batches)承载，�
 | --- | --- | --- |
 | TOP-BASE | [服务与接口](../architecture/overview.md#接口)、[事件与对账](../architecture/overview.md#首个事件与对账切片) | M1-01 / BASE-02、M1-04 / EVENT-01 |
 | TOP-IAM | [会话、绑定与解绑](../architecture/identity-access.md#登录流程)、[资源授权和停用](../architecture/identity-access.md#资源只读授权与本地停用) | M1-02 / IAM-01、IAM-02 |
-| TOP-WORKBENCH | [个人项目与仓库浏览](../architecture/workbench-and-issues.md#个人项目与代码只读)、[Issue 读取](../architecture/workbench-and-issues.md#组件-issue-只读入口)、[创建与回查](../architecture/workbench-and-issues.md#创建-issue-与核对结果)、[编辑](../architecture/workbench-and-issues.md#编辑-issue-标题与正文)、[评论](../architecture/workbench-and-issues.md#issue-评论与提交回查)、[关闭与重开](../architecture/workbench-and-issues.md#关闭与重开-issue)、[分类分配](../architecture/workbench-and-issues.md#issue-首版契约) | M1-03 / REPO-01、M2-01 和 M2-02 / ISSUE-01，交互另核 UI-01 |
+| TOP-WORKBENCH | [个人项目与仓库浏览](../architecture/workbench-and-issues.md#个人项目与代码只读)、[Issue 读取](../architecture/workbench-and-issues.md#组件-issue-只读入口)、[创建与回查](../architecture/workbench-and-issues.md#创建-issue-与核对结果)、[编辑](../architecture/workbench-and-issues.md#编辑-issue-标题与正文)、[评论](../architecture/workbench-and-issues.md#issue-评论与提交回查)、[关闭与重开](../architecture/workbench-and-issues.md#关闭与重开-issue)、[仓库标签](../architecture/workbench-and-issues.md#仓库标签)、[负责人](../architecture/workbench-and-issues.md#负责人分配与移除)、[其余分配](../architecture/workbench-and-issues.md#issue-首版契约) | M1-03 / REPO-01、M2-01 和 M2-02 / ISSUE-01，交互另核 UI-01 |
 
 ## 后续子专题清单
 

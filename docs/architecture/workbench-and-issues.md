@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑、评论、关闭与重开。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑、评论、关闭与重开、仓库标签及负责人增删。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -42,7 +42,7 @@ Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 
 
 ## 创建 Issue 与核对结果
 
-普通用户先在 Gitea 账号区同意独立 Issue 写授权，再从项目组件的 Issue 视图提交标题和正文。服务端校验项目归属、当前账号和稳定仓库 ID，Gitea 执行仓库和 Issue 单元的实际权限判断。分类和分配仍按 M2-02 的验收推进。Gitea 返回 201 后，服务按返回编号回读详情，核对仓库、作者、标题与正文，再显示创建成功。 [Issue 写授权](identity-access.md#issue-写授权) · [创建实测](../records/2026-12-11-m2-issue-create.md)
+普通用户先在 Gitea 账号区同意独立 Issue 写授权，再从项目组件的 Issue 视图提交标题和正文。服务端校验项目归属、当前账号和稳定仓库 ID，Gitea 执行仓库和 Issue 单元的实际权限判断。创建时不提交分类字段。已有 Issue 可在详情中单项增删仓库标签和负责人。Gitea 返回 201 后，服务按返回编号回读详情，核对仓库、作者、标题与正文，再显示创建成功。 [Issue 写授权](identity-access.md#issue-写授权) · [创建实测](../records/2026-12-11-m2-issue-create.md)
 
 工作台在发送 POST 前用 PostgreSQL 记下请求 UUID、目标仓库、操作人、正文及标题摘要和处理状态。相同请求 UUID 只能认领一次，同仓库对当前工作台身份最多有一条处理中或待确认的请求。已收到可靠的 Gitea 编号时持久记录该编号，查询结果时仅按这个编号回读；响应丢失且没有编号时保留“结果待确认”，用户可刷新列表核对。该状态下仍保留当前草稿，确认已人工核对后才开放新请求。自有请求记录保存操作事实，Issue 正文和状态由 Gitea 管理。 [自有 API](../../api/openapi.json) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
 
@@ -71,6 +71,22 @@ Issue 详情通过资源只读授权读取 Gitea 的评论端点，显示作者�
 | `conflict` | 工作台同时修改、目标身份变化或回读与预期冲突。重新核对后由用户决定。 |
 | `rejected` | 上游拒绝。即使此时他人已改到目标状态，仍保留拒绝原因。 |
 | `unconfirmed` | 无法确认写入结果。保留待确认提示，使用只读详情回查。超时后读到原状态也不自动重发。 |
+
+## 仓库标签
+
+详情显示已选标签和仓库目录。用户选择一个标签后，再明确点击添加或移除。只读用户可以浏览目录。目录外的已选项仅供查看。标签名按纯文本展示，长名称可以换行。写入期间防止重复提交，冲突或结果不明时焦点移到“重新核对标签”，回查只发 GET。 [操作组件](../../apps/web/src/RepositoryIssueSelection.tsx) · [标签实测](../records/2026-12-15-m2-issue-labels.md)
+
+- `GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels` 使用当前用户的 `resource_read`。按稳定仓库 ID 定位并排除 PR。目录按 50 条一页读取，遇空页结束，最多 20 个数据页。重复 ID、目录异常、超限或权限核对失败不返回部分目录。Issue 明确返回空数组或 null 表示无已选标签，缺失字段视为无法核实。
+- `PUT …/issues/{number}/labels/{label_id}` 使用独立的 `issue_write`。请求携带字符串 `issue_id`、标签快照的 `revision` 和目标布尔值 `selected`。修订覆盖仓库、Issue、标签 ID、名称、目录归属和选中状态，独立于正文版本。与内容编辑和状态操作共用事务锁。已达到目标返回 `unchanged`，否则旧修订或无效关联返回 409。添加向 Gitea POST 单个整数 ID，移除只 DELETE 指定 ID。
+- 写后重新读取同一 Issue 和目录，复核权限与整个目标集合。响应和回读均符合预期才返回 `saved`。上游拒绝保留 `rejected`，成功响应与回读不一致返回 `conflict`。超时后读到目标集合仅为 `observed`，无法确认时返回 202 `unconfirmed`。原生并发修改仍可能发生，工作台不自动重发或覆盖整组标签。 [服务端](../../internal/identity/issue_labels.go) · [OpenAPI](../../api/paths/issues.json)
+
+## 负责人分配与移除
+
+详情分别列出当前负责人和仓库可分配用户。读取使用 `resource_read`，写入使用独立的 `issue_write` 和操作者的实际仓库权限。已分配但不在当前候选目录中的用户只展示。标签和负责人共用[选择控件](../../apps/web/src/RepositoryIssueSelection.tsx)，各自保存选择、处理中状态和回查结果。 [负责人实测](../records/2026-12-15-m2-issue-assignees.md)
+
+- `GET …/issues/{number}/assignees` 按稳定仓库 ID 定位，排除 PR。将同一 Issue 的已分配集合与仓库目录按稳定用户 ID 核对，返回 ID 字符串、登录名、是否可选和是否已分配。目录中登录名与 ID 映射不唯一、字段缺失或无权读取时不返回未核实的集合。修订覆盖仓库、Issue、用户 ID、登录名、候选资格和分配状态，独立于正文和标签。
+- `PUT …/issues/{number}/assignees/{user_id}` 接收 `issue_id`、`revision` 和布尔值 `assigned`。锁内重新核对候选资格，目标已满足时跳过写入。需要变更但修订已过期时返回冲突。服务端从核实过的目录取登录名，向 Gitea 的 Issue assignees 接口 POST 或 DELETE 单元素数组，保留其他人的分配。
+- 写后读回同一 Issue 和目录，比较完整目标集合。成功、拒绝、冲突与结果待确认沿用[标签回读语义](#仓库标签)。用户改名或登录名复用仍可能发生在前检和上游处理之间。读回不一致时提示核对，不自动补写。 [服务端](../../internal/identity/issue_assignees.go) · [OpenAPI](../../api/paths/issues.json)
 
 ## Issue 首版契约
 

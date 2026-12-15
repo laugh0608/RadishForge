@@ -19,7 +19,7 @@ func (w IssueWriter) ChangeState(ctx context.Context, number int64, change Issue
 	if number <= 0 || change.IssueID <= 0 || (!closeIssue && !reopen) {
 		return IssueEditResult{}, ErrRepositoryInput
 	}
-	return w.withLockedIssue(ctx, number, change.apply)
+	return withLockedIssue(ctx, w, number, change.apply)
 }
 
 func (change IssueStateChange) prepare(before upstreamIssue) ([]byte, error) {
@@ -60,23 +60,5 @@ func (change IssueStateChange) apply(ctx context.Context, w IssueWriter, before 
 }
 
 func (change IssueStateChange) reconcile(result *IssueEditResult) {
-	switch {
-	case issuePatchRejected(result.UpstreamStatus):
-		result.Status = "rejected"
-	case result.Current == nil:
-		result.Status = "unconfirmed"
-	case result.Current.State == change.TargetState:
-		result.Status = "observed"
-		if result.UpstreamStatus == http.StatusCreated && result.Reason == "" {
-			result.Status = "saved"
-		}
-	case result.UpstreamStatus == http.StatusCreated || result.UpstreamStatus == http.StatusConflict:
-		result.Status = "conflict"
-	default:
-		// A timed-out PATCH may still finish after this observation.
-		result.Status = "unconfirmed"
-	}
-	if result.Reason == "" && result.Status != "saved" {
-		result.Reason = "readback_unconfirmed"
-	}
+	result.reconcileTarget(http.StatusCreated, result.Current != nil && result.Current.State == change.TargetState)
 }

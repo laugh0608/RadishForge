@@ -21,11 +21,13 @@ type IssueEdit struct {
 	Body     *string `json:"body"`
 }
 
-type IssueEditResult struct {
-	Status         string       `json:"status"`
-	Reason         string       `json:"reason,omitempty"`
-	UpstreamStatus int          `json:"upstream_status,omitempty"`
-	Current        *IssueDetail `json:"current,omitempty"`
+type IssueEditResult = IssueChangeResult[IssueDetail]
+
+type IssueChangeResult[T any] struct {
+	Status         string `json:"status"`
+	Reason         string `json:"reason,omitempty"`
+	UpstreamStatus int    `json:"upstream_status,omitempty"`
+	Current        *T     `json:"current,omitempty"`
 }
 
 func (i upstreamIssue) editRevision() string {
@@ -37,9 +39,13 @@ func (i upstreamIssue) editRevision() string {
 	return hex.EncodeToString(digest[:])
 }
 
+func validIssueRevision(value string) bool {
+	revision, err := hex.DecodeString(value)
+	return err == nil && len(revision) == sha256.Size && hex.EncodeToString(revision) == value
+}
+
 func (edit *IssueEdit) normalize() bool {
-	revision, err := hex.DecodeString(edit.Revision)
-	if err != nil || len(revision) != sha256.Size || hex.EncodeToString(revision) != edit.Revision ||
+	if !validIssueRevision(edit.Revision) ||
 		(edit.Title == nil && edit.Body == nil) {
 		return false
 	}
@@ -87,16 +93,16 @@ func (w IssueWriter) Edit(ctx context.Context, number int64, edit IssueEdit) (Is
 	if number <= 0 || !edit.normalize() {
 		return IssueEditResult{}, ErrRepositoryInput
 	}
-	return w.withLockedIssue(ctx, number, edit.apply)
+	return withLockedIssue(ctx, w, number, edit.apply)
 }
 
-// Serialize workbench edits and state transitions through the final readback.
-func (w IssueWriter) withLockedIssue(ctx context.Context, number int64,
-	apply func(context.Context, IssueWriter, upstreamIssue) (IssueEditResult, error),
-) (IssueEditResult, error) {
+// Serialize workbench edits, state transitions and label changes through the final readback.
+func withLockedIssue[T any](ctx context.Context, w IssueWriter, number int64,
+	apply func(context.Context, IssueWriter, upstreamIssue) (IssueChangeResult[T], error),
+) (IssueChangeResult[T], error) {
 	tx, err := w.reader.session.grants.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
-		return IssueEditResult{}, err
+		return IssueChangeResult[T]{}, err
 	}
 	w.reader.edit = &issueEditLock{tx: tx}
 	defer func() {
@@ -114,14 +120,14 @@ func (w IssueWriter) withLockedIssue(ctx context.Context, number int64,
 jsonb_build_array('radishforge:issue-edit', $1::text, $2::bigint, $3::bigint)::text, 0))`,
 		w.reader.session.InstanceID(), w.repo.ID, number).Scan(&acquired)
 	if err != nil {
-		return IssueEditResult{}, err
+		return IssueChangeResult[T]{}, err
 	}
 	if !acquired {
-		return IssueEditResult{Status: "conflict", Reason: "edit_in_progress"}, nil
+		return IssueChangeResult[T]{Status: "conflict", Reason: "edit_in_progress"}, nil
 	}
 	before, err := w.reader.readIssue(ctx, w.repo, number)
 	if err != nil {
-		return IssueEditResult{}, err
+		return IssueChangeResult[T]{}, err
 	}
 	return apply(ctx, w, before)
 }
@@ -161,22 +167,31 @@ func (w IssueWriter) patchAndRead(ctx context.Context, before upstreamIssue, pay
 	if err := w.checkWriteTarget(ctx); err != nil {
 		return IssueEditResult{}, err
 	}
-	status, reason := w.patchIssue(ctx, before.Number, payload)
+	status, reason := w.sendIssueChange(ctx, http.MethodPatch, "/"+strconv.FormatInt(before.Number, 10), payload, http.StatusCreated)
 
-	// Always reconcile by reading the same Issue. No alternate mutation follows a failed PATCH.
-	observed, readErr := w.reader.readIssue(ctx, w.repo, before.Number)
 	result := IssueEditResult{UpstreamStatus: status, Reason: reason}
-	if readErr == nil && observed.ID == before.ID {
-		current, err := w.reader.issueDetail(ctx, w.repo, observed)
-		if err == nil {
-			result.Current = &current
-		}
-	}
+	result.Current = readBackIssue(ctx, w, before, w.reader.issueDetail)
 	return result, nil
 }
 
-func (w IssueWriter) patchIssue(ctx context.Context, number int64, data []byte) (int, string) {
-	response, err := w.sendIssueWrite(ctx, http.MethodPatch, "/"+strconv.FormatInt(number, 10), data)
+// A missing or replaced Issue cannot confirm a mutation. Never return an
+// unverified view or retry the write after a failed read.
+func readBackIssue[T any](ctx context.Context, w IssueWriter, before upstreamIssue,
+	view func(context.Context, upstreamRepository, upstreamIssue) (T, error),
+) *T {
+	observed, err := w.reader.readIssue(ctx, w.repo, before.Number)
+	if err != nil || observed.ID != before.ID {
+		return nil
+	}
+	current, err := view(ctx, w.repo, observed)
+	if err != nil {
+		return nil
+	}
+	return &current
+}
+
+func (w IssueWriter) sendIssueChange(ctx context.Context, method, suffix string, data []byte, expected int) (int, string) {
+	response, err := w.sendIssueWrite(ctx, method, suffix, data)
 	if err != nil {
 		var upstream upstreamServerStatus
 		switch {
@@ -191,7 +206,7 @@ func (w IssueWriter) patchIssue(ctx context.Context, number int64, data []byte) 
 	defer response.Body.Close()
 	status := response.StatusCode
 	switch status {
-	case http.StatusCreated:
+	case expected:
 		// A short or stalled response body can still leave a completed mutation.
 		if _, err := io.Copy(io.Discard, response.Body); err != nil {
 			return status, "response_error"
@@ -211,7 +226,7 @@ func (w IssueWriter) patchIssue(ctx context.Context, number int64, data []byte) 
 	}
 }
 
-func issuePatchRejected(status int) bool {
+func issueChangeRejected(status int) bool {
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusBadRequest,
 		http.StatusPreconditionFailed, http.StatusUnprocessableEntity, http.StatusLocked:
@@ -220,8 +235,31 @@ func issuePatchRejected(status int) bool {
 	return false
 }
 
+// A matching read after an uncertain response establishes the current value only.
+func (result *IssueChangeResult[T]) reconcileTarget(successCode int, matches bool) {
+	switch {
+	case issueChangeRejected(result.UpstreamStatus):
+		result.Status = "rejected"
+	case result.Current == nil:
+		result.Status = "unconfirmed"
+	case matches:
+		result.Status = "observed"
+		if result.UpstreamStatus == successCode && result.Reason == "" {
+			result.Status = "saved"
+		}
+	case result.UpstreamStatus == successCode || result.UpstreamStatus == http.StatusConflict:
+		result.Status = "conflict"
+	default:
+		// A timed-out request may still finish after this observation.
+		result.Status = "unconfirmed"
+	}
+	if result.Reason == "" && result.Status != "saved" {
+		result.Reason = "readback_unconfirmed"
+	}
+}
+
 func (p issuePatch) outcome(status int, current *IssueDetail) string {
-	if issuePatchRejected(status) {
+	if issueChangeRejected(status) {
 		return "rejected"
 	}
 	if current != nil {

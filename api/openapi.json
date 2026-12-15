@@ -57,6 +57,10 @@
     "/api/v1/projects/{project_id}/components/{component_id}/repository": {"$ref": "./paths/projects.json#/repository"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues": {"$ref": "./paths/issues.json#/issues"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}": {"$ref": "./paths/issues.json#/issue"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels": {"$ref": "./paths/issues.json#/labels"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels/{label_id}": {"$ref": "./paths/issues.json#/label"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees": {"$ref": "./paths/issues.json#/assignees"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/assignees/{user_id}": {"$ref": "./paths/issues.json#/assignee"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/state": {"$ref": "./paths/issues.json#/state"},
     "/api/v1/projects/{project_id}/components/{component_id}/issue-creation": {"$ref": "./paths/issues.json#/issue-creation"},
     "/api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}": {"$ref": "./paths/issues.json#/issue-creation-request"},
@@ -245,6 +249,92 @@
             "type": "string",
             "format": "uri"
           }
+        }
+      },
+      "IssueLabelRevision": {
+        "type": "string", "pattern": "^[a-f0-9]{64}$",
+        "description": "Opaque revision of this Issue's selected labels and repository catalog."
+      },
+      "ProjectIssueLabel": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "selected", "available"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/ProjectID"},
+          "name": {"type": "string", "minLength": 1},
+          "selected": {"type": "boolean"},
+          "available": {"type": "boolean", "description": "Present in the current repository catalog. Gitea checks actual write permission."}
+        }
+      },
+      "ProjectIssueLabels": {
+        "type": "object", "additionalProperties": false,
+        "required": ["repository_id", "issue_id", "revision", "labels"],
+        "properties": {
+          "repository_id": {"$ref": "#/components/schemas/ProjectID"},
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueLabelRevision"},
+          "labels": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueLabel"}}
+        }
+      },
+      "ProjectIssueLabelChange": {
+        "type": "object", "additionalProperties": false,
+        "required": ["issue_id", "revision", "selected"],
+        "properties": {
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueLabelRevision"},
+          "selected": {"type": "boolean", "description": "True adds this label. False removes only this label."}
+        }
+      },
+      "IssueLabelResult": {
+        "type": "object", "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": {"type": "string", "enum": ["saved", "unchanged", "observed", "conflict", "unconfirmed", "rejected"]},
+          "reason": {"type": "string", "enum": ["stale_snapshot", "label_unavailable", "edit_in_progress", "timeout", "upstream_error", "transport_error", "response_error", "denied", "upstream_conflict", "upstream_rejected", "readback_unconfirmed"]},
+          "upstream_status": {"type": "integer", "minimum": 100, "maximum": 599},
+          "current": {"$ref": "#/components/schemas/ProjectIssueLabels"}
+        }
+      },
+      "IssueAssigneeRevision": {
+        "type": "string", "pattern": "^[a-f0-9]{64}$",
+        "description": "Opaque revision of this Issue's assignees and eligible repository users."
+      },
+      "ProjectIssueAssignee": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "login", "assigned", "available"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/ProjectID"},
+          "login": {"type": "string", "minLength": 1},
+          "assigned": {"type": "boolean"},
+          "available": {"type": "boolean", "description": "Eligible for assignment in this repository. Gitea checks actual write permission."}
+        }
+      },
+      "ProjectIssueAssignees": {
+        "type": "object", "additionalProperties": false,
+        "required": ["repository_id", "issue_id", "revision", "assignees"],
+        "properties": {
+          "repository_id": {"$ref": "#/components/schemas/ProjectID"},
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueAssigneeRevision"},
+          "assignees": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueAssignee"}}
+        }
+      },
+      "ProjectIssueAssigneeChange": {
+        "type": "object", "additionalProperties": false,
+        "required": ["issue_id", "revision", "assigned"],
+        "properties": {
+          "issue_id": {"$ref": "#/components/schemas/ProjectID"},
+          "revision": {"$ref": "#/components/schemas/IssueAssigneeRevision"},
+          "assigned": {"type": "boolean", "description": "Assign or remove only the user identified by the path."}
+        }
+      },
+      "IssueAssigneeResult": {
+        "type": "object", "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": {"type": "string", "enum": ["saved", "unchanged", "observed", "conflict", "unconfirmed", "rejected"]},
+          "reason": {"type": "string", "enum": ["stale_snapshot", "assignee_unavailable", "edit_in_progress", "timeout", "upstream_error", "transport_error", "response_error", "denied", "upstream_conflict", "upstream_rejected", "readback_unconfirmed"]},
+          "upstream_status": {"type": "integer", "minimum": 100, "maximum": 599},
+          "current": {"$ref": "#/components/schemas/ProjectIssueAssignees"}
         }
       },
       "ProjectIssueStateChange": {

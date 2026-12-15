@@ -260,6 +260,104 @@
       }
     }
   },
+  "labels": {
+    "get": {
+      "operationId": "readProjectIssueLabels",
+      "summary": "Read the repository label catalog and the selected labels on this Issue",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}
+      ],
+      "responses": {
+        "200": {"description": "Verified label catalog and selection.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueLabels"}}}},
+        "400": {"description": "Invalid component or Issue number."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "Repository access denied."},
+        "404": {"description": "Component or Issue unavailable. Pull requests are excluded."},
+        "409": {"description": "Authorization or repository changed."},
+        "503": {"description": "Could not verify the full catalog and current selection."}
+      }
+    }
+  },
+  "label": {
+    "put": {
+      "operationId": "changeProjectIssueLabel",
+      "summary": "Add or remove one repository label and verify the entire selection",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}},
+        {"name": "label_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueLabelChange"}}}
+      },
+      "responses": {
+        "200": {"description": "Saved and verified, already at the target without a write, or observed at the target after an uncertain response.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
+        "202": {"description": "The change could not be confirmed. Read the same Issue before considering another request.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
+        "400": {"description": "Invalid input or upstream validation failure.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "401": {"description": "An active workbench session is required.", "content": {"text/plain": {"schema": {"type": "string"}}}},
+        "403": {"description": "The origin, repository or Issue action was denied.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "404": {"description": "The component, authorization or Issue is unavailable. Pull requests are excluded.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "409": {"description": "The Issue identity, grant, label catalog or selection changed, or another edit is in progress.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "412": {"description": "The upstream precondition failed.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
+        "422": {"description": "Gitea rejected the label change.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
+        "423": {"description": "The repository is archived.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
+        "503": {"description": "The target or access could not be verified.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+      }
+    }
+  },
+  "assignees": {
+    "get": {
+      "operationId": "readProjectIssueAssignees",
+      "summary": "Read the assignable users and current assignees of this Issue",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}}
+      ],
+      "responses": {
+        "200": {"description": "Verified assignee catalog and selection.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueAssignees"}}}},
+        "400": {"description": "Invalid component or Issue number."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "Repository access denied."},
+        "404": {"description": "Component or Issue unavailable. Pull requests are excluded."},
+        "409": {"description": "Authorization or repository changed."},
+        "503": {"description": "Could not verify the full catalog and current selection."}
+      }
+    }
+  },
+  "assignee": {
+    "put": {
+      "operationId": "changeProjectIssueAssignee",
+      "summary": "Assign or unassign one eligible user by stable ID and verify the entire set",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "number", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/IssueNumber"}},
+        {"name": "user_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueAssigneeChange"}}}
+      },
+      "responses": {
+        "200": {"description": "Saved and verified, already at the target without a write, or observed at the target after an uncertain response.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}}},
+        "202": {"description": "The change could not be confirmed. Read the assignees of the same Issue before considering another request.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}}},
+        "400": {"description": "Invalid input or upstream validation failure.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "401": {"description": "An active workbench session is required.", "content": {"text/plain": {"schema": {"type": "string"}}}},
+        "403": {"description": "The origin, repository or Issue action was denied.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "404": {"description": "The component, authorization or Issue is unavailable. Pull requests are excluded.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "409": {"description": "The Issue identity, grant, assignee catalog or selection changed, or another edit is in progress.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "412": {"description": "The upstream precondition failed.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}}},
+        "422": {"description": "Gitea rejected the assignee change.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}}},
+        "423": {"description": "The repository is archived.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueAssigneeResult"}}}},
+        "503": {"description": "The target or access could not be verified.", "content": {"text/plain": {"schema": {"type": "string"}}}}
+      }
+    }
+  },
   "state": {
     "put": {
       "operationId": "changeProjectIssueState",

@@ -230,3 +230,26 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
   background: #f6f5f9;
   white-space: pre-wrap;
 }
+
+.issue-selection ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 10px 0; }
+.issue-selection li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #efe9f8;
+  color: #4e337c;
+  font-size: 0.9rem;
+}
+.issue-selection label { display: grid; gap: 4px; width: min(100%, 18rem); min-width: 0; font-size: 0.9rem; }
+.issue-selection select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #d4c8e6;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.issue-selection select:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
+.issue-selection button:disabled { color: #756b83; cursor: not-allowed; background: #f6f5f9; }

@@ -20,6 +20,10 @@ Issue 编辑定向检查包括正文版本零、单字段请求以及保存结�
 
 关闭与重开测试校验稳定 Issue ID、显式状态转换、单字段请求、重复操作和回读结果。隔离验证用固定版 Gitea、普通协作者和独立所有者回读，覆盖 PR 编号、撤权、重叠编辑、外部状态变化及写入超时后首次回读失败。浏览器核对确认、取消、焦点、待确认期间禁止重发和原列表筛选。OpenAPI 变更须通过本地引用与操作名检查，并从主文件重新生成客户端和构建。 [状态契约](../architecture/workbench-and-issues.md#关闭与重开-issue) · [本批记录](../records/2026-12-15-m2-issue-state.md)
 
+[标签协议测试](../../internal/identity/issue_labels_test.go)覆盖目录分页、重复 ID、单项写入、目标替换和失权。隔离联调用普通协作者与独立所有者验证空目录、跨页、非法关联、降权、并发和写后回查，故障注入单列。浏览器核对只读、长名称、键盘、焦点与待确认期间不重复提交。 [标签实测](../records/2026-12-15-m2-issue-labels.md)
+
+[负责人测试](../../internal/identity/issue_assignees_test.go)核对用户 ID、登录名复用、单人请求体及其他负责人保留。隔离联调按实际角色验证改名、候选失效、撤权和并发回读。浏览器核对长登录名、独立选择、键盘和仅回查恢复。 [负责人实测](../records/2026-12-15-m2-issue-assignees.md)
+
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
 | 层级 | 范围 | 证据 |

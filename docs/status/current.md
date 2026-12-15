@@ -1,6 +1,6 @@
 # 当前状态
 
-2026-12-15，M2-01 的关闭与重开已通过固定版 Gitea、PostgreSQL 和 Chrome 自动化验证。M3-01 的权限与运行关联条件未齐，下一步先做 M2-02 的仓库标签。M0 出口和 M1 晋级仍按各自条件评审。 [状态实测](../records/2026-12-15-m2-issue-state.md) · [接续事项](#m2-01-接续事项) · [架构与进度图](../architecture/architecture-map.html)
+2026-12-15，M2-01 的关闭与重开、OpenAPI 整理及阶段评估已提交为 `163d2a5`。M2-02 已验证仓库标签与负责人单项增删，下一步做里程碑。M3-01 的权限与运行关联条件仍未齐，M0 出口和 M1 晋级分别评审。 [负责人实测](../records/2026-12-15-m2-issue-assignees.md) · [标签实测](../records/2026-12-15-m2-issue-labels.md) · [接续事项](#m2-02-接续事项) · [架构与进度图](../architecture/architecture-map.html)
 
 12 月 11 日，Issue 只读、独立写授权与创建编辑、评论与提交回查分别提交为 `324f9f4`、`2d63ad7`、`fabac1e`。12 月 15 日，[PR #3](https://github.com/laugh0608/RadishForge/pull/3) 以 `848964d` 合入 master 并快进回流 dev。 [前序提交回顾](../records/2026-12-11-day-review.md)
 
@@ -102,7 +102,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **在本机 Mac 推进 M2-02。** 先验证当前仓库标签的读取、单项增删、并发变化和失权，再接负责人和里程碑。 [实施顺序与 M3 条件](#m2-01-接续事项)
+1. **在本机 Mac 推进 M2-02。** 下一项做里程碑目录、分配、更换和清空。 [实施顺序](#m2-02-接续事项) · [M3 条件](#m2-01-接续事项)
 2. **按独立条件补 GitHub 普通角色并评审 M0 出口。** 独立身份及目标仓库获准后，核对普通角色的读写和撤权。按开发采用的 arm64 组合核对真实工作流、工具链、普通角色和撤权证据，按验收矩阵评审 M0。M2 的 Issue 主路径依赖 M1 的身份与仓库能力，额外宿主对照随发行验收。 [角色条件](../records/2026-11-17-m0-rest-evidence-review.md) · [M0 出口](../planning/acceptance.md#m0-exit)
 3. **发布准备期集中做 Linux / Windows 宿主兼容。** 功能完善、准备正式发布并转入长期维护时，接续已知的 amd64 `setup-node` 失败。届时先准备有界日志取证并验证超限与截断行为，再在获准的单次运行中提取脱敏错误段。保留已取证的内层终态和仓库外三项 `404` 对照，按实际错误确定修正与复测范围。 [下批建议](../planning/m0-validation.md#下批建议) · [托管 x64 实测](../records/2026-12-07-m0-x64-log-readback-run.md)
 
@@ -120,9 +120,17 @@ M0 保持进行中。单镜像和 Release 组合证据已取得，正式支持�
 
 M2-01 已完成。OpenAPI 按职责拆分，客户端仍从[同一入口](../../api/openapi.json)生成。关闭与重开复用普通用户的独立写授权和编辑锁，按稳定 ID 及当前状态回读。重复操作跳过写入，结果未知时仅回查。 [状态契约](../architecture/workbench-and-issues.md#关闭与重开-issue) · [状态实测](../records/2026-12-15-m2-issue-state.md)
 
-**先做 M2-02。** 从组件 Issue 详情读取当前仓库可用标签和已选标签。按稳定仓库、Issue 和标签 ID 核对归属，读写分别使用当前用户的相应授权。先实现单项添加和移除，避免整组替换覆盖他人并发修改。写后核对实际集合，覆盖失效或跨仓库 ID、上游静默忽略、重复操作、并发变更、撤权、超时和回查失败。桌面和窄屏验证键盘、焦点与待确认状态。负责人和里程碑接续，完整 ISSUE-01 和 UI-01 保持待验。 [首版契约](../architecture/workbench-and-issues.md#issue-首版契约) · [上游差异](../records/2026-11-04-m0-issue-validation.md)
+按评估先推进 [M2-02 分类和分配](#m2-02-接续事项)。
 
 **M3-01 暂不启动。** 等目标工作流接口、普通用户 Actions 权限与本路径缓存和后台作业失权处理可核验，并取得[隔离 Runner 准入](../planning/m0-s01-baseline.md#runner-resumption)后复评。先从固定提交或 Tag 找到对应的 run、attempt、job，区分失败、取消、失联和结果未知。M3-02 再按同一来源核对镜像 Digest 与独立读回。 [开工评估](../records/2026-12-15-m2-issue-state.md#m3-01-开工评估) · [任务依赖](../planning/tasks.md) · [阶段路线图](../planning/roadmap.md)
+
+### M2-02 接续事项
+
+组件 Issue 详情已支持[仓库标签](../architecture/workbench-and-issues.md#仓库标签)。普通协作者已验 51 条目录、单项增删、重复操作、冲突和失权，故障代理覆盖静默忽略、超时及回读失败。标签管理、创建时预设分类和列表筛选不在本次验证范围。 [标签实测](../records/2026-12-15-m2-issue-labels.md)
+
+已有 Issue 的[负责人分配与移除](../architecture/workbench-and-issues.md#负责人分配与移除)已验普通用户权限、稳定 ID 与登录名核对、改名及失权、保留其他负责人和冲突回读。目录异常、超时与待确认期间禁止重发分别验证。 [负责人实测](../records/2026-12-15-m2-issue-assignees.md)
+
+**下一步做里程碑。** 先按当前仓库读取开放、已关闭及 Issue 已关联的里程碑，核对分页、稳定 ID 和归属。区分未设置、已关闭、已删除与无法确认。沿用当前用户授权和编辑锁，仅发送目标里程碑字段，分别验证分配、更换与明确清空。覆盖外仓库 ID、并发变化、撤权、上游 500、超时、回读失败和键盘焦点。对照[上游实测](../records/2026-11-04-m0-issue-validation.md)核对清空值与错误行为。之后按[验收矩阵](../planning/acceptance.md)复核完整 ISSUE-01 和 UI-01，单列创建预设、筛选等未验范围。
 
 ### M1-02 接续事项
 

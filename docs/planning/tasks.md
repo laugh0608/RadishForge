@@ -25,7 +25,7 @@
 | M1-03 | TOP-WORKBENCH | 项目 / 组件 / 仓库关联和代码只读页面 | M1-02 的资源只读授权 | REPO-01、UI-01 | 个人项目和代码只读切片已验。固定版 Gitea 上验证关联、重命名、转移、重名替换、失权与删除；桌面和窄屏覆盖主要交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md) |
 | M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 单仓库分支切片已验。固定版 Gitea 原生推送可验签入队；已验重复和乱序、租约接管、漏投递周期恢复、服务重启和真实失权后有界失败。 [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) |
 | M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1-02 会话、绑定与资源只读授权，M1-03 组件仓库定位，写入另核 [Issue 写授权](../architecture/identity-access.md#issue-写授权) | ISSUE-01 | 已完成。只读列表和详情、独立写授权、普通用户创建、标题正文编辑及评论读取和发表已验。评论覆盖原文安全显示、实际失权、并发防重和超时回查。关闭与重开已验普通协作者、重复请求、并发、撤权和超时回读。 [状态实测](../records/2026-12-15-m2-issue-state.md) · [只读实测](../records/2026-12-11-m2-issue-read.md) · [创建实测](../records/2026-12-11-m2-issue-create.md) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [评论实测](../records/2026-12-11-m2-issue-comments.md) |
-| M2-02 | TOP-WORKBENCH | 标签 / 负责人 / 里程碑与并发 / 超时交互 | M2-01 | ISSUE-01、UI-01 | 待开始。下一步先做[仓库标签读取与单项增删](../status/current.md#m2-01-接续事项)，再接负责人和里程碑。 |
+| M2-02 | TOP-WORKBENCH | 标签 / 负责人 / 里程碑与并发 / 超时交互 | M2-01 | ISSUE-01、UI-01 | 进行中。已验标签和负责人的仓库目录、单项增删、改名或失权、并发及超时回读。下一步里程碑。 [标签实测](../records/2026-12-15-m2-issue-labels.md) · [负责人实测](../records/2026-12-15-m2-issue-assignees.md) · [里程碑接续](../status/current.md#m2-02-接续事项) |
 | M3-01 | TOP-COMPAT | 工作流触发、运行 / job、取消 / 重跑、日志下载 | M1 会话、仓库定位、事件对账和本路径失权处理，另核 [Runner 准入](m0-s01-baseline.md#runner-resumption)、目标工作流与普通用户权限 | BUILD-01 | 待开始。Actions 用户授权、撤权处理、工作流关联与隔离 Runner 条件未齐。 [开工评估](../records/2026-12-15-m2-issue-state.md#m3-01-开工评估) |
 | M3-02 | TOP-DELIVERY | OCI 镜像来源、Digest、包权限与缺失检测 | M3-01 | ART-01 | 待开始 |
 | M3-03 | TOP-COMPAT | 首批 Action 矩阵及不支持字段行为 | M0-04、M3-01 | COMP-01、COMP-02 | 待开始 |

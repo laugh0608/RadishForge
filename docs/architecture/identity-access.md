@@ -75,7 +75,7 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 ### Issue 写授权
 
-写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文、发表评论及[关闭与重开](workbench-and-issues.md#关闭与重开-issue)。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
+写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文、发表评论、[关闭与重开](workbench-and-issues.md#关闭与重开-issue)、[单项增删仓库标签](workbench-and-issues.md#仓库标签)及[负责人分配与移除](workbench-and-issues.md#负责人分配与移除)。目录可见性和分配权限分别核对。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
 
 ## 权限模型
 
