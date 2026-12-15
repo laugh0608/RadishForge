@@ -17,7 +17,7 @@ Gitea 28.2.0 的[Issue 实测](../records/2026-11-04-m0-issue-validation.md)已�
 5. **错误后也要回读。** 复合编辑可能在 500 前已写标题。失败、冲突和超时后查询当前资源并比较请求字段，明确未确认、部分完成、当前已观察到目标结果等状态，保留草稿及原始原因；不能把错误码当成自动回滚证明，不盲重放写请求或用删除上游对象模拟回滚。关联前检不能消除检查与写入之间的变化，因此结果复核仍是必要边界。
 6. **创建超时不重试。** M0 使用仅属于合成数据的标题 / 正文标记及作者，在固定仓库分页查找并回读详情；唯一匹配只能证明本批观察到的结果。零条、多条、详情变化、拒绝或查询失败均不自动再次 POST，不选择“最新 Issue”。这不是 Gitea 原生幂等键，也不是任意生产请求都能可靠关联的承诺。
 
-`m0_issues.py` 的关联前检、分页及对账函数和真实用例仅用于 M0；原 `m0_issue_faults.py` 在接续 Release 取证时提取为 `m0_response_loss.py`，按操作分别限定 Issue / Release 固定端点、凭据与请求体，并回归 Issue 场景。历史执行源码摘要保持原样。Go 服务、前端草稿 / 部分完成交互、正式授权检查与持久化请求关联尚未实现，需在 M1 / M2 分别验收。
+`m0_issues.py` 的关联前检、分页及对账函数和真实用例仅用于 M0。原 `m0_issue_faults.py` 在接续 Release 取证时提取为 `m0_response_loss.py`，按操作分别限定 Issue / Release 固定端点、凭据与请求体，并回归 Issue 场景。M0 批次将产品授权、回执、草稿及部分完成交互留到 M1 / M2 验收。
 
 ## 差异处理与停止线
 
@@ -32,3 +32,7 @@ Gitea 28.2.0 的[Issue 实测](../records/2026-11-04-m0-issue-validation.md)已�
 保留原始请求轨迹、源码 / 配置摘要和非零退出码；不关闭整个 M0-03、ISSUE-01、COMP 或 M0。上游版本、字段、scope、资源权限或重试方案变化时，重跑相应正向及失败契约。是否接受这些受控边界、调整承诺或选择其他公开接口路径，纳入 M0-S04 既有缺口评审；不因本批记录存在自动进入 M1。
 
 来源：固定提交的[Issue API](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/routers/api/v1/repo/issue.go)、[标签 API](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/routers/api/v1/repo/issue_label.go)、[负责人 API](https://github.com/go-gitea/gitea/blob/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/routers/api/v1/repo/issue_assignee.go)、[公开 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json)。事实以本批真实证据为准。
+
+## 2026-12-11 产品实现接续
+
+Issue 创建与评论使用自有持久化回执抑制同 UUID 的重放。按上游返回的明确编号核对所属对象、作者和提交内容。响应丢失且缺少可靠编号时保留待确认状态，由用户核对 Gitea 中的实际结果。标题与正文编辑基于已读修订比较，保存后回读同一 Issue，区分冲突、部分生效与结果未确认。关闭、重开和分类的产品验收仍按原任务推进。 [回执模型](../architecture/domain-model.md#issue-写入回执) · [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [评论实测](../records/2026-12-11-m2-issue-comments.md)

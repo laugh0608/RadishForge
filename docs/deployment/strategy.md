@@ -33,6 +33,108 @@
 - Runner 注册信息、部署凭据、TLS / OIDC 配置另有受控保管；缓存可丢弃，产品事实不可丢弃。
 - 日志、备份和运行数据分目录，备份不只留在同一磁盘；定义访问与保留策略后实施。
 
+### 自有数据库初始化
+
+对已创建的 RadishForge 专用数据库，由数据库所有者或专用迁移角色使用 `radishforge migrate apply` 建立 `radishforge` schema 和账本。命令对本库获取事务级 advisory lock，核对已应用记录，再在同一事务提交 SQL 与校验和。已有迁移文件按原字节保留。发现未知版本、顺序不符、校验和不符或已有空账本时停止，保留现场。提交回执异常时，先用 `radishforge migrate verify` 只读对账。
+
+给 API 角色授予专用库的 `CONNECT`。首批应用迁移成功后，迁移角色给 API 角色授予 schema 的 `USAGE` 和迁移账本的 `SELECT`。例如 API 角色名为 `radishforge_api` 时执行以下 SQL。
+
+```sql
+GRANT USAGE ON SCHEMA radishforge TO radishforge_api;
+GRANT SELECT ON TABLE radishforge.schema_migrations TO radishforge_api;
+```
+
+迁移角色凭据只交给迁移进程。API 使用自己的 `RADISHFORGE_DATABASE_URL_FILE`，启动过程不执行 DDL，由就绪探针只读确认连接和账本。数据库地址、角色或权限需调整时先验证实际目标。 [运行命令](../../README.md#接入自有-postgresql) · [迁移入口](../../migrations/migrations.go)
+
+### 启用 OIDC 会话
+
+由迁移角色应用当前迁移并只读核验。为 API 角色补充两张自有会话表的权限，保持应用角色没有 schema 创建权限。以下角色名与上一节一致。
+
+```sql
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.oidc_logins TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.auth_sessions TO radishforge_api;
+GRANT UPDATE (idle_expires_at) ON TABLE radishforge.auth_sessions TO radishforge_api;
+```
+
+将发行方配置和客户端秘密通过进程的受限文件注入。部署反向代理保留浏览器 Host，并使用确切的 HTTPS 工作台 origin。回调访问日志剔除查询参数。 [OIDC 配置与会话合同](../architecture/identity-access.md#oidc-配置与会话合同)
+
+### 启用 Gitea 账号绑定
+
+迁移角色应用当前迁移后，为 API 角色补充绑定事务与记录的最小权限。升级时，`0007_gitea_unbind.sql` 给已有绑定分配标识。部署提供解绑的 API 前，须为原 API 角色补 `identity_bindings` 的 `DELETE` 权限。Gitea 使用独立数据库和角色。 [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [解绑迁移](../../migrations/0007_gitea_unbind.sql)
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.gitea_binding_flows TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.identity_bindings TO radishforge_api;
+```
+
+在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/m0/gitea-auth-profile.json)
+
+### 启用 Gitea 资源只读授权
+
+应用 `0004_gitea_resource_grants.sql` 后，为同一 API 角色授予授权记录的最小权限。已有会话和绑定可继续使用，用户分别开启自己的资源只读授权。 [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radishforge_api;
+```
+
+在已绑定的 Gitea 实例注册另一 confidential client，要求用户同意，登记 `<工作台 origin>/api/v1/auth/gitea/resource/callback`，并从回调访问日志剔除查询参数。回读 `[security] DISABLE_QUERY_AUTH_TOKEN = true` 和 `[oauth2] INVALIDATE_REFRESH_TOKENS = true`。`RADISHFORGE_GITEA_RESOURCE_CONFIG_FILE` 指向受限 JSON，字段为该客户端的 `client_id`、`client_secret` 和独立密钥文件的 `key_file`。资源授权复用绑定实例的 HTTPS origin、CA 与版本检查。
+
+密钥文件只允许所有者读取，保存 `active_key_id` 与 `keys` 对象，键 ID 使用小写字母、数字及连字符，每个值为随机 32 字节标准 Base64。密钥与数据库分别保管和备份。切换活动密钥时先将新旧密钥分发到各 API 进程，再设定同一活动 ID。重新授权或成功刷新会用活动密钥写入，仍有旧记录时保留其密钥。缺失密钥或密文无法认证时，读取会被拒绝，用户可在工作台停用并重新授权。 [权限与失败边界](../architecture/identity-access.md#资源只读授权与本地停用)
+
+### 启用个人项目和仓库浏览
+
+在资源只读授权已配置的工作台应用 `0005_projects.sql`，为 API 角色授予下列权限。项目关联保存在自有数据库，仓库访问继续使用当前 Gitea 用户授权。 [工作台行为](../architecture/workbench-and-issues.md#个人项目与代码只读)
+
+```sql
+GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;
+```
+
+<a id="启用-issue-创建"></a>
+
+### 启用 Issue 写入
+
+应用并核验当前迁移。`0008_issue_creation.sql` 将已有资源授权保留为 `resource_read`，其密文继续使用原读取密钥。`0009_issue_comment_requests.sql` 扩展写入请求记录以支持评论，保留已有 Issue 创建回执和已授予的表权限。新安装为受限 API 角色授予下列权限，并沿用已有授权表的权限。 [写授权迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.issue_write_requests TO radishforge_api;
+```
+
+启用资源只读授权后，在同一 Gitea 实例为 Issue 写入注册独立 confidential client，登记 `<工作台 origin>/api/v1/auth/gitea/issue-write/callback`，允许用户显式同意，从回调访问日志剔除查询参数。将 `client_id`、`client_secret` 与受限 `key_file` 按现有资源授权格式放入 `RADISHFORGE_GITEA_ISSUE_WRITE_CONFIG_FILE` 指定的文件。现有读授权客户端和绑定客户端各用自己的回调。 [授权用途与停用](../architecture/identity-access.md#issue-写授权)
+
+### 启用 Gitea 事件与对账
+
+由迁移角色应用 `0006_gitea_events.sql` 后，授权服务角色读写事件表。清理仅针对超过七天的回执和已结束任务，每次周期查询每表最多清理 500 条。 [迁移](../../migrations/0006_gitea_events.sql) · [事件处理合同](../architecture/overview.md#首个事件与对账切片)
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.event_sources TO radishforge_api;
+GRANT SELECT, INSERT, DELETE ON TABLE radishforge.event_inbox TO radishforge_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.event_jobs TO radishforge_api;
+```
+
+为只读对账创建独立的普通读取身份，仅允许读取登记目标，按固定版 Gitea 的 `read:repository` scope 发放 Token。Webhook secret 使用独立随机值，至少 32 个可打印 ASCII 字符。两个凭据各自放在单行文件中，文件只允许所有者访问。设置 `RADISHFORGE_GITEA_EVENTS_CONFIG_FILE` 指向含以下字段的 JSON。使用私有 CA 时提供 `ca_file`，系统受信 CA 的站点可省略该字段。周期默认 1 分钟，允许 5 秒到 24 小时。
+
+```json
+{
+  "instance_id": "forge-main",
+  "origin": "https://forge.example.test",
+  "repository_id": 17,
+  "branch": "main",
+  "webhook_secret_file": "/run/secrets/forge-webhook",
+  "read_token_file": "/run/secrets/forge-read-token",
+  "ca_file": "/etc/radishforge/forge-ca.pem",
+  "reconcile_interval": "1m"
+}
+```
+
+在登记仓库配置原生 Gitea Webhook，使用 JSON POST，事件选 Push，使用相同的签名密钥。接收地址是部署提供的 HTTPS 入口下的 `/api/v1/webhooks/gitea/forge-main`。Gitea 28.2.0 的 `[security] ALLOWED_HOST_LIST` 只授权实际接收目标，私有出站地址使用明确的允许 IP。启动 Go 服务后，该实例的队列由同一进程后台领取。
+
+```bash
+radishforge events status
+radishforge events reconcile
+```
+
+`status` 读取已登记来源、最近成功观测、最近检查错误、下次周期和最近任务。仅向可使用部署配置的操作员提供。看到旧 SHA 且存在近期错误时，以最近成功时间判断陈旧程度。`reconcile` 仅请求一次新的后台只读查询，成功回执表示已入队或已并入待处理工作。之后用 `status` 查看实际结果。
+
 ## 安装与升级顺序
 
 首次空环境：配置预检 → 创建基础设施 → 显式迁移自有库 → 按上游要求初始化 Gitea → 注册 OIDC / OAuth 与 Runner → 启动工作台 → 健康及完整主路径检查。支持通过独立运维入口完成，不要求先运行 RadishForge 的 CD。

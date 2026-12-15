@@ -1,0 +1,79 @@
+--- a/fixture.py
++++ b/fixture.py
+@@ -16,6 +16,8 @@
+ import time
+ from urllib.parse import quote
+
++from m0_runner_log_readback import inspect_log_response, save_log_readback
++
+ work = Path.cwd()
+ prefix = 'rf-m0-x64'
+ host = 'forge.m0.test'
+@@ -99,7 +101,7 @@
+ def init_api(ip):
+     context = ssl.create_default_context(cafile=str(work / 'ca.crt'))
+
+-    def api(method, path, status=200, /, *, actor=None, data=None, token=None, raw=False, token_receipt=False):
++    def api(method, path, status=200, /, *, actor=None, data=None, token=None, token_receipt=False, log_role=None):
+         con = http.client.HTTPSConnection(host, 3000, timeout=6, context=context)
+         con._create_connection = lambda address, timeout, source_address: socket.create_connection(
+             (ip, address[1]), timeout, source_address)
+@@ -114,11 +116,11 @@
+         try:
+             con.request(method, '/api/v1' + path, json.dumps(data) if data is not None else None, headers)
+             res = con.getresponse()
++            if log_role is not None:
++                return inspect_log_response(res, role=log_role, expected_status=status)
+             payload = res.read(1_000_001)
+             allowed = status if isinstance(status, tuple) else (status,)
+             check(len(payload) <= 1_000_000 and res.status in allowed, f'{method} {path.split("?")[0]} HTTP {res.status}')
+-            if raw:
+-                return payload
+             if token_receipt:
+                 return json.loads(payload).get('token') if payload else res.getheader('token')
+             return json.loads(payload) if payload else None
+@@ -477,23 +479,34 @@
+     task = job_set['jobs'][0]
+     check(task['run_id'] == run['id'] and task['run_attempt'] == 1 and task['runner_id'] == runner_info['id'],
+           'job runner attribution differs')
+-    log_path = root + f'/actions/jobs/{task["id"]}/logs'
+-    log_bytes = request('GET', log_path, actor=reader, raw=True)
+-    outsiders = {key: bool(request('GET', endpoint, 404, actor=outsider, raw=True) is not None)
+-                 for key, endpoint in [('run', run_path), ('attempt', attempt_path), ('log', log_path)]}
+-    marker = f'fixture=m0-toolchain-01 source_sha={source}'
++    evidence['job_container'] = actual_job
+     evidence['inner'] = {'run': run['id'], 'attempt': 1, 'job': task['id'], 'runner': runner_info['id'],
+-                         'conclusion': end['conclusion'], 'job_conclusion': task['conclusion'],
++                         'head_sha': source, 'run_status': end['status'],
++                         'conclusion': end['conclusion'], 'attempt_conclusion': attempt['conclusion'],
++                         'job_status': task['status'], 'job_conclusion': task['conclusion'],
+                          'steps': [{k: s[k] for k in ('name', 'conclusion')} for s in task['steps']],
+-                         'log_sha256': hashlib.sha256(log_bytes).hexdigest(), 'log_bytes': len(log_bytes),
+-                         'marker_seen': marker.encode() in log_bytes, 'outsider_http_404': outsiders,
+                          'repository_id': end['repository']['id'], 'run_repository_id_field': end.get('repository_id')}
+     print('M0_INNER ' + json.dumps(evidence['inner']), flush=True)
++
++    log_path = root + f'/actions/jobs/{task["id"]}/logs'
++    observations = evidence['log_readback'] = {}
++    log_bytes = save_log_readback(observations, 'reader_job_log', role='reader', expected_status=200,
++                                  fetch=lambda: request('GET', log_path, actor=reader, log_role='reader'))
++    for key, path in [('outsider_run', run_path), ('outsider_attempt', attempt_path), ('outsider_job_log', log_path)]:
++        save_log_readback(observations, key, role='outsider', expected_status=404,
++                          fetch=lambda: request('GET', path, 404, actor=outsider, log_role='outsider'))
++    marker = f'fixture=m0-toolchain-01 source_sha={source}'
++    marker_seen = marker.encode() in log_bytes if log_bytes is not None else None
++    observations['reader_job_log']['marker_seen'] = marker_seen
++    print('M0_LOG_READBACK ' + json.dumps(observations), flush=True)
++
+     check(attempt['conclusion'] == end['conclusion'] == task['conclusion'] == 'success', 'inner job did not succeed')
+     check(actual_job is not None, 'actual job container was not observed')
+-    check(marker.encode() in log_bytes and all(s['conclusion'] == 'success' for s in task['steps']),
++    check(marker_seen is True and all(s['conclusion'] == 'success' for s in task['steps']),
+           'checkout and toolchain verification evidence missing')
+-    evidence['job_container'] = actual_job
++    check(all(observations[key]['result'] == 'expected_denial'
++              for key in ('outsider_run', 'outsider_attempt', 'outsider_job_log')),
++          'repository-external readback did not confirm expected denials')
+
+
+ def cleanup():

@@ -1,6 +1,18 @@
 # 工作台与 Issue
 
-状态：产品与页面设计；已有[M0 Issue 上游契约证据](../records/2026-11-04-m0-issue-validation.md)，工作台尚未实现。Web-first，PC、窄屏和键盘均纳入验收。
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑和评论。关闭与重开按 M2 后续切片交付。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+
+## 运行状态
+
+React 工作台通过由 OpenAPI 生成的 TypeScript 客户端同时读取 `/api/v1/health` 和 `/api/v1/ready`。页面显示检查中、正常、数据库未就绪和响应无法确认。用户可手动重新检查，焦点留在按钮，检查完成后由状态区域播报结果。公网生产安装按 M6 验收。 [本地运行入口](../../README.md#本地运行-react-工作台) · [状态页面](../../apps/web/src/StatusPage.tsx)
+
+登录控件通过生成客户端读取 `/api/v1/auth/session`，在登录启用时显示同源提交的登录或退出按钮。登录交给登记的发行方，退出只终止当前工作台会话。 [登录控件](../../apps/web/src/SessionControl.tsx) · [会话合同](identity-access.md#oidc-配置与会话合同)
+
+Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生授权后，回到工作台核对登录名和稳定 ID，选择确认或重新授权。成功后显示已绑定账号及仓库访问另行授权的提示。 [绑定控件](../../apps/web/src/GiteaBinding.tsx) · [浏览器实测](../records/2026-11-30-m1-gitea-binding.md)
+
+解绑前显示影响范围，键盘焦点先进入取消按钮。确认后回到账号区，工作台会话与原项目关联保留，重新绑定后须单独授权才能恢复私有仓库读取。 [解绑实测](../records/2026-12-07-m1-gitea-unbind.md)
+
+资源只读区域在已确认绑定且服务启用时显示。用户可开启独立授权，输入所有者和仓库名称读取该仓库，并在工作台停用。授权回调返回后焦点移至授权标题。当前仓库权限由 Gitea 实时判定。加载、权限拒绝和权限无法确认分别显示，停用时说明上游撤销状态。 [资源只读控件](../../apps/web/src/GiteaResource.tsx) · [浏览器实测](../records/2026-12-07-m1-gitea-resource-read.md)
 
 ## 导航与页面
 
@@ -13,6 +25,38 @@
 ```
 
 项目概览围绕“提交 → 构建 → 制品 → Release → 部署”显示可追溯关联。Issue / PR 链接保留仓库上下文，不把数字编号当全局 ID。复杂 PR 评审、冲突处理和实时日志提供原生入口，并保持当前项目与底座来源可辨认。
+
+### 个人项目与代码只读
+
+已绑定账号的用户可以创建自己的项目，为项目添加多个组件，并按 Gitea 仓库的所有者和名称发起关联。项目和组件名称分别在所属身份及项目内唯一。RadishForge 只保存本地名称、Gitea 实例和验证后的仓库稳定 ID。新关联需要当前用户在线读权限；稍后重名的仓库需要显式建立自己的关联。 [领域模型](domain-model.md) · [项目迁移](../../migrations/0005_projects.sql)
+
+代码页面按关联的实例与稳定 ID 解析当前仓库名，访问目录、文本文件、分支、Tag 和提交。分支、Tag 和提交可按其返回的 commit SHA 打开文件。文件预览只显示受限的 UTF-8 纯文本，二进制及特殊条目可见但不作普通文本处理。原生 PR 链接由已配置的 Gitea origin 和当前仓库名构造。 [自有 API](../../api/openapi.json)
+
+工作台每次打开均验证项目归属和当前 Gitea 权限。Gitea 无法按组件关联的仓库稳定 ID 返回对象时，页面统一提示失联或无权访问。权限、授权版本或仓库名称在读取期间变化时丢弃结果。浏览器刷新、切换路径或重新检查时重新请求，保存项目关联不保存仓库权限或代码。 [REPO-01](../planning/acceptance.md)
+
+## 组件 Issue 只读入口
+
+从个人项目选择组件，再打开 Issue。默认显示打开的 Issue，可切换至已关闭列表并翻页，每页最多 20 条。详情按当前仓库内的 Issue 编号读取，返回列表时恢复筛选和页码。正文按纯文本展示。加载、空列表、授权失效与网络错误分开显示，重新读取时先清除旧结果。 [自有 API](../../api/openapi.json) · [Issue 只读实测](../records/2026-12-11-m2-issue-read.md)
+
+Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 ID 和用户已有的 `resource_read` 授权访问 Gitea 公开 API。列表明确请求 `type=issues`，详情拒绝 PR 编号。上游返回的 Issue 必须属于该稳定仓库 ID，回传前再复核仓库名称及本地授权版本。Issue 内容按请求读取，Gitea 保存权威数据。 [只读实现](../../internal/identity/repository_issues.go)
+
+## 创建 Issue 与核对结果
+
+普通用户先在 Gitea 账号区同意独立 Issue 写授权，再从项目组件的 Issue 视图提交标题和正文。服务端校验项目归属、当前账号和稳定仓库 ID，Gitea 执行仓库和 Issue 单元的实际权限判断。分类和分配仍按 M2-02 的验收推进。Gitea 返回 201 后，服务按返回编号回读详情，核对仓库、作者、标题与正文，再显示创建成功。 [Issue 写授权](identity-access.md#issue-写授权) · [创建实测](../records/2026-12-11-m2-issue-create.md)
+
+工作台在发送 POST 前用 PostgreSQL 记下请求 UUID、目标仓库、操作人、正文及标题摘要和处理状态。相同请求 UUID 只能认领一次，同仓库对当前工作台身份最多有一条处理中或待确认的请求。已收到可靠的 Gitea 编号时持久记录该编号，查询结果时仅按这个编号回读；响应丢失且没有编号时保留“结果待确认”，用户可刷新列表核对。该状态下仍保留当前草稿，确认已人工核对后才开放新请求。自有请求记录保存操作事实，Issue 正文和状态由 Gitea 管理。 [自有 API](../../api/openapi.json) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
+
+## 编辑 Issue 标题与正文
+
+从 Issue 详情打开编辑，使用已有的独立 Issue 写授权，Gitea 决定当前用户的实际编辑权限。工作台提交已读修订和修改字段。服务按仓库与 Issue 对同一时间的工作台编辑取锁，比较当前 Issue 的身份、标题、正文及正文版本，再发送 PATCH。只改标题时仅发送标题，修改正文时同时发送已核对的 `content_version`，空字符串可清空正文。Gitea 的正文版本保护适用于正文，外部渠道对标题的并发修改仍可能发生在前检与写入之间。 [自有 API](../../api/openapi.json) · [Gitea 编辑接口](https://docs.gitea.com/api/operations/issue-edit-issue/)
+
+版本不符时返回 409。PATCH 后回读同一 Issue，分别报告已核对保存、已观察到请求值、部分生效、拒绝和结果待确认。状态未确认时保留草稿，提供只读回查。用户采用当前版本继续编辑时，保留草稿中改过的字段，并合入当前版本中用户未改的字段。再次写入由用户确认保存触发。 [编辑实测](../records/2026-12-11-m2-issue-edit.md) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
+
+## Issue 评论与提交回查
+
+Issue 详情通过资源只读授权读取 Gitea 的评论端点，显示作者、时间和正文原文。此端点按 Issue 返回整组评论，超过现有上游响应上限时工作台提示无法读取，并保留 Gitea 原生 Issue 入口。发表评论沿用独立 Issue 写授权，Gitea 校验当前用户与 Issue 的实际权限。评论正文按文本渲染，Markdown 原文随写入保存在 Gitea。 [Gitea 评论列表](https://docs.gitea.com/api/operations/issue-get-comments/) · [评论实测](../records/2026-12-11-m2-issue-comments.md)
+
+评论提交携带请求 UUID 和已读的稳定 Issue ID。写前登记回执，同一工作台用户在同一 Issue 同时只有一条处理中或待确认请求。拿到 Gitea 评论 ID 后，回查该评论的目标 Issue、作者和正文摘要。响应丢失且缺少编号时保留待确认状态与当前页面草稿，由用户刷新讨论核对。重新提交同一 UUID 只读取原回执。确认已人工核对后，用户可以发起新的评论请求。 [评论 API](../../api/openapi.json) · [失败回查决定](../adr/0004-issue-validation-and-reconciliation.md)
 
 ## Issue 首版契约
 

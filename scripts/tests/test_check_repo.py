@@ -1,5 +1,6 @@
 """Mutation tests for governance failures; fixtures never initialize Git."""
 import importlib.util
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -49,6 +50,27 @@ class GovernanceFailures(unittest.TestCase):
         errors = self.errors()
         self.assertTrue(any('BOM, CR' in e for e in errors))
         self.assertTrue(any('no-such-file.md' in e for e in errors))
+
+    def test_architecture_map_drift(self):
+        path = self.root / 'docs/architecture/architecture-map.html'
+        original = path.read_text()
+        head, marker, tail = original.partition('<script type="application/json" id="map-data">')
+        raw, end, rest = tail.partition('</script>')
+        for expected in ('cyclic parent', 'upstream reference', 'missing source file', 'task coverage'):
+            with self.subTest(expected=expected):
+                model = json.loads(raw)
+                node = next(n for n in model['nodes'] if n['id'] == model['focus'])
+                if expected == 'cyclic parent':
+                    leaf = next(n for n in model['nodes'] if n['parent'] and not n['id'].startswith('TOP-'))
+                    leaf['parent'] = leaf['id']
+                elif expected == 'upstream reference':
+                    node['upstream']['missing-node'] = 'input'
+                elif expected == 'missing source file':
+                    next(iter(model['sources'].values()))['href'] = 'missing.md'
+                else:
+                    node['tasks'].append('M999-99')
+                path.write_text(head + marker + json.dumps(model, ensure_ascii=False) + end + rest)
+                self.assertTrue(any(expected in error for error in self.errors()))
 
     def test_policy_weakening(self):
         p = self.root / '.github/rulesets/master-protection-ci.json'

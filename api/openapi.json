@@ -1,0 +1,1499 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RadishForge API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check HTTP service liveness",
+        "description": "A successful response confirms that the HTTP service can handle requests. Dependency readiness is evaluated separately.",
+        "responses": {
+          "200": {
+            "description": "The HTTP service is responding.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "ok"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "startLogin",
+        "summary": "Start an OIDC login from the workbench origin",
+        "responses": {
+          "303": { "description": "Navigate to the configured issuer." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "A login transaction could not be started." }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/callback": {
+      "get": {
+        "operationId": "completeOIDCLogin",
+        "summary": "Validate the OIDC authorization response and establish a workbench session",
+        "description": "The issuer sends either an authorization code or an error. A successful callback sets the workbench session cookie and redirects to the workbench.",
+        "parameters": [
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "error", "in": "query", "schema": { "type": "string" } },
+          { "name": "iss", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "303": { "description": "Session established. Navigate back to the workbench." },
+          "400": { "description": "The callback is invalid, expired or already consumed." },
+          "401": { "description": "The issuer denied login or the identity could not be verified." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "The issuer or workbench session store is unavailable." }
+        }
+      }
+    },
+    "/api/v1/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Read the current workbench session state",
+        "responses": {
+          "200": {
+            "description": "Login availability and authentication state. Provider tokens are kept outside this response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["login_enabled", "authenticated"],
+                  "properties": {
+                    "login_enabled": { "type": "boolean" },
+                    "authenticated": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "description": "The request host does not match the workbench." },
+          "503": { "description": "The workbench session could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "endSession",
+        "summary": "End the local workbench session",
+        "responses": {
+          "303": { "description": "The workbench session has ended. Navigate back to the workbench." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "OIDC login is not configured." },
+          "503": { "description": "The workbench could not confirm that the session ended." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea": {
+      "get": {
+        "operationId": "getGiteaBinding",
+        "summary": "Read the confirmed or pending Gitea account for this workbench session",
+        "responses": {
+          "200": {
+            "description": "The configured instance and any visible account binding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["instance_id"],
+                  "properties": {
+                    "instance_id": { "type": "string" },
+                    "binding_id": { "type": "string", "format": "uuid", "description": "Identifies this confirmed binding for explicit unlinking." },
+                    "binding": {
+                      "type": "object",
+                      "required": ["user_id", "login"],
+                      "properties": { "user_id": { "type": "string" }, "login": { "type": "string" } }
+                    },
+                    "candidate": {
+                      "type": "object",
+                      "required": ["user_id", "login", "confirmation"],
+                      "properties": {
+                        "user_id": { "type": "string" },
+                        "login": { "type": "string" },
+                        "confirmation": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request host does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "503": { "description": "The binding or workbench session could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/start": {
+      "post": {
+        "operationId": "startGiteaBinding",
+        "summary": "Start identity-only authorization at the configured Gitea instance",
+        "responses": {
+          "303": { "description": "Navigate to Gitea to verify the selected account." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The current state does not allow a new binding." },
+          "503": { "description": "The instance or binding could not be verified." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/callback": {
+      "get": {
+        "operationId": "completeGiteaAuthorization",
+        "summary": "Validate the Gitea response and prepare an account for explicit confirmation",
+        "parameters": [
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "schema": { "type": "string" } },
+          { "name": "error", "in": "query", "schema": { "type": "string" } },
+          { "name": "iss", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "303": { "description": "Navigate back to the candidate account for review." },
+          "400": { "description": "The callback is invalid, expired or already consumed." },
+          "401": { "description": "The session, grant or Gitea identity was rejected." },
+          "403": { "description": "The request host does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The current binding request changed or expired during verification." },
+          "503": { "description": "Gitea or the workbench store is unavailable." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/confirm": {
+      "post": {
+        "operationId": "confirmGiteaBinding",
+        "summary": "Save the reviewed Gitea account for this workbench identity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["confirmation"],
+                "properties": { "confirmation": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": { "description": "Binding saved. Navigate back to the workbench." },
+          "400": { "description": "The confirmation is invalid." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The candidate changed, expired or the account is already claimed." },
+          "503": { "description": "The workbench could not confirm that the binding was saved." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/unbind": {
+      "post": {
+        "operationId": "unbindGiteaAccount",
+        "summary": "Remove the confirmed Gitea account and its local resource grant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["binding_id"],
+                "properties": { "binding_id": { "type": "string", "format": "uuid" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "303": { "description": "The local binding was removed. Navigate back to the workbench." },
+          "400": { "description": "The unlink confirmation is invalid." },
+          "401": { "description": "An active workbench session is required." },
+          "403": { "description": "The request origin does not match the workbench." },
+          "404": { "description": "Gitea account binding is not configured." },
+          "409": { "description": "The reviewed binding no longer exists or has changed." },
+          "503": { "description": "The workbench could not confirm that the binding was removed." }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource": {
+      "get": {
+        "operationId": "getGiteaResourceAuthorization",
+        "summary": "Read the workbench status of the current account's Gitea resource authorization",
+        "responses": {
+          "200": {
+            "description": "Local authorization status and the separately reported upstream revocation status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status", "upstream_status"],
+                  "properties": {
+                    "status": {"type": "string", "enum": ["not_authorized", "authorizing", "verifying", "active", "refreshing", "stopped", "reauthorize", "unknown"]},
+                    "upstream_status": {"type": "string", "const": "unknown"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request host does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed Gitea account is required."},
+          "503": {"description": "Authorization status could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/start": {
+      "post": {
+        "operationId": "startGiteaResourceAuthorization",
+        "summary": "Ask Gitea for resource read authorization using a dedicated client",
+        "responses": {
+          "303": {"description": "Navigate to Gitea to authorize access."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed binding is required or the current grant is active or refreshing."},
+          "503": {"description": "The authorization flow could not be started."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/callback": {
+      "get": {
+        "operationId": "completeGiteaResourceAuthorization",
+        "summary": "Verify Gitea's authorization response and save the encrypted user credentials",
+        "parameters": [
+          {"name": "state", "in": "query", "required": true, "schema": {"type": "string"}},
+          {"name": "code", "in": "query", "schema": {"type": "string"}},
+          {"name": "error", "in": "query", "schema": {"type": "string"}},
+          {"name": "iss", "in": "query", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "303": {"description": "Authorization saved. Navigate back to the workbench."},
+          "400": {"description": "The callback is invalid, expired, consumed or stopped."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin, Gitea account or resource grant was rejected."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "The binding is missing or authorization changed during verification."},
+          "503": {"description": "The provider or the authorization result could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/stop": {
+      "post": {
+        "operationId": "stopGiteaResourceAuthorization",
+        "summary": "Stop the local grant and discard saved Gitea credentials",
+        "responses": {
+          "303": {"description": "The workbench has no usable resource authorization. Upstream revocation is unverified."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The request origin does not match the workbench."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "A confirmed Gitea account is required."},
+          "503": {"description": "The local stop could not be verified."}
+        }
+      }
+    },
+    "/api/v1/auth/gitea/issue-write": {
+      "get": {
+        "operationId": "getGiteaIssueWriteAuthorization",
+        "summary": "Read local Issue write authorization status",
+        "responses": {
+          "200": {
+            "description": "The status of the distinct Issue write grant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiteaIssueWriteGrant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/issue-write/start": {
+      "post": {
+        "operationId": "startGiteaIssueWriteAuthorization",
+        "summary": "Redirect to the dedicated Issue write OAuth client",
+        "responses": {
+          "303": {
+            "description": "Navigate to Gitea to authorize Issue access."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/issue-write/callback": {
+      "get": {
+        "operationId": "completeGiteaIssueWriteAuthorization",
+        "summary": "Complete separate Issue write consent and save encrypted credentials",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Grant saved. Navigate to the workbench."
+          },
+          "400": {
+            "description": "Invalid or expired callback."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/issue-write/stop": {
+      "post": {
+        "operationId": "stopGiteaIssueWriteAuthorization",
+        "summary": "Stop the local Issue write grant",
+        "responses": {
+          "303": {
+            "description": "Local Issue write authorization was stopped."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/auth/gitea/resource/repository": {
+      "get": {
+        "operationId": "readGiteaResourceRepository",
+        "summary": "Read one repository's metadata using the current Gitea account's permission",
+        "parameters": [
+          {"name": "owner", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}},
+          {"name": "repo", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Repository metadata obtained using the user's live authorization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "full_name", "private"],
+                  "properties": {
+                    "id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                    "full_name": {"type": "string"},
+                    "private": {"type": "boolean"}
+                  }
+                }
+              }
+            }
+          },
+          "400": {"description": "The repository owner or name is invalid."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "Access was denied or Gitea did not expose the requested repository or credential."},
+          "404": {"description": "Resource authorization is not configured."},
+          "409": {"description": "Binding or usable resource authorization is missing, changing or stopped."},
+          "503": {"description": "Repository access or authorization could not be verified."}
+        }
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "List projects owned by the current workbench identity",
+        "responses": {
+          "200": {
+            "description": "The requested workbench data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more request fields are invalid."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin validation failed or Gitea denied repository access."
+          },
+          "404": {
+            "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+          },
+          "503": {
+            "description": "The project store or Gitea response could not be verified."
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            },
+            "description": "Opaque cursor from next_after."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createProject",
+        "summary": "Create a project for the current workbench identity",
+        "responses": {
+          "201": {
+            "description": "The requested workbench data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more request fields are invalid."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin validation failed or Gitea denied repository access."
+          },
+          "404": {
+            "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+          },
+          "503": {
+            "description": "The project store or Gitea response could not be verified."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}": {
+      "get": {
+        "operationId": "getProject",
+        "summary": "Read one owned project and a page of its components",
+        "responses": {
+          "200": {
+            "description": "The requested workbench data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more request fields are invalid."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin validation failed or Gitea denied repository access."
+          },
+          "404": {
+            "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+          },
+          "503": {
+            "description": "The project store or Gitea response could not be verified."
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            },
+            "description": "Opaque cursor from next_after."
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/components": {
+      "post": {
+        "operationId": "addProjectComponent",
+        "summary": "Link a component to the stable ID of a repository the current user can access",
+        "responses": {
+          "201": {
+            "description": "The requested workbench data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more request fields are invalid."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin validation failed or Gitea denied repository access."
+          },
+          "404": {
+            "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+          },
+          "503": {
+            "description": "The project store or Gitea response could not be verified."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "owner",
+                  "repo"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "repo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/repository": {
+      "get": {
+        "operationId": "readProjectRepository",
+        "summary": "Read Gitea code and references through the stored repository ID with live user permission",
+        "responses": {
+          "200": {
+            "description": "The requested workbench data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRepositoryCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "One or more request fields are invalid."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin validation failed or Gitea denied repository access."
+          },
+          "404": {
+            "description": "Projects are disabled, the owned project or component is absent, or repository code is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization is unavailable or changing, or this name already exists in the requested scope."
+          },
+          "503": {
+            "description": "The project store or Gitea response could not be verified."
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "files",
+                "branches",
+                "tags",
+                "commits"
+              ]
+            },
+            "description": "Defaults to files."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "Repository-relative code path in the files view."
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+            },
+            "description": "Optional immutable commit ID for files or commits."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "description": "One-based page for branches, tags or commits."
+          }
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues": {
+      "post": {
+        "operationId": "createProjectIssue",
+        "summary": "Create an Issue with the user's dedicated write grant and a durable request ID",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIssueDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Gitea created the Issue and a separate read confirmed the submitted fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "An existing request receipt or a definitively rejected attempt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is sending or its upstream outcome is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid component, request UUID, title or body."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      },
+      "get": {
+        "operationId": "listProjectIssues",
+        "summary": "List Issues in the component repository with the current user's Gitea access",
+        "parameters": [
+          {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "state", "in": "query", "schema": {"$ref": "#/components/schemas/IssueState"}, "description": "Defaults to open."},
+          {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}, "description": "One-based page of up to 20 Issues."}
+        ],
+        "responses": {
+          "200": {"description": "The Issue page, excluding pull requests.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssuePage"}}}},
+          "400": {"description": "Invalid component, state or page."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+          "404": {"description": "Projects are disabled or the owned project or component is absent."},
+          "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+          "503": {"description": "The project store or Gitea response could not be verified."}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}": {
+      "patch": {
+        "operationId": "editProjectIssue",
+        "summary": "Edit Issue title or body with a checked snapshot and reconcile the same Issue",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IssueNumber"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIssueEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The requested values were confirmed by readback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Only part of the request was observed, or its outcome is still uncertain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, unsupported edit fields or an upstream validation rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "Origin, upstream account or Issue edit permission was rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The grant, owned component or Issue is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Issue changed or another edit is in progress, or the grant has changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The upstream precondition failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Gitea rejected the request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Gitea rejected edits to the archived repository.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueEditResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Issue or access could not be verified before sending the edit."
+          }
+        }
+      },
+      "get": {
+        "operationId": "readProjectIssue",
+        "summary": "Read an Issue by its number in the component repository",
+        "parameters": [
+          {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}},
+          {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}
+        ],
+        "responses": {
+          "200": {"description": "The Issue, including its original body text.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueDetail"}}}},
+          "400": {"description": "Invalid project, component or Issue number, or an unexpected query parameter."},
+          "401": {"description": "An active workbench session is required."},
+          "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
+          "404": {"description": "The owned component or Issue is unavailable, including numbers used by pull requests."},
+          "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+          "503": {"description": "The project store or Gitea response could not be verified."}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issue-creation": {
+      "get": {
+        "operationId": "getLatestProjectIssueCreation",
+        "summary": "Read the latest Issue creation and check a known Gitea issue number when needed",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest Issue creation state or idle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Sending or awaiting confirmation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid component or query."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issue-creation/{request_id}": {
+      "get": {
+        "operationId": "getProjectIssueCreation",
+        "summary": "Check one Issue creation request without creating another Issue",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IssueRequestID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The persisted request state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Sending or awaiting confirmation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid component or request ID."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issue-creation/acknowledge": {
+      "post": {
+        "operationId": "acknowledgeProjectIssueCreation",
+        "summary": "Record explicit confirmation that the user reviewed a pending outcome",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectID"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCreationAcknowledgment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current state after the check or acknowledgment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The original request is still sending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCreation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid confirmation or request ID."
+          },
+          "401": {
+            "description": "An active workbench session is required."
+          },
+          "403": {
+            "description": "The workbench origin was rejected or the current user lacks access."
+          },
+          "404": {
+            "description": "Authorization is not configured or the owned resource is unavailable."
+          },
+          "409": {
+            "description": "Binding or authorization changed, or an Issue creation request conflicts."
+          },
+          "503": {
+            "description": "The authorization, upstream result or local state could not be verified."
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comments": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "get": {
+        "operationId": "listProjectIssueComments", "summary": "Read the Issue discussion from Gitea",
+        "responses": {
+          "200": {"description": "The scoped Issue discussion.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueDiscussion"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      },
+      "post": {
+        "operationId": "createProjectIssueComment", "summary": "Publish a comment at most once per durable request UUID",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectIssueCommentDraft"}}}},
+        "responses": {
+          "201": {"description": "The comment was confirmed by readback.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "get": {
+        "operationId": "getLatestProjectIssueCommentCreation", "summary": "Read the current comment request",
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/{request_id}": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}, {"name": "request_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueRequestID"}}],
+      "get": {
+        "operationId": "getProjectIssueCommentCreation", "summary": "Check one comment request without sending another comment",
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/comment-creation/acknowledge": {
+      "parameters": [{"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/ProjectID"}}, {"name": "number", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/IssueNumber"}}],
+      "post": {
+        "operationId": "acknowledgeProjectIssueCommentCreation", "summary": "Record explicit review of an uncertain comment",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCreationAcknowledgment"}}}},
+        "responses": {
+          "200": {"description": "The durable request state.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "202": {"description": "Sending or awaiting confirmation.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IssueCommentCreation"}}}},
+          "400": {"$ref": "#/components/responses/IssueComment400"}, "401": {"$ref": "#/components/responses/IssueComment401"}, "403": {"$ref": "#/components/responses/IssueComment403"},
+          "404": {"$ref": "#/components/responses/IssueComment404"}, "409": {"$ref": "#/components/responses/IssueComment409"}, "503": {"$ref": "#/components/responses/IssueComment503"}
+        }
+      }
+    },
+    "/api/v1/webhooks/gitea/{instance}": {
+      "post": {
+        "operationId": "receiveGiteaPush",
+        "summary": "Receive a signed push notification for an explicitly registered Gitea repository and branch",
+        "description": "The native Gitea signature covers the raw JSON body. The acknowledged delivery and reconciliation work are persisted before HTTP 202.",
+        "parameters": [
+          {"name": "instance", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"}},
+          {"name": "X-Gitea-Delivery", "in": "header", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "X-Gitea-Event", "in": "header", "required": true, "schema": {"type": "string", "const": "push"}},
+          {"name": "X-Gitea-Signature", "in": "header", "required": true, "schema": {"type": "string", "pattern": "^[A-Fa-f0-9]{64}$"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["repository", "ref", "before", "after"],
+                "properties": {
+                  "repository": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {"id": {"type": "integer", "format": "int64", "minimum": 1}}
+                  },
+                  "ref": {"type": "string"},
+                  "before": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"},
+                  "after": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Delivery durably accepted or identified as an exact duplicate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "enum": ["accepted", "duplicate"]}}
+                }
+              }
+            }
+          },
+          "204": {"description": "Signed push from the registered repository for a different reference."},
+          "400": {"description": "Malformed push or delivery headers."},
+          "401": {"description": "The raw-body signature was rejected."},
+          "403": {"description": "The signed delivery is outside the registered repository."},
+          "404": {"description": "No webhook receiver is configured for the given instance."},
+          "409": {"description": "The same delivery identifier has a different body digest."},
+          "413": {"description": "The body exceeds 1 MiB."},
+          "415": {"description": "Native JSON Gitea deliveries are required."},
+          "422": {"description": "The signed event type is unsupported."},
+          "503": {"description": "Persistence could not be confirmed."}
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Check database readiness",
+        "responses": {
+          "200": {
+            "description": "The configured PostgreSQL database has the expected migration history.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "ok"}}
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database cannot be verified with the expected migration history.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {"type": "string", "const": "no-store"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status"],
+                  "properties": {"status": {"type": "string", "const": "unavailable"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "IssueComment400": {"description": "Invalid Issue number, request ID or comment text."}, "IssueComment401": {"description": "An active workbench session is required."},
+      "IssueComment403": {"description": "Origin or repository access was denied."}, "IssueComment404": {"description": "Issue, request or authorization is unavailable."},
+      "IssueComment409": {"description": "The binding or target Issue changed, or another request is pending."},
+      "IssueComment503": {"description": "The server could not verify the Issue discussion or write request."}
+    },
+    "schemas": {
+      "ProjectIssueComment": {"type": "object", "additionalProperties": false, "required": ["id", "author", "body", "created_at"], "properties": {"id": {"$ref": "#/components/schemas/ProjectID"}, "author": {"type": "string"}, "body": {"type": "string"}, "created_at": {"type": "string", "format": "date-time"}}},
+      "ProjectIssueDiscussion": {"type": "object", "additionalProperties": false, "required": ["issue_id", "comments"], "properties": {"issue_id": {"$ref": "#/components/schemas/ProjectID"}, "comments": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueComment"}}}},
+      "ProjectIssueCommentDraft": {"type": "object", "additionalProperties": false, "required": ["request_id", "issue_id", "body"], "properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"}, "issue_id": {"$ref": "#/components/schemas/ProjectID"}, "body": {"type": "string", "minLength": 1, "maxLength": 32768}}},
+      "IssueCommentCreation": {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"type": "string", "enum": ["idle", "sending", "unknown", "created", "rejected", "acknowledged"]}, "request_id": {"$ref": "#/components/schemas/IssueRequestID"}, "comment_id": {"$ref": "#/components/schemas/ProjectID"}}},
+      "IssueEditResult": {"type": "object","additionalProperties": false,"required": ["status"],"properties": {"status": {"type": "string","enum": ["saved","observed","conflict","partial","unconfirmed","rejected"]},"reason": {"type": "string","enum": ["stale_snapshot","edit_in_progress","timeout","upstream_error","transport_error","response_error","denied","upstream_conflict","upstream_rejected","readback_unconfirmed"]},"upstream_status": {"type": "integer","minimum": 100,"maximum": 599},"current": {"$ref": "#/components/schemas/ProjectIssueDetail"}}},
+      "ProjectIssueEdit": {"type": "object","additionalProperties": false,"required": ["revision"],"anyOf": [{"required": ["title"]},{"required": ["body"]}],"properties": {"revision": {"$ref": "#/components/schemas/IssueEditRevision"},"title": {"type": "string","minLength": 1,"maxLength": 255},"body": {"type": "string","maxLength": 32768}}},
+      "IssueEditRevision": {"type": "string","pattern": "^[a-f0-9]{64}$","description": "Opaque revision of the repository, Issue identity, title and body version from the displayed detail."},
+      "IssueContentVersion": {"type": "string","pattern": "^(0|[1-9][0-9]*)$"},
+      "GiteaIssueWriteGrant": {"type": "object","additionalProperties": false,"required": ["status","upstream_status"],"properties": {"status": {"type": "string","enum": ["not_authorized","authorizing","verifying","active","refreshing","stopped","reauthorize","unknown"]},"upstream_status": {"type": "string","const": "unknown"}}},
+      "IssueRequestID": {"type": "string","format": "uuid","pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},
+      "ProjectIssueDraft": {"type": "object","additionalProperties": false,"required": ["request_id","title"],"properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"},"title": {"type": "string","minLength": 1,"maxLength": 255},"body": {"type": "string","maxLength": 32768}}},
+      "IssueCreationAcknowledgment": {"type": "object","additionalProperties": false,"required": ["request_id"],"properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"}}},
+      "IssueCreation": {"type": "object","additionalProperties": false,"required": ["status"],"properties": {"status": {"type": "string","enum": ["idle","sending","unknown","created","rejected","acknowledged"]},"request_id": {"$ref": "#/components/schemas/IssueRequestID"},"issue_number": {"$ref": "#/components/schemas/IssueNumber"}}},
+      "ProjectID": {"type": "string","pattern": "^[1-9][0-9]*$"},
+      "ProjectItem": {"type": "object","additionalProperties": false,"required": ["id","name"],"properties": {"id": {"$ref": "#/components/schemas/ProjectID"},"name": {"type": "string","minLength": 1,"maxLength": 100}}},
+      "ProjectPage": {"type": "object","additionalProperties": false,"required": ["items"],"properties": {"items": {"type": "array","items": {"$ref": "#/components/schemas/ProjectItem"}},"next_after": {"$ref": "#/components/schemas/ProjectID"}}},
+      "ProjectDetail": {"type": "object","additionalProperties": false,"required": ["project","components"],"properties": {"project": {"$ref": "#/components/schemas/ProjectItem"},"components": {"$ref": "#/components/schemas/ProjectPage"}}},
+      "ProjectRepository": {"type": "object","additionalProperties": false,"required": ["id","full_name","private","default_branch"],"properties": {"id": {"$ref": "#/components/schemas/ProjectID"},"full_name": {"type": "string"},"private": {"type": "boolean"},"default_branch": {"type": "string"},"pulls_url": {"type": "string","format": "uri"}}},
+      "ProjectRepositoryCode": {"type": "object","additionalProperties": false,"required": ["repository","has_more"],"properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"},"entries": {"type": "array","items": {"$ref": "#/components/schemas/ProjectCodeEntry"}},"file": {"$ref": "#/components/schemas/ProjectCodeFile"},"revisions": {"type": "array","items": {"$ref": "#/components/schemas/ProjectRevision"}},"has_more": {"type": "boolean"}}},
+      "ProjectCodeEntry": {"type": "object","additionalProperties": false,"required": ["path","type"],"properties": {"path": {"type": "string"},"type": {"type": "string"}}},
+      "ProjectCodeFile": {"type": "object","additionalProperties": false,"required": ["path","size","preview"],"properties": {"path": {"type": "string"},"size": {"type": "integer","minimum": 0},"text": {"type": "string"},"preview": {"type": "string","enum": ["text","unsupported","too_large"]}}},
+      "ProjectRevision": {"type": "object","additionalProperties": false,"required": ["sha","label"],"properties": {"sha": {"type": "string"},"label": {"type": "string"}}},
+      "IssueNumber": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+      "IssueState": {"type": "string", "enum": ["open", "closed"]},
+      "ProjectIssueSummary": {"type": "object", "additionalProperties": false, "required": ["number", "title", "state"], "properties": {"number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}}},
+      "ProjectIssuePage": {"type": "object", "additionalProperties": false, "required": ["repository", "items", "has_more"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/ProjectIssueSummary"}}, "has_more": {"type": "boolean"}}},
+      "ProjectIssueDetail": {"type": "object", "additionalProperties": false, "required": ["repository", "number", "title", "state", "body", "url"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}, "body": {"type": "string"}, "content_version": {"$ref": "#/components/schemas/IssueContentVersion"}, "edit_revision": {"$ref": "#/components/schemas/IssueEditRevision"}, "url": {"type": "string", "format": "uri"}}}
+    }
+  }
+}

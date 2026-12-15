@@ -14,23 +14,40 @@
 
 每条记录包含：GitHub 文档 / REST API version、Gitea 和 Runner 精确版本、Action 仓库及 commit、运行平台、原始样例、改动 diff、预期 / 实际、证据、限制与负责人。状态限定为：待验证、直接兼容、需配置、需适配、不支持。只有原始行为验证通过才能标“直接兼容”；仅替换 endpoint / Token 的情况标“需配置”。
 
-M0 固定首批样例，M3 完成首版验收。2026-11-09 核对官方仍支持 `2026-03-10` 与 `2022-11-28`。首批样例使用 `2026-03-10` 和 GitHub CLI `v2.96.0`，旧版保留独立 profile。四份原始工作流固定六个 Action 提交，执行输入与通过条件随样例保存。仓库、Issue 和 Release 已取得 GitHub 所有者与无凭据参考、所有者只读 PAT 的写入拒绝和删除后拒绝，以及 Gitea 同源普通角色对照。GitHub 普通角色、工作流执行和产品兼容验收仍待验证。 [首批对照样例](../../tests/contracts/m0/compat/README.md) · [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) · [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions)
+M0 固定首批样例，M3 完成首版验收。2026-11-09 核对官方仍支持 `2026-03-10` 与 `2022-11-28`。首批样例使用 `2026-03-10` 和 GitHub CLI `v2.96.0`，旧版保留独立 profile。四份原始工作流固定六个 Action 提交，执行输入与通过条件随样例保存。仓库、Issue 和 Release 已取得 GitHub 所有者与无凭据参考、所有者只读 PAT 的写入拒绝和删除后拒绝，以及 Gitea 同源普通角色对照。Gitea 已在 arm64 专用 VM 执行原样工具链工作流，分支和 Tag 各触发一个真实 run。轻量 Tag 的 run 省略 `head_branch`，需按 Git ref、工作流 `path`、SHA 与日志核对。取消后重跑沿用同一 run，按 attempt 和 job ID 可分别读取原取消日志与新成功日志。顶层 `repository_id` 实测为 0，嵌套仓库 ID、全名及作用域路径可核对真实归属。GitHub 普通角色、原生 amd64 工作流对照及产品兼容验收仍待验证。 [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [首批对照样例](../../tests/contracts/m0/compat/README.md) · [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) · [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions)
 
 ## 首批工作流测试矩阵
 
-| 能力 | 样例 / 必查结果 | 初始状态 |
+### M0-S04 四份原始样例的证据范围
+
+| 原件 | Gitea 28.2.0 / Runner 5.2.4 · Linux arm64 | COMP-01 尚缺的证据 |
+| --- | --- | --- |
+| `m0-toolchain.yml` | 原件通过私有 checkout、Go / Node / npm 版本断言和 marker 核对。Runner 标签绑定固定 arm64 job 镜像。 [运行记录](../records/2026-11-24-m0-runner-arm64.md) | 托管原生 amd64 中，Gitea 内层检出和 `setup-go` 成功，`setup-node` 失败，版本断言跳过。需补齐错误日志与原件成功结果，GitHub 参考端的原件运行亦待验证。 [托管 x64 日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| `m0-image.yml` | 已验证 Git 检出、rootless BuildKit、按 Digest 晋级和独立读者下载。arm64 夹具用 Git / buildctl 替换原件的 Action 步骤。 [夹具与原件的差别](../records/2026-11-24-m0-arm64-image-release.md) | 原件使用 `docker-container`，先明确独立 Docker daemon 接入边界，再在原生目标取证 checkout、login、setup-buildx 和 build-push，双端核对 Digest 与源码。 [组合核对](../records/2026-11-30-m0-first-support-combination.md#收口顺序) |
+| `m0-policy.yml` | job 权限验收失败。已核实仓库权限上限的继承与持久性，[关闭仓库 Actions 可拒绝手动派发](../records/2026-11-24-m0-actions-settings.md)。另一个固定模板通过[只读列表入口](../records/2026-11-24-m0-arm64-readgate.md)取得拒绝和零新增证据，作为需适配候选。候选原生不支持环境审批。同组第二次派发自动取消活动 job 并成功结束。 [逐项结果](../records/2026-11-24-m0-arm64-actions-policy.md) | 原生 amd64、GitHub 普通身份和具备所选审批规则的参考环境 |
+| `m0-fork.yml` | 待验证。同仓 PR 与受控 fork PR 需要成对核对事件、审批设置及合成 canary 的可见性。 | 两端的私有仓库、获准的独立贡献者及配对 PR 记录 |
+
+### 首版受控模板与环境审批边界
+
+2026-11-30，所有者确认首版采纳单一私有 Issue 列表的固定模板，分类为「需适配」。已测范围为 Gitea 28.2.0、Runner 5.2.4 的 arm64 手动派发，采用已审阅的模板、受保护的引用和发现目录、固定仓库级 Runner 及只读资源入口。普通写者的 11 项负例均为零新增 run / job。最终支持组合仍按 M0 出口冻结。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [出口复核](../records/2026-11-30-m0-exit-review.md)
+
+对依赖原生 `jobs.<job_id>.environment` 审批的工作流，首版在受理执行前返回明确的不支持错误并拒绝派发。受控仓库已实测单字段变体的模板更新和分支创建拒绝、原生派发 404 及零新增 run / job。产品入口的拒绝原因与零上游派发归 M3 `COMP-02` 验收。RadishForge 的手动生产部署按 M5 重新授权、固定来源、环境锁和独立 Runner 验收，生产凭据仅由受控部署执行使用。 [拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md) · [CD 信任边界](delivery-flow.md#cd-信任边界)
+
+### 按能力验收
+
+| 能力 | 样例 / 必查结果 | 验收状态 |
 | --- | --- | --- |
 | 文件发现 | `.github/workflows` 与 `.gitea/workflows` 的发现 / 优先级；避免双触发 | 待验证 |
 | 触发器 | push、tag、PR、schedule、workflow_dispatch 及输入类型、分支 / 路径过滤 | 待验证 |
 | 基本执行 | needs、if、matrix、env、outputs、服务容器、失败传播与取消 | 待验证 |
 | 表达式 / context | github / gitea context 的实际字段、SHA、ref、actor、event payload | 待验证 |
 | Checkout | actions/checkout 精确版；私有仓库、submodule、LFS、fetch-depth | 待验证 |
-| 工具链 | setup-go、setup-node 精确版；Node 运行时、缓存与出网 | 待验证 |
+| 工具链 | setup-go、setup-node 精确版；Node 运行时、缓存与出网 | 固定 Gitea arm64 私有工作流已通过。托管原生 amd64 当前在 `setup-node` 失败，出网与安装失败原因待取证。 |
 | 镜像构建 | docker/login-action、setup-buildx-action、build-push-action；精确 Digest 输出 | 待验证 |
 | 缓存 / 附件 | cache、upload-artifact、download-artifact 各版本协议、下载权限和保留期 | 待验证 |
 | 复用 | composite Action、reusable workflow、输入 / 秘密传递 | 待验证 |
 | 发布 | release 创建 / 更新 / 附件；常用 gh / Octokit 调用按指定命令验收 | 待验证 |
-| 权限语义 | permissions、environment、concurrency、fork PR 秘密与 Token 权限 | 待验证 |
+| 权限语义 | permissions、environment、concurrency、fork PR 秘密与 Token 权限 | 环境审批原生不支持。job 权限需处置，同组取消已有 arm64 实测。fork 及双端验收待验证。 |
 | 工作负载 OIDC | id-token 请求、issuer / audience / subject 与目标云信任 | 待验证，首版不默认承诺 |
 
 Action 的主版本标签仅用于发现，验收及发行锁定具体提交；分别记录 JavaScript、Docker、composite 的运行时条件。官方对照页可能随主线变化，不把旧文档中的“忽略字段”列表或新文档中的支持声明直接套到所有版本。
@@ -77,7 +94,7 @@ Webhook 另验收 event 名、action、payload、投递 ID、HMAC、重放与重
 | M0-G20 | Release PATCH 空 name / body 为 200，原值保留；原生页面可清空草稿说明，空标题返回 400 | 保留固定版公开自动清除缺口，可引导用户在原生页面手动清空草稿说明。 [原生编辑实测](../records/2026-11-09-m0-release-native-edit.md) · [ADR 0005 核查补充](../adr/0005-release-authorization-and-reconciliation.md#2026-11-09-草稿权限与字段清除核查) |
 | M0-G21 | Tag POST 文档 200，处理器 / 实测 201 | 精确版本接受 201 并保留声明 gap，不扩为任意 2xx |
 | M0-G22 | 已有 Tag 与 target 不同仍发布 200，Tag 指向原提交 | 发布前查精确 Tag / SHA，不符拒绝；发布后再查，不能宣称竞态已消除 |
-| M0-G23 | 无效 target 发布 500 | 新建 Tag 前按完整 SHA 读回原提交的正向路径已隔离复测，无法确认即零发布写入有本地模拟证据。已发送的请求遇到 500 时保留原错误，按实际草稿和 Tag 回读判断副作用。 [目标提交前检证据](../records/2026-11-17-m0-release-target-preflight.md) |
+| M0-G23 | 无效 target 发布 500 | 新建 Tag 前按完整 SHA 读回提交。实测提交缺失返回 404 时前检零发布写入，原草稿保留、Tag 缺失。已发送的请求遇到 500 时保留原错误，按实际草稿和 Tag 回读判断副作用。 [前检正向](../records/2026-11-17-m0-release-target-preflight.md) · [前检拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失) |
 | M0-G24 | 公开个人包关联私有仓库后其他用户仍可 pull | 直接拉取按包所有者、可见性及组织权限判定，link 仅保存关联。同组织内逐仓库隔离缺口保留。见 [包权限核查](../records/2026-11-09-m0-package-access-mechanisms.md#g24--所有者仓库关联与包权限) |
 | M0-G25 | Registry 请求 pull，但 write:package PAT 仍可上传 | 固定版签发保留原 scope，目标权限在数据请求判定。单镜像和操作级收窄缺口保留。见 [ADR 0006 核查补充](../adr/0006-oci-authorization-and-digest-retention.md#2026-11-09-包可见性与-registry-scope-核查) |
 | M0-G26 | 覆盖最后一个 Tag 后原 Manifest Digest 404 | 固定版包保留规则只约束清理流程。按原 Digest 复核，缺失时阻断。强制保留缺口和取舍见 [ADR 0006 核查补充](../adr/0006-oci-authorization-and-digest-retention.md#2026-11-09-公开机制核查补充) |
@@ -85,7 +102,7 @@ Webhook 另验收 event 名、action、payload、投递 ID、HMAC、重放与重
 
 已有正文 `content_version` 冲突 409、只读 / 越权 / 撤权拒绝、删除和响应丢失回查是相应原生切片证据。它们与上述 gap 一同保留，不把正确拒绝再计为差异，也不把正确主路径抵消失败。部分 REST 字段、分页 Link 与实际附件字节已对照。组织继承标签、自定义单元权限、产品会话 / 草稿 / 请求持久化，以及普通角色错误体与指定客户端的完整双端对照仍待验收。上方兼容矩阵保留待验证状态。
 
-Release / OCI 已取得相应原生切片证据。首批 Action 提交与 API 对照版本已固定为样例输入，运行时支持与等价行为仍待实测。M0-G06 的产品停用 / 原生撤销边界、M0-G19 / G20 的首版范围、G24—G27 的选定能力边界、关键权限 / 保留 / 未知结果处理及完整阶段出口未收口前，不放行 M1；不把尚未承诺的公开自动撤销作为默认前置。 [M0-S04 接续事项](../planning/m0-validation.md#接续事项)
+Release / OCI 已取得相应原生切片证据。首批 Action 提交与 API 对照版本已固定为样例输入，其余运行时支持与等价行为按入选样例取证。M0-G06 的产品停用与原生撤销边界、M0-G19 / G20 的首版范围、G24—G27 的选定能力边界、关键权限、保留及未知结果处理按 M0 出口逐项评审。G06 保留已确认的原生自助撤销边界。外部取证等待期间可推进独立 M1 切片，正式阶段晋级仍按出口评审。 [M0-S04 接续事项](../planning/m0-validation.md#接续事项) · [阶段出口](../planning/acceptance.md#m0-exit)
 
 <a id="closeout-disposition"></a>
 

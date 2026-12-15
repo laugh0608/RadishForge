@@ -1,0 +1,28 @@
+{
+  "name": "@radishforge/web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.16.0" },
+  "scripts": {
+    "generate:api": "openapi-ts",
+    "predev": "npm run generate:api",
+    "dev": "vite",
+    "check": "npm run generate:api && tsc --noEmit",
+    "build": "npm run check && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  },
+  "overrides": {
+    "@hey-api/json-schema-ref-parser": { "js-yaml": "4.3.2" }
+  }
+}

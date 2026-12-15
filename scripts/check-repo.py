@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only governance checks. Python standard library only; no Git writes."""
 import argparse
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,7 @@ REQUIRED = (
     'docs/governance/collaboration.md', 'docs/governance/documentation.md',
     'docs/adr/0002-repository-governance.md', 'docs/status/current.md',
     'docs/planning/tasks.md', 'docs/planning/acceptance.md',
+    'docs/architecture/architecture-map.html', 'docs/planning/topics.md',
     'scripts/README.md', 'scripts/check-repo.py',
     'scripts/tests/test_check_repo.py',
 )
@@ -107,6 +109,75 @@ def policy_errors(root):
     return errors
 
 
+def architecture_map_errors(root, texts):
+    name = 'docs/architecture/architecture-map.html'
+    if name not in texts:
+        return []  # The required-file and encoding checks report this.
+
+    def nonempty(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    def strings(value):
+        return isinstance(value, list) and all(nonempty(item) for item in value)
+
+    try:
+        blocks = re.findall(r'<script type="application/json" id="map-data">\s*(.*?)</script>',
+                            texts[name], flags=re.S)
+        if len(blocks) != 1:
+            raise ValueError('expected one embedded map-data block')
+        model = json.loads(blocks[0])
+        date.fromisoformat(model['reviewed'])
+        sources, states, nodes = model['sources'], model['states'], model['nodes']
+        if not isinstance(states, dict) or not states or not all(nonempty(s) for s in states.values()):
+            raise ValueError('missing status definitions')
+        for ref, source in sources.items():
+            target = urlsplit(source['href'])
+            if not target.path or target.scheme or target.netloc or target.path.startswith('/'):
+                raise ValueError(f'{ref}: expected a relative source file')
+            dest = ((root / name).parent / unquote(target.path)).resolve()
+            if not nonempty(source['label']) or not dest.is_relative_to(root) or not dest.is_file():
+                raise ValueError(f'{ref}: invalid source label or missing source file: {source["href"]}')
+        if not isinstance(nodes, list) or not nodes:
+            raise ValueError('expected a nonempty list of nodes')
+        parents = {n['id']: n['parent'] for n in nodes}
+        roots = [key for key, parent in parents.items() if parent is None]
+        if len(parents) != len(nodes) or len(roots) != 1:
+            raise ValueError('expected unique IDs and exactly one root')
+        if (model['focus'] not in parents or not strings(model['route']) or not model['route']
+                or set(model['route']) - parents.keys()):
+            raise ValueError('invalid focus or delivery path')
+        topics = set(re.findall(r'^\| (TOP-[A-Z]+)\s+[^|]+\|', texts['docs/planning/topics.md'], re.M))
+        branches = {key for key, parent in parents.items() if parent == roots[0]}
+        if not topics or topics != branches:
+            raise ValueError(f'topic coverage differs: {sorted(topics ^ branches)}')
+        tasks = set(re.findall(r'^\| ([A-Z]+\d+-\d+) \|', texts['docs/planning/tasks.md'], re.M))
+        covered = set()
+        for node in nodes:
+            key = node['id']
+            if (not nonempty(key) or not nonempty(node['title']) or not nonempty(node['note'])
+                    or node['status'] not in states or not strings(node['stages']) or not node['stages']
+                    or not strings(node['sources']) or not node['sources'] or set(node['sources']) - sources.keys()
+                    or not strings(node['tasks'])):
+                raise ValueError(f'{key}: invalid title, scope, status, stages, sources or tasks')
+            covered.update(node['tasks'])
+            inputs = node['upstream']
+            if (not isinstance(inputs, dict) or key in inputs or inputs.keys() - parents.keys()
+                    or not all(nonempty(reason) for reason in inputs.values())):
+                raise ValueError(f'{key}: invalid upstream reference or relationship')
+            ancestor = key
+            seen = set()
+            while ancestor is not None:
+                if ancestor not in parents or ancestor in seen:
+                    raise ValueError(f'{key}: unknown or cyclic parent {ancestor}')
+                seen.add(ancestor)
+                ancestor = parents[ancestor]
+        if not tasks or covered != tasks:
+            raise ValueError(f'task coverage differs: {sorted(tasks ^ covered)}')
+    except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
+        return [f'{name}: {exc}']
+    return []
+
+
 def check(root, base_ref=None):
     root = root.resolve()
     errors = [f'Missing required file: {name}' for name in REQUIRED if not (root / name).is_file()]
@@ -158,6 +229,7 @@ def check(root, base_ref=None):
         if len(texts['AGENTS.md'].splitlines()) > 250:
             errors.append('Root collaboration instructions exceed 250 lines')
     errors.extend(policy_errors(root))
+    errors.extend(architecture_map_errors(root, texts))
     if has_git:
         for args in (('diff', '--check'), ('diff', '--cached', '--check')):
             result = git(root, *args)

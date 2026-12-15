@@ -1,6 +1,6 @@
 # OIDC、账号绑定与访问控制
 
-状态：产品设计；OIDC 是首版要求。已取得[本机 Gitea 上游协议与权限部分证据](../records/2026-11-01-m0-local-validation.md)，自有会话 / 绑定尚未实现。外部身份认证与 Gitea API 授权分别建模。
+OIDC 是首版要求。M1-02 已接入工作台 OIDC 登录、服务端会话、显式 Gitea 账号绑定与解绑，以及独立资源只读授权、指定仓库读取和本地停用。 [会话实测](../records/2026-11-30-m1-oidc-session.md) · [绑定实测](../records/2026-11-30-m1-gitea-binding.md) · [资源授权](#资源只读授权与本地停用)
 
 ## 登录流程
 
@@ -8,7 +8,29 @@
 
 使用 Authorization Code + PKCE S256，校验 state、nonce、签名、issuer、audience、过期时间和必要 azp，回调严格匹配登记地址。Discovery 和 JWKS 只面向管理员登记的 HTTPS issuer，处理密钥轮换并限制外部取址，开发环回地址单独约定。
 
-Radish OIDC 是首个家族联测对象，但不成为部署硬依赖。没有外部 IdP 的独立安装可评估以 Gitea 的 OIDC 能力提供登录；M0 验证精确版本，不把普通 OAuth 身份响应当作已完成标准 OIDC 验收。默认不再建立一套工作台密码库。
+Radish 可通过标准 OIDC 接口作为发行方，实际联测已排到后续。没有外部 IdP 的独立安装可评估以 Gitea 的 OIDC 能力提供登录；M0 验证精确版本，不把普通 OAuth 身份响应当作已完成标准 OIDC 验收。默认不再建立一套工作台密码库。
+
+### OIDC 配置与会话合同
+
+通过 `RADISHFORGE_OIDC_CONFIG_FILE` 为当前实例登记一个标准 OIDC 发行方。JSON 文件填写 `issuer`、`client_id`、`client_secret` 和 `redirect_uri`。首次支持 `openid`、`RS256` 和 `client_secret_basic`。授权地址、Token 地址和 JWKS 都必须与登记 issuer 同属一个 HTTPS origin。服务端请求拒绝跳转，支持在 `issuer_ca_file` 指定私有发行方 CA。回调路径固定为 `/api/v1/auth/oidc/callback`，HTTPS 由部署入口提供，开发允许回环 HTTP。代理应保留浏览器的原始 Host。 [配置源码](../../internal/identity/oidc.go) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
+
+登录与退出使用同源 POST。OIDC 事务绑定发起浏览器，保存随机 state 的摘要、nonce 和 PKCE verifier，五分钟过期。回调按 state 和浏览器标识原子消费事务后才交换授权码。签名、issuer、audience、必要 `azp`、过期、nonce 或提供的 `at_hash` 校验失败时拒绝建立会话。 [回调与会话入口](../../internal/identity/http.go) · [PKCE RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)
+
+会话按 `issuer + sub` 保存，数据库只保存随机会话标识的摘要。每次登录轮换标识，浏览器仅取得 Secure、HttpOnly、SameSite=Lax 的独立 Cookie。空闲上限为 30 分钟，绝对上限为 12 小时。API 会话查询只公开登录可用性与认证状态。退出撤销当前工作台会话，发行方浏览器会话由发行方管理。OIDC 访问、刷新和 ID Token 不写入会话或发给前端。 [会话持久化](../../migrations/0002_identity_sessions.sql) · [自有 OpenAPI](../../api/openapi.json)
+
+## 显式 Gitea 账号绑定
+
+绑定切片依赖已启用的工作台 OIDC。通过 `RADISHFORGE_GITEA_BINDING_CONFIG_FILE` 登记一个已核实的 Gitea 实例。受限 JSON 包含稳定的 `instance_id`、与 Gitea 签名声明一致的 HTTPS `issuer`、独立的 `client_id` / `client_secret` 和可选的私有 `issuer_ca_file`。`issuer` 使用站点根地址。回调登记为工作台公开 origin 下的 `/api/v1/auth/gitea/callback`。底座替换须使用新的实例 ID。 [部署配置](../deployment/strategy.md#启用-gitea-账号绑定) · [Gitea OAuth 入口](https://docs.gitea.com/development/oauth2-provider/)
+
+工作台登录用户通过同源 POST 发起授权。Go 按当前会话、实例和随机 state 记录五分钟事务，使用 PKCE S256 与 nonce。回调按原会话原子消费事务，验证 RS256 签名、issuer、audience、nonce 和 Token 声明。通过认证的 introspection 还须返回 active、相同主体及完整的身份 scope。Go 再通过同源 Bearer 请求核对精确版 `28.2.0` 与 `GET /api/v1/user` 的稳定正整数 ID，两个来源的主体一致才进入待确认。 [RFC 7662](https://www.rfc-editor.org/rfc/rfc7662.html)
+
+回到工作台后，用户核对 Gitea 登录名和稳定 ID，再提交确认。确认句柄仅在原会话有效，重选账号会替换上一事务。确认在同一 PostgreSQL 事务中消费候选与写入绑定，按 `工作台 issuer + sub + 实例 ID` 和 `实例 ID + Gitea 用户 ID` 约束唯一性。账号名只作显示快照。授权码交换所得的访问、刷新和 ID Token 在本请求结束后丢弃，前端只获得账号快照和待确认句柄。 [自有数据模型](domain-model.md)
+
+### 显式解绑
+
+用户在工作台确认解绑影响，再以同源 POST 提交当时看到的 `binding_id`。工作台按当前 OIDC 身份、配置实例和绑定标识核对。原绑定消失或已经替换时返回 409，旧页面上的确认无法解除新绑定。 [自有 OpenAPI](../../api/openapi.json)
+
+同一事务删除绑定，级联清除本地资源授权及密文，并结束同一身份其他会话在该实例上未完成的绑定流程。旧候选、晚到回调及刷新结果无法恢复旧绑定或授权。保留工作台会话和项目、组件关联。重新绑定需要用户再次确认，仓库读取需要新的资源只读授权。Gitea 端授权状态仍为未知。 [解绑验证](../records/2026-12-07-m1-gitea-unbind.md)
 
 ## 上游资源授权
 
@@ -33,15 +55,27 @@ Release 草稿的按 ID 详情、列表与 REST 附件元数据要求仓库写 s
 
 校验完整组合而非仅校验单个名称：缺少 public-only 的合法名称组合也必须拒绝；创建应用、授权和刷新前均拒绝未知 / 缺失 / 额外 / 重复 scope 或错误 issuer。授权后核对实际 grant scope、签名身份和在线账号；刷新成功或 introspection HTTP 200 不代表凭据可用，缺失 / 非对象 / inactive 元数据、账号不符、拒绝或无法核实均停止。资源访问继续按实际上游对象权限判断，刷新不得恢复已撤销权限。
 
-该边界目前在 M0 验证工具落地，尚未进入 M1 Go 服务；不能据此声称产品已阻止任意客户端构造宽 scope 请求，或把上游差异改成原生兼容成功。30 秒 Token 等参数仅用于隔离生命周期测试，正式会话 / Token 生命周期另定。
+绑定服务和资源只读授权共用完整 scope 校验，各自采用独立白名单。其他资源用途继续依据 M0 上游证据。30 秒 TTL 仅用于隔离生命周期验证，正式资源 Token 生命周期另定。 [OAuth 验证源码](../../internal/identity/gitea.go) · [资源授权源码](../../internal/identity/resource_grant.go)
 
 2026-11-04 的[生命周期切片](../records/2026-11-04-m0-lifecycle-validation.md)进一步界定 introspection 的表单参数与通用鉴权冲突。受控配置显式关闭表单 / 查询串资源 Token 鉴权，回读实际设置；正确客户端查询过期目标 Token 与错误客户端凭据分别处理。禁用账号仍可能刷新并得到 active metadata，在线账号复核继续作为必要拒绝边界；401 原因不明、网络未知和响应结构错误不进入可用状态。具体决定、并发刷新和历史差异保留见[ADR 0003 生命周期补充](../adr/0003-gitea-authorization-profiles.md#2026-11-04-生命周期补充决定)。
 
-Token 仅在服务端加密保存，密钥独立于数据库、可轮换和备份。处理过期、刷新竞争、撤销、解绑、上游禁用账号与密钥丢失；解绑终止可撤销的后续作业授权，不改变已完成历史。
+Token 仅在服务端加密保存，密钥独立于数据库、可轮换和备份。已接入资源授权过期、刷新竞争、本地停用、在线账号复核和密钥缺失拒绝。显式解绑同批清除关联授权。用户授权缓存和后台作业的失权随消费者能力验收。 [解绑验证](../records/2026-12-07-m1-gitea-unbind.md)
 
 刷新按同一授权记录串行化，超时或结果未知时暂停使用相关凭据，保留结果并对账。工作台分别报告产品侧停用与上游授权状态。资源授权停用后，拦截依赖它的新操作、刷新和待执行作业，丢弃晚到的旧授权结果，独立身份登录和其他授权保持原有范围。账号恢复也不会重新启用已停用的本地授权。产品侧行为在 M1 实现后验收。
 
 Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确认。工作台可引导用户前往经核实的入口。固定版公开 API 缺少该操作，PAT 删除、应用删除和 introspection 分别有独立语义。未核实的上游结果保留为未知，单个凭据拒绝只说明该凭据当前不可用。见 [ADR 0003 单用户撤销边界](../adr/0003-gitea-authorization-profiles.md#2026-11-09-单用户-grant-撤销边界)。
+
+### 资源只读授权与本地停用
+
+工作台在已确认绑定下发起独立 `resource_read` 同意。授权码回调原子消费原会话上的一次性请求，校验 PKCE、签名身份及 nonce，再通过受认证的 introspection 和 `/api/v1/user` 核对固定组合、在线账号、底座实例及已绑定的稳定 ID。刷新通过同一专用客户端在线复核 scope 与账号，并要求 refresh Token 轮换。 [配置与密钥](../deployment/strategy.md#启用-gitea-资源只读授权)
+
+凭据以 AES-256-GCM 加密。认证数据绑定工作台身份、底座实例、Gitea 账号、客户端、授权版本和密钥 ID。服务端在 access Token 临近到期时，于数据库原子认领一次刷新，然后调用 Gitea。并发读取收到状态冲突，可在刷新完成后重新发起。刷新结果未知时停止使用该授权，旧 refresh Token 禁止自动重试。回调和刷新按授权版本提交，过期、停用和新授权均能拒绝晚到结果。 [数据模型](domain-model.md) · [时序验收](../records/2026-11-17-m0-oauth-revocation-timing-review.md#m1-防护验收)
+
+仓库读取通过 Gitea 的公开 `GET /api/v1/repos/{owner}/{repo}` 逐次核对对象访问，只返回稳定 ID、全名和可见性。工作台 API 不缓存仓库或凭据响应，请求发出前与返回前都核对本地可用版本和当前会话。停用清除本地密文并持久拒绝后续操作。已发出的上游读取可能仍完成，本地状态检查发现停用时会丢弃其结果。停用保留 OIDC 会话和绑定，Gitea 授权撤销状态显示未知。 [工作台 API](../../api/openapi.json)
+
+### Issue 写授权
+
+写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文及发表评论。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
 
 ## 权限模型
 

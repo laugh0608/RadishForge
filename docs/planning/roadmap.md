@@ -2,14 +2,20 @@
 
 P0 规划与治理基础及 G0-01 本地 Git 初始化已完成。M0-S01 已有候选静态核查和本机隔离配置，M0-S02 / S03 已取得身份生命周期、Issue、Release 与 OCI 的受控切片证据。 [本机隔离配置](m0-s01-baseline.md) · [11 月 4 日回顾](../records/2026-11-04-day-review.md)
 
-M0-S04 已固定首批 REST、CLI 与工作流输入。REST 已取得 GitHub 所有者与匿名参考、所有者只读 PAT 对照、固定版 Gitea 同源普通角色结果。OCI 首版承诺已定，发布包权限、清理与原 Digest 恢复已[短测取证](../records/2026-11-17-m0-oci-retention-validation.md)。GitHub 普通角色和工作流执行仍待取证。 [M0-S04 接续事项](m0-validation.md#接续事项) · [27 条差异基线](../architecture/github-compatibility.md#m0-现有差异基线)
+M0-S04 已固定首批 REST、CLI 与工作流输入。REST 已取得 GitHub 所有者与匿名参考、所有者只读 PAT 对照、固定版 Gitea 同源普通角色结果。OCI 首版承诺已定，发布包权限、清理与原 Digest 恢复已[短测取证](../records/2026-11-17-m0-oci-retention-validation.md)。GitHub 普通角色与正式 amd64 工作流对照仍待取证。 [M0-S04 接续事项](m0-validation.md#接续事项) · [27 条差异基线](../architecture/github-compatibility.md#m0-现有差异基线)
 
-M0 的 Gitea Runner / Actions 继续暂停，M0 尚未通过出口，M1—M6 未开始。G0 已启用 GitHub 主线必需检查，剩余行为验收与回流见[治理取证](../records/2026-11-24-candidate-quality.md)。
+M0 已取得 Gitea Runner 在专用 arm64 VM 上的首条私有工作流证据。分支和 Tag 触发、主动失败、取消 / 重跑及 Runner 失联均有独立运行记录。单镜像 Digest 与 Release 已由普通读者独立核对，四份兼容样例已按原件梳理。同组取消已验证，job 权限和环境审批仍约束 M0 出口。M1 已完成首轮复核，正式晋级待验。 [arm64 策略实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
+
+固定模板的单一私有 Issue 列表在 arm64 上通过手动派发准入验证，已确认作为首版「需适配」路径。依赖原生环境审批的单字段变体已取得受控仓库拒绝及零新增 run / job 证据，最终支持组合仍按 M0 出口收口。 [受控模板准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [环境字段拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md)
+
+首批复现组合已区分 arm64 协议、arm64 工作流和发行候选。托管原生 amd64 已核对固定输入和受限 job，原样工具链在 `setup-node` 失败。工具链完整成功及 GitHub 普通角色仍待补证。 [首批组合与边界](m0-s01-baseline.md#首批组合与支持边界) · [托管实测](../records/2026-12-07-m0-x64-log-readback-run.md)
+
+G0 已启用 GitHub 主线必需检查，并完成合入、回流及手动 CI 验收。 [验收记录](../records/2026-11-24-candidate-quality.md)
 
 | 阶段 | 目标与可展示结果 | 依赖 / 出口 |
 | --- | --- | --- |
 | P0 | 建立规划、治理文件、模板与本地检查 | 已完成本地验收，不代表产品或远端可用 |
-| G0 | Git、远端保护与真实 CI 分阶段启用 | 本地 GOV-04 已完成；GOV-02 已取得配置读回证据，行为验证待补；GOV-03 已启用必需检查，合入后核对回流 |
+| G0 | Git、远端保护与真实 CI 分阶段启用 | GOV-04、GOV-03 已完成。GOV-02 已取得配置读回证据，行为验证待补 |
 | M0 | 冻结底座与 Runner 组合，验证 OIDC / OAuth、Issue、Actions、镜像、Release 的最小样例 | 得到可行性证据与 GitHub 兼容差异；关键缺口先决策 |
 | M1 | Go / React 工程基础、会话、身份绑定、私有权限、项目关联、仓库只读 | M0 接口与授权可行；能登录并正确隔离资源 |
 | M2 | Issue 主路径与工作台基础交互 | M1；用户可完成首版 Issue 操作并处理失败 |
@@ -19,7 +25,9 @@ M0 的 Gitea Runner / Actions 继续暂停，M0 尚未通过出口，M1—M6 未
 | M6 | 私有化安装、升级、备份恢复、底座升级、随包声明 | M1—M5；干净环境安装与隔离恢复通过 |
 | 后续 | Forgejo 适配、更多 API / Actions、高级 PR UI、Kubernetes 与审批 | 独立范围与验收，不继承 Gitea 通过结果 |
 
-阶段内按纵向用例逐个完成，不先堆满所有页面或空模块。M2 和 M3 可在接口稳定后调整顺序，但不省略 Issue；部署预研可提前，真实部署必须等待清单与权限成立。
+**开工与晋级分别判断。** 上表给出完整阶段的依赖。开发一个切片时按[任务清单](tasks.md)核对实际会调用的能力、权限及失败行为。M2-01 可用已验证的会话、绑定和组件仓库读取能力，写入另验真实用户的 Issue 授权。M0 支持组合仍需冻结，M1 缓存与后台作业的失权处理仍需验收。M3 涉及这些能力时，先验证本次会用到的范围，正式晋级保留完整阶段要求。
+
+M2 和 M3 可在接口稳定后调整顺序。M2-01 完成后，按[构建与制品链路](../architecture/delivery-flow.md#完整链路)判断能否用工作台追溯一次真实构建，再安排 M3-01 与 M2-02。分类分配仍在首版，完整构建和制品验收按 BUILD-01、ART-01 分开执行。部署预研可提前，真实部署必须等待清单与权限成立。
 
 ## 近期推进与专题关系
 
@@ -31,9 +39,19 @@ G0-02 / G0-03 治理收尾与 M0 是不同推进线，前者不替代产品可�
 
 ## 2026-11-10 M0 收口顺序
 
-保留 M0-S01—S04 与首版范围，按[四批收口](m0-validation.md#closeout-batches)推进：关键取舍 → 最小 Runner 链路 → 定向补证与组合 → 阶段评审。基础 Runner 的准备可独立于 G26 / G27 和 GitHub 普通角色补证；实际运行仍按[分步恢复条件](m0-s01-baseline.md#runner-resumption)另获授权，当前保持暂停。
+保留 M0-S01—S04 与首版范围，按[四批收口](m0-validation.md#closeout-batches)推进：关键取舍 → 最小 Runner 链路 → 定向补证与组合 → 阶段评审。基础 Runner 的准备可独立于 G26 / G27 和 GitHub 普通角色补证；实际运行仍按[分步恢复条件](m0-s01-baseline.md#runner-resumption)核对每批范围。
 
-2026-11-17 已确认 G26 / G27 的[首版承诺](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。独立 OCI 短测已完成，原生 Runner 与组合证据仍需完成。达到[阶段出口](acceptance.md#m0-exit)后接原定 M1。已完成切片只在输入变化或相关失败时复验。
+2026-11-17 已确认 G26 / G27 的[首版承诺](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。独立 OCI 短测和 arm64 单镜像组合取证已完成。原生 amd64 对照待独立执行目标。达到[阶段出口](acceptance.md#m0-exit)后接原定 M1。已完成切片只在输入变化或相关失败时复验。
+
+## 外部取证等待期间的开发
+
+2026-11-30，所有者要求缺少原生 amd64 目标或 GitHub 测试身份时继续推进开发。先交付 M1-01 中独立于这些证据的 Go 服务、OpenAPI、React 接入和自有 PostgreSQL 迁移基础，按 BASE-02 记录各段实测。2026-12-08 调整排期。原生 amd64 对照在产品功能完善、准备正式发布并转长期维护时集中补测。GitHub 普通角色按权限验证需求和独立身份条件补证。首批支持冻结和正式阶段评审继续按 M0 出口执行。 [任务清单](tasks.md) · [验收出口](acceptance.md#m0-exit)
+
+M1-01 已在本机跑通 React、生成的 OpenAPI 客户端、Go 服务和隔离 PostgreSQL。M1-02 依次交付工作台 OIDC 会话、Gitea 显式绑定，以及资源只读授权、指定仓库读取、凭据加密与本地停用。所有者确认 Radish 发行方联测后置，沿用标准 OIDC 接口。M1-03 可使用既有只读授权推进，完整 IAM-02 随缓存和后台能力继续验收。 [BASE-02 集成记录](../records/2026-11-30-m1-web-foundation.md) · [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [M1-02 接续事项](../status/current.md#m1-02-接续事项)
+
+M1-03 已交付个人项目、组件与既有仓库关联，使用稳定 ID 浏览代码并核对当前权限。M1-04 已取得单仓库分支的原生事件接收、持久化、去重和对账证据。M0 出口和 M1 阶段评审仍按验收矩阵执行，后续产品功能沿原定依赖推进。 [项目验证](../records/2026-12-07-m1-project-repositories.md) · [事件验证](../records/2026-12-07-m1-gitea-event-reconciliation.md) · [任务清单](tasks.md)
+
+2026-12-07 已完成 M1 首轮阶段复核。从 OIDC 登录到私有代码的连续路径及双发行方隔离通过。接续的 M1-02 显式解绑也已通过实测。M1 阶段晋级继续等待 IAM-02 相关验收与 M0 正式出口。 [复核记录](../records/2026-12-07-m1-stage-review.md) · [解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [M0 出口](acceptance.md#m0-exit)
 
 ## 工作量预算
 

@@ -1,6 +1,6 @@
 # M0 底座可行性子专题计划
 
-状态：近期执行范围已细化；M0-S01 已取得官方来源证据并形成[本机 Docker 优先方案](m0-s01-baseline.md)，M0-S02 / S03 已取得身份生命周期、Issue、Release 与 OCI 的受控切片证据，见[当日回顾](../records/2026-11-04-day-review.md)。接续重点为 M0-S04 的支持范围与关键缺口决定，Actions 仍受 Runner 暂停约束。任务状态见[tasks](tasks.md)，当前授权见[current](../status/current.md)。候选不是已支持组合，本计划本身不构成环境或远端动作授权。
+状态：近期执行范围已细化；M0-S01 已取得官方来源证据并形成[本机 Docker 优先方案](m0-s01-baseline.md)，M0-S02 / S03 已取得身份生命周期、Issue、Release 与 OCI 的受控切片证据，见[当日回顾](../records/2026-11-04-day-review.md)。接续重点为 M0-S04 的支持范围与关键缺口决定，Actions 已取得首条 [arm64 手动工作流](../records/2026-11-24-m0-runner-arm64.md)证据，触发、失败、取消 / 重跑和失联另见[arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md)，原生 amd64 对照待验。任务状态见[tasks](tasks.md)，当前授权见[current](../status/current.md)。候选不是已支持组合，本计划本身不构成环境或远端动作授权。
 
 目标：在 Go / React 工程初始化前，取得独立 Gitea 与 Runner 公开接口、身份授权和最小交付能力的证据，明确首批 GitHub 兼容范围。阶段预算沿用[路线图](roadmap.md)的 6—10 人日，不把整个 M0 作为一天的承诺。
 
@@ -27,16 +27,16 @@ M0-02 / M0-03 依赖 M0-01 的候选与隔离准备部分，不要求先完成�
 
 所有者于 2026-11-10 确认保留 M0-S01—S04、原任务 / 验收 ID 与产品范围，按下表收口。2026-11-17 已确认 G26 / G27 的[首版承诺](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)，已取得[发布组织权限、清理与恢复短测证据](../records/2026-11-17-m0-oci-retention-validation.md)。
 
-下一完整交付：在一个固定、获准的隔离环境中，以普通用户权限完成源码检出、真实工作流运行、单镜像构建与固定 Digest 拉取、Release 最小操作；追溯 SHA、run / attempt、Digest 与附件，说明关键权限、失败和未知结果。依据该结果冻结可进入 M1 的底座组合与首版支持范围。五组件发布、正式工作台、生产部署与完整恢复沿原阶段推进。
+arm64 功能批已在专用 VM 完成私有检出、真实工作流、单镜像构建与按 Digest 拉取、Release 及附件独立读回。依据该结果冻结可进入 M1 的底座组合与首版支持范围。五组件发布、正式工作台、生产部署与完整恢复沿原阶段推进。
 
 | 批次 / 既有子专题 | 剩余范围 | 批次交付 |
 | --- | --- | --- |
-| 关键取舍 / S01、S04 | G26 受控保留、G27 产品侧停用与原 PAT 交换拒绝已确认；工作流实际执行平台待确认 | 明确承诺与必要补证，按获授权的独立环境推进 |
+| 关键取舍 / S01、S04 | G26 受控保留、G27 产品侧停用与原 PAT 交换拒绝已确认；首个单机基础工作流采用专用 arm64 VM，正式 amd64 对照平台待定 | 明确承诺与必要补证，按获授权的独立环境推进 |
 | 最小 Runner 链路 / S01、S03、S04 | 注册、私有检出、工具链、触发与唯一运行关联、日志、失败、取消 / 重跑、失联观察 | 真实运行可定位，失败与未知不写成成功；先无 Registry 写凭据，再按获准范围接制品 |
 | 定向补证与组合 / S02、S03、S04 | 所选 OCI 方案、权限负例、单镜像来源关联、Release 衔接与选中兼容样例 | 所承诺路径有证据；关键缺口已解决或存在获批且不破坏关键权限 / 数据正确性的范围调整 |
 | 阶段评审 / S01—S04 | 汇总证据、冻结实际组合与支持边界、交接 M1 | 按[阶段出口](acceptance.md#m0-exit)判断进入 M1 或列具名阻塞；不再增加一层采用准备阶段 |
 
-本机独立权限、清理与恢复短测已[完成取证](../records/2026-11-17-m0-oci-retention-validation.md)。源码 / run / Digest / Release 组合仍依赖基础 Runner 及所选机制的实际证据。Runner / Actions 当前暂停，实际运行须满足[恢复条件](m0-s01-baseline.md#runner-resumption)并取得具体授权。
+本机独立权限、清理与恢复短测已[完成取证](../records/2026-11-17-m0-oci-retention-validation.md)。arm64 已取得真实源码 / run / Digest / Release 组合证据。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
 
 <a id="closeout-blockers"></a>
 
@@ -44,8 +44,8 @@ M0-02 / M0-03 依赖 M0-01 的候选与隔离准备部分，不要求先完成�
 
 | 阻塞对象 | 必要条件 / 解除方式 |
 | --- | --- |
-| 基础 Runner | 实际执行平台 / 位置、job 镜像与运行时、daemon / socket 权限、合成输入与具体运行授权固定；现有 arm64 协议证据不外推 amd64 工作流 |
-| 制品方案冻结 | G26 / G27 的首版承诺已确认。G24—G26 的独立机制证据已取得；G27 沿用原 PAT 拒绝和后继换发证据。待真实 run / Digest / Release 组合评审 |
+| 原生 amd64 工作流对照 | arm64 私有工作流及单镜像交付已在专用 VM 实测。托管 x64 已观测受限内层 job，检出和 `setup-go` 成功，`setup-node` 失败。仓库外三项读取均为 `404`；独立读者的完整日志超限。按失败步骤补有界日志证据后再复测。镜像原件的 Docker daemon 权限另行评审。 [首批操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| 制品方案冻结 | G26 / G27 的首版承诺已确认。G24—G26 的独立机制证据已取得；G27 沿用原 PAT 拒绝和后继换发证据。arm64 组合已取得，待首版支持和剩余权限评审 |
 | 相应兼容承诺 | 独立 GitHub 普通角色、参考环境能力和双端行为有实际对照。缺证不阻塞本地基础 Runner，但相关项保持待验证；从首批承诺中排除须明确确认，不能静默降级 |
 | M0 晋级 | 最小真实链路成立，关键权限不存在未处置的可绕过路径，来源关联可信；未决底座补丁 / 新基础设施依赖有明确决定，全部[出口条件](acceptance.md#m0-exit)满足 |
 
@@ -163,22 +163,36 @@ M0-02 / M0-03 依赖 M0-01 的候选与隔离准备部分，不要求先完成�
 
 2026-11-17 已完成 G24—G26 隔离取证、G06 重启补证、G19 组织 team、G20 混合字段、G22 回查及 G23 正向前检，并复核 COMP-01 的既有测试仓库。沿用原 27 条差异、M0-04 和既有验收。 [11 月 9 日证据](../records/2026-11-09-day-review.md) · [11 月 17 日收工回顾](../records/2026-11-17-day-review.md)
 
-下一次先决定一台 Mac 条件下可采用的基础 Runner 平台。满足[分步恢复条件](m0-s01-baseline.md#runner-resumption)后，按普通写者身份跑基础工作流，再串起源码 SHA、run / attempt、单镜像 Digest 和 Release。平台暂不可用时登记所缺资源与恢复条件，挂起执行。GitHub 普通角色继续等待独立协作者。 [M0 出口](acceptance.md#m0-exit)
+**2026-11-30 完成固定模板准入取证。** 单一私有 Issue 列表候选已有入口拒写、零新增及授权写者 201 的对照。固定 arm64 组合上的手动派发通过获准模板、改动模板及改动 `runs-on` 三组验证。独立读者逐项确认 11 个负例均为零新增 run / job。原始工作流的 job 权限验收失败仍有独立记录。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [只读入口](../records/2026-11-24-m0-arm64-readgate.md)
 
-G23 拒绝路径沿用本机 OrbStack 单次隔离范围，可独立安排。按原计划验证目标提交的完整 SHA 返回 404 时仅有 GET、零发布 PATCH，再独立核对原 Release ID 仍为草稿、原 Tag 缺失及资源清理。正向证据复用；随后仅跟进会阻断所选交付链或首版权限承诺的差异。 [G23 实测与模拟边界](../records/2026-11-17-m0-release-target-preflight.md#固定版-gitea-隔离复测)
+1. 所有者确认采纳单一列表模板作为首版「需适配」。随支持组合记录精确版本、手动派发、已审阅模板、受保护的分支 / Tag 和发现目录、固定 Runner 与只读入口。其他触发器或执行形态依所选承诺另验。 [首版边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) · [出口复核](../records/2026-11-30-m0-exit-review.md)
+2. 已登记的原生 job 权限差异继续作为独立兼容缺口。出现可定位的上游修正或有效配置后，在对应固定版本复测只读拒绝、零新增及授权写入对照。 [原件权限实测](../records/2026-11-24-m0-arm64-actions-policy.md) · [候选版本核查](../records/2026-11-24-m0-arm64-readgate.md#候选版本)
+3. 首版明确拒绝依赖原生环境审批的工作流。受控 arm64 仓库的 `environment` 单字段负例已实测，独立读者核对三项拒绝均为零新增 run / job。参考端审批另行验收批准前等待、拒绝后无执行和批准后 canary 可用。原生 Linux amd64 对照、GitHub 普通写者及撤权对照分别等待独享目标和获准的独立身份。本机只使用 arm64。 [拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md) · [环境审批证据](../records/2026-11-24-m0-arm64-actions-policy.md#受保护环境) · [M0 出口](acceptance.md#m0-exit)
+
+11 月 24 日已取得 arm64 私有检出、触发与生命周期、同组自动取消及单镜像到 Release 的来源证据。新仓库权限上限在重启后保留，停用 Actions 后新手动派发为 403，新增 run 为零。OrbStack 已取得 G23 目标提交 404 的拒绝证据。各批清理、已测输入及未覆盖项见[当日收工回顾](../records/2026-11-24-day-review.md)。
 
 | 主题 | 证据 / 决定 | 剩余验收条件 |
 | --- | --- | --- |
-| M0-G26 | 已确认 30 天受控保留。清理保留规则有公开配置，覆盖最后 Tag 后旧 Manifest 404 | 独立发布引用、实际清理、例外删除及原 Digest 恢复已[取证](../records/2026-11-17-m0-oci-retention-validation.md)，产品窗口与组合链路待验 |
+| M0-G26 | 已确认 30 天受控保留。清理保留规则有公开配置，覆盖最后 Tag 后旧 Manifest 404 | 独立发布引用、实际清理、例外删除及原 Digest 恢复已[取证](../records/2026-11-17-m0-oci-retention-validation.md)，arm64 组合已取证，产品窗口待验 |
 | M0-G27 | 已确认产品侧停用与原 PAT 交换拒绝，接受已复制 Bearer 的远端风险。 [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md) | 沿用原 PAT 删除后 401 与旧 Bearer 换发的 M0 上游证据，在产品阶段验收本地停用、新操作与待执行作业 |
 | M0-G06 | 原生单用户撤销及[重启持久性](../records/2026-11-17-m0-oauth-restart-validation.md)已有实测，固定版公开自动撤销缺口保留。已区分产品侧停用、原生 UI 与自动化支持边界 | 按 [单用户 grant 撤销补证条件](#单用户-grant-撤销补证条件)分层验收。若首版必须自动远端撤销，先确认公开方案，再进行隔离取证 |
 | M0-G19 / G20 | 普通写者用只读凭据按 Tag 可读同一草稿。降权和撤权后，原凭据按 Tag 查草稿及两路下载均为 404。REST PATCH 空正文保留原值，原生页面可手动清空草稿说明。 [角色切换实测](../records/2026-11-09-m0-release-draft-role-transitions.md) · [同源 REST](../records/2026-11-09-m0-gitea-rest-comparison.md) · [原生编辑实测](../records/2026-11-09-m0-release-native-edit.md) | G19 已补[私有组织普通 team 权限](../records/2026-11-17-m0-release-org-role-transitions.md)，对象存储直链按启用配置另验。G20 已补[省略、混合更新与 null 的字段证据](../records/2026-11-17-m0-release-edit-fields.md)，产品整次拒绝与公开自动清除缺口分别保留 |
 | M0-G24 / G25 | 已定位包所有者权限、仓库 link 和 Registry 签发规则。逐仓库隔离、请求 scope 收窄缺口保留 | 已[验证](../records/2026-11-17-m0-oci-retention-validation.md)跨组织数据权限与独立读 PAT；后续产品按对象和用途控制 |
-| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 确认独立测试身份与授权后补齐 GitHub 普通角色的正向读写、越权和撤权。工作流执行前另固定 Gitea job 镜像、BuildKit 和运行时。 [首批对照样例](../../tests/contracts/m0/compat/README.md) · [REST 取证手册](../../tests/contracts/m0/compat/rest-runbook.md) |
+| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 确认独立测试身份与授权后补齐 GitHub 普通角色的正向读写、越权和撤权。arm64 的 job 镜像、BuildKit 及运行时已有记录，原生 amd64 由对应平台单独固定与实测。 [首批对照样例](../../tests/contracts/m0/compat/README.md) · [REST 取证手册](../../tests/contracts/m0/compat/rest-runbook.md) |
 
 G24 / G25 的跨命名空间与独立只读凭据对照已并入 G26 短测。真实清理、原 Digest 恢复及负例见[实测记录](../records/2026-11-17-m0-oci-retention-validation.md)。
 
-GitHub 个人测试仓库已通过只读预检，协作者列表只有所有者。暂不注册机器账号，普通写者与移除协作者后的访问继续待验证。原生 Runner 继续按[分步恢复条件](m0-s01-baseline.md#runner-resumption)确认平台与运行授权。 [REST 证据复核](../records/2026-11-17-m0-rest-evidence-review.md) · [普通角色取证手册](../../tests/contracts/m0/compat/rest-runbook.md#普通角色取证的目标选择)
+GitHub 个人测试仓库已通过只读预检，协作者列表只有所有者。暂不注册机器账号，普通写者与移除协作者后的访问继续待验证。原生 amd64 Runner 按[分步恢复条件](m0-s01-baseline.md#runner-resumption)确认平台与运行授权。 [REST 证据复核](../records/2026-11-17-m0-rest-evidence-review.md) · [普通角色取证手册](../../tests/contracts/m0/compat/rest-runbook.md#普通角色取证的目标选择)
+
+外部 M0 取证等待期间，已推进 M1-02 的资源授权与解绑、M1-03 的个人项目与代码阅读，以及 M1-04 的单分支事件与对账。阶段评审仍按 M0 出口执行。 [当日提交回顾](../records/2026-12-07-day-review.md) · [阶段出口](acceptance.md#m0-exit)
+
+### 下批建议
+
+日常开发以 Mac 上的产品功能为先。普通角色验证按权限需求安排。amd64 日志取证和复测随发布准备期的平台验收执行。M0 的正式出口与可独立开发的 M1 功能按[路线图](roadmap.md#外部取证等待期间的开发)分别评审。
+
+1. **补 GitHub 普通角色基线。** 独立测试身份与目标获准后可并行补正向读写、越权和撤权。外部结果按 M0 出口评审，M2 依原阶段条件启动。 [角色取证条件](../records/2026-11-17-m0-rest-evidence-review.md) · [阶段出口](acceptance.md#m0-exit)
+2. **本地验证有界日志读取。** 以普通读者读取最后一次内层 job 的输出格式为目标，准备按流取证。分别限定总读取量、保留的错误段和请求时间，只归档脱敏的 `setup-node` 错误及必要上下文。触及预算时标记截断，保留已取得的 run / attempt / job 终态。用合成响应验证超限、断流及在读取预算内取得失败片段。 [日志取证补丁](../../tests/contracts/m0/compat/runner-runbook.md#托管-x64-日志取证草稿)
+3. **发布准备期在获准的单次运行中定位根因。** 沿用固定 amd64 镜像、原样工具链 YAML、Action 提交及独立角色。先保留失败证据，再按实际原因修正并安排后续复测。通过条件仍是原样例成功、Go / Node / npm 版本与源码标记一致，以及原有权限拒绝成立。 [最新托管证据](../records/2026-12-07-m0-x64-log-readback-run.md)
 
 ### 单用户 grant 撤销补证条件
 
@@ -204,7 +218,7 @@ G19 的私有组织仓库 team 矩阵已补证。普通写者从 Release 单元�
 
 G22 已在固定版 Gitea 隔离验证正常发布和两种超时回查。探针按原 Release ID、Tag 名与完整 SHA 核对，超时后仅发 GET，保留 `observed` / `unknown`。原生 G21—G23 差异、产品实现及实际交付组合各沿既有验收。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测)
 
-G23 已在固定版 Gitea 复测新建 Tag 前的精确提交回读，确认同一完整 SHA 后仅发送一次 PATCH。无法核实目标时零 PATCH 的证据为本地模拟，原生 500 差异保留。 [G23 隔离复测](../records/2026-11-17-m0-release-target-preflight.md#固定版-gitea-隔离复测)
+G23 已在固定版 Gitea 验证两条新建 Tag 前检路径。提交返回同一完整 SHA 时仅发送一次 PATCH。目标提交返回 404 时仅有三次 GET，普通所有者独立回读原草稿保留、原 Tag 缺失。其他读取失败由本地模拟覆盖，原生发布 500 差异保留。 [G23 正向](../records/2026-11-17-m0-release-target-preflight.md#固定版-gitea-隔离复测) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
 1. **G19 原生权限。** 同一所有者分别使用 `resource_read` 和 `release_write`，以无 cookie 请求比较列表、按 ID 与按 Tag 详情、REST 附件列表 / 单项元数据、UUID 与 Tag / 文件名下载。重点验证只读用途按 Tag 是否返回草稿及哪些字段。用普通写者、降权后的读者、已撤权用户、外部用户和匿名请求对照，记录拒绝或跳转的原始状态。已发布对照应保持各角色应有的读取能力。下载成功核对实收字节及摘要，路径错配和失权请求检查是否返回任何字节。涉及组织单元或对象存储直链时按启用配置另行验证。
 2. **G20 原生字段语义。** 在独立草稿或已发布夹具上比较省略、显式空、非空及适用的 `null` 输入，逐字段记录请求与回读，混合更新同时核实其他字段是否已修改。验证手动清空说明时，由普通写者进入原生编辑页，草稿选择保存草稿。按原 ID 回读 `body == ""`，核对标题、状态、附件身份和 Tag / SHA 保持预期；另验证空标题的拒绝及原值保留。若发现新公开方案，使用同一套回读条件，按原 Release ID 验收真实清空。
@@ -225,7 +239,7 @@ G23 已在固定版 Gitea 复测新建 Tag 前的精确提交回读，确认同�
 
 ## 阶段出口与交接
 
-唯一阶段通过条件见[验收矩阵的 M0 出口](acceptance.md#m0-exit)。M0-01—M0-04 保持各自任务状态。G26 / G27 的首版承诺已确认，OCI 机制短测已完成，真实 Runner 与必要组合证据待完成。
+M0 继续进行。G26 / G27 的首版承诺已确认，OCI 机制短测、真实 arm64 Runner 生命周期和源码 SHA → run / attempt → 镜像 Digest → Release 附件的独立读回已有证据。受控模板准入及环境审批字段拒绝已有 arm64 实测，固定复现组合已分环境列明。M0 仍待 GitHub 普通角色等证据，按开发采用的组合评审。原生 amd64 对照及其发行支持结论列入发布准备期。 [首批组合](m0-s01-baseline.md#首批组合与支持边界) · [唯一阶段出口](acceptance.md#m0-exit)
 
 达到出口后更新 tasks、current、相关设计与 records，说明 M1 可开始的工程、身份与仓库基础及其仍待实现 / 验证的合同，不再建立采用准备阶段。结束默认停止并清理本任务资源；需保留时明确目录、端口、数据、秘密保管与停止责任。
 

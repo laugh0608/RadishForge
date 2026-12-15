@@ -2,6 +2,20 @@
 
 初始核查日期：2026-11-01（Asia/Shanghai）；2026-11-04 同步后续取证入口，不表示重新核查全部候选来源。任务 M0-01 进行中；本页维护官方来源、候选和隔离方案；已按用户要求调整为本机 Docker 优先，支持组合仍需按实际证据最终冻结。范围沿用[M0 子专题计划](m0-validation.md)；初始静态取证见[来源记录](../records/2026-11-01-m0-s01-review.md)和[元数据](../records/2026-11-01-m0-s01-sources.json)，本机准备与协议结果见[本机验证记录](../records/2026-11-01-m0-local-validation.md)，后续身份 / Issue / Release / OCI 范围见[当日回顾](../records/2026-11-04-day-review.md)。
 
+## 首批组合与支持边界
+
+2026-11-30，以下输入用于 M0 后续复现。沿用两套环境各自的版本、平台和执行配置。更改候选时按受影响的路径复验。 [组合核对与完整 Digest](../records/2026-11-30-m0-first-support-combination.md)
+
+| 用途 | 复现组合与证据范围 |
+| --- | --- |
+| 上游身份与协议 | OrbStack `linux/arm64`，Engine `29.8.2` / Compose `5.5.0`，Gitea `28.2.0-rootless`、PostgreSQL `18.6-bookworm`。固定镜像 index 与受控 OAuth 配置，覆盖已归档的普通用户、身份、Issue、Release、OCI 切片。 [本机契约入口](../../tests/contracts/m0/README.md) |
+| 工作流与制品 | UTM `4.7.5`、Debian 13 `20261123-2671`、`linux/arm64`、Engine `26.1.5+dfsg1` / API `1.45`、同版 Gitea 与 PostgreSQL、基础 Runner `5.2.4`、固定 arm64 job 镜像。单镜像组合使用独立 rootless BuildKit `0.35.1`。首版受控手动派发固定模板、只读入口和仓库级 Runner，原生 `environment` 审批依赖按明确拒绝处理。 [Runner 与镜像](../../tests/contracts/m0/compat/runner-runbook.md) · [首版兼容边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
+| 应用工具链 | Go `1.27.3`、Node `24.22.2`、npm `11.19.1` 已在 arm64 工作流 job 验证，作为 M1 工程候选。 [工具链实测](../records/2026-11-24-m0-runner-arm64.md) |
+| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对，首批四个镜像已在托管 x64 实测。Gitea 原样工具链中检出和 `setup-go` 成功，`setup-node` 失败并跳过最终断言。镜像原件的 Docker daemon 访问边界单独审查。 [输入与顺序](../../tests/contracts/m0/compat/runner-runbook.md#固定输入与待回填项) · [托管实测](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| 发行目标候选 | 保留 Linux x86_64、Engine `29.9.2` / Compose `5.6.1` 的规划参考。正式支持使用明确选定并实测的版本，安装、升级及恢复按 M6 验收。 [部署策略](../deployment/strategy.md) |
+
+GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/m0/compat/README.md)
+
 ## 候选选择
 
 以下是首个验证候选，不是已支持版本或安装指令。保留精确版本，实际使用时同时固定制品校验值；变更候选先记录原因与受影响契约，不自动追踪 `latest`。
@@ -46,7 +60,9 @@ Runner 5.x 文档要求 Gitea 1.21+、Git 2.34.1+，JavaScript Action 的 Node �
 
 ### 2026-11-10 Runner 分步恢复条件
 
-所有者确认按基础运行、制品接续分步准备。本节只调整后续准入；当前 Runner / Actions 仍暂停，既有 Compose 和脚本仍要求 Actions 关闭，本次没有下载、注册、启用或运行授权，不可直接把现有身份 / API 操作单当成 Runner 操作单。
+所有者确认按基础运行、制品接续分步准备。11 月 10 日只调整后续准入，当日 Runner / Actions 仍暂停，既有 Compose 和脚本仍要求 Actions 关闭，本次没有下载、注册、启用或运行授权，不可直接把现有身份 / API 操作单当成 Runner 操作单。
+
+2026-11-24 所有者确认本机 UTM 的专用 arm64 VM 用于 BASE-01 首轮功能取证。原生 amd64 继续作为正式工作流兼容对照目标。两条路径各自固定平台子 manifest 和 daemon，按各自的执行环境记录证据。 [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md) · [arm64 操作单](../../tests/contracts/m0/compat/runner-runbook.md#arm64-首条私有工作流)
 
 **基础运行的必要前提：**
 
@@ -56,9 +72,9 @@ Runner 5.x 文档要求 Gitea 1.21+、Git 2.34.1+，JavaScript Action 的 Node �
 - 只执行已审阅的合成工作流；基础批不含 Registry 写凭据或生产秘密，不执行不可信代码。权限、environment、concurrency 和 fork 的负例仅使用无实际权限的 canary；隔离尚未证明时不放入真实秘密。
 - 准备精确操作、资源 / 时间上限、失败停止、未知结果对账和清理方案，取得具体授权后执行；计划确认不代替本次运行授权。
 
-**基础批交付：** 注册、私有检出、工具链、push / Tag / 手动触发与唯一 run / attempt 关联、日志、失败、取消 / 重跑及失联观察。可以先用不含镜像推送步骤的受控样例，记录与原始兼容样例的差异；此结果只覆盖实际运行的样例。2026-11-17 已整理[操作单](../../tests/contracts/m0/compat/runner-runbook.md)并核对候选 job 镜像的 amd64 Digest；实际执行位置和目标机配置待确认。OCI 短测与 GitHub 普通角色对照各自取证。
+**基础批交付：** 注册、私有检出、工具链、push / Tag / 手动触发与唯一 run / attempt 关联、日志、失败、取消 / 重跑及失联观察。可以先用不含镜像推送步骤的受控样例，记录与原始兼容样例的差异；此结果只覆盖实际运行的样例。2026-11-17 已整理[操作单](../../tests/contracts/m0/compat/runner-runbook.md)并核对候选 job 镜像的 amd64 Digest；原生 amd64 执行位置和配置待确认。arm64 已取得分支、Tag、主动失败、取消 / 重跑与失联的上游观测。OCI 短测与 GitHub 普通角色对照各自取证。 [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md)
 
-**制品接续：** 基础批通过后，固定获准的测试 Registry 路径、私有命名空间、独立读写测试凭据与清理 / 撤权方式，再接一个微型镜像及 Release。核对 SHA → run / attempt → Digest，以独立读凭据拉取原制品。独立的发布包权限、留存及恢复证据可先按 [OCI 操作单](../../tests/contracts/m0/compat/oci-retention-runbook.md)取得。Registry 或运行候选改变时复验受影响链路。
+**制品接续：** 基础批通过后，固定获准的测试 Registry 路径、私有命名空间、独立读写测试凭据与清理 / 撤权方式，再接一个微型镜像及 Release。核对 SHA → run / attempt → Digest，以独立读凭据拉取原制品。独立的发布包权限、留存及恢复证据可先按 [OCI 操作单](../../tests/contracts/m0/compat/oci-retention-runbook.md)取得。2026-11-24 已在专用 arm64 VM 用 BuildKit v0.35.1 验证上述组合。Registry 或运行候选改变时复验受影响链路。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
 
 最终是否晋级按[M0 出口](acceptance.md#m0-exit)评审；具体运行前仍核对当时输入、可用环境和授权。
 

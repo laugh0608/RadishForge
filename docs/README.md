@@ -5,6 +5,7 @@
 ## 产品与架构
 
 - [产品规划](product-plan.md)
+- [架构与进度图（离线 HTML）](architecture/architecture-map.html) · 模块树、上下游与验证依据
 - [总体架构](architecture/overview.md)
 - [领域模型与权威数据](architecture/domain-model.md)
 - [OIDC、账号绑定与访问控制](architecture/identity-access.md)
@@ -62,3 +63,4 @@
 - [2026-11-04 提交回顾与收工交接](records/2026-11-04-day-review.md)
 - [2026-11-09 提交回顾与收工交接](records/2026-11-09-day-review.md)
 - [2026-11-17 提交回顾与收工交接](records/2026-11-17-day-review.md)
+- [2026-12-11 提交回顾与收工交接](records/2026-12-11-day-review.md)
