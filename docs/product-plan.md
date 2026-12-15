@@ -34,7 +34,7 @@ RadishForge（萝卜锻坊）是从代码到可交付版本的自托管研发工
 
 本文管理产品目标与范围，[路线图](planning/roadmap.md)管理阶段、优先级和依赖；[专题索引](planning/topics.md)按能力连接既有设计和子专题，子专题定义可交付范围、失败边界、任务与验收。专题可跨多个阶段，不把 M0—M6 当作能力目录。
 
-近期先展开[M0 底座可行性子专题](planning/m0-validation.md)，取得公开接口与权限证据后再进入 M1 工程初始化。后续子专题临近执行时细化，不提前堆空文档。任务状态、当前重点与实际证据分别维护在 tasks、current 和 records。
+[M0 底座可行性验证](planning/m0-validation.md)决定支持组合和适配边界。工程与工作台功能按实际依赖逐项推进，完整阶段另按[验收矩阵](planning/acceptance.md)评审。近期执行顺序见[当前状态](status/current.md#下一步)，已实现的范围与证据见[任务清单](planning/tasks.md)。
 
 ## 成功标准
 

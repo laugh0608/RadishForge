@@ -64,3 +64,4 @@
 - [2026-11-09 提交回顾与收工交接](records/2026-11-09-day-review.md)
 - [2026-11-17 提交回顾与收工交接](records/2026-11-17-day-review.md)
 - [2026-12-11 提交回顾与收工交接](records/2026-12-11-day-review.md)
+- [2026-12-15 Issue 开发回顾与收工交接](records/2026-12-15-day-review.md)

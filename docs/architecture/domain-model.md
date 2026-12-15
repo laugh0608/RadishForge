@@ -14,7 +14,7 @@
 | 工作台资源授权 | RadishForge | 每个绑定按 `resource_read`、`issue_write` 独立保存客户端、授权状态和版本。可用状态保存加密凭据、密钥 ID 和 access Token 到期时间。 |
 | 上游同意与仓库对象权限 | Gitea | 当前用户发起操作时由 Gitea 核对，工作台保留授权关联和本地停用事实。 |
 | 个人项目及其组件关联 | RadishForge | 以工作台 issuer 与 subject 归属，保存本地名称、底座实例及上游仓库稳定 ID |
-| Issue 创建与评论写入回执 | RadishForge | 目标标识、操作者、请求 UUID、输入摘要、已知上游编号与处理状态 |
+| Issue 创建与评论写入回执 | RadishForge | 目标标识、操作者、请求 UUID、输入摘要、已知上游编号与处理状态，创建时另记所请求分类的核对结果 |
 | 版本清单、部署目标与执行记录 | RadishForge | 自有权威事实 |
 
 自有表不外键引用 Gitea 数据库。上游重命名或转移后，只要原稳定 ID 对当前用户仍可读，工作台就使用新名称。删除或失权时标为不可读，同名的新仓库需要显式关联。
@@ -42,7 +42,9 @@
 
 `issue_write_requests` 在发送创建或评论请求前认领 UUID。同一工作台身份在同一实例和仓库的一个目标内至多有一条处理中或待确认请求。仓库级创建的 `target_issue_id` 为 0，评论使用稳定 Issue ID。已知 `result_id` 分别为仓库内 Issue 编号或 Gitea 评论 ID。写入输入只保存摘要，正文继续由 Gitea 管理。
 
-创建和评论收到可靠编号后按该编号核对。结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md)
+创建和评论先持久化可靠的上游编号，再按该编号回读。处理中请求超过 60 秒后，查询将其视为待确认，晚到的原写入不能覆盖过期回执。若有编号且当前 Gitea 操作者与记录一致，查询会尝试核对原对象。结果仍未知时保留回执，人工核对可以结束该次等待。 [回执存取](../../internal/projects/issue_write_store.go) · [状态处理](../../internal/projects/issue_write.go)
+
+解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md)
 
 [预设迁移](../../migrations/0010_issue_creation_presets.sql)为创建回执增加可空的 `preset_checks`。纯文本创建与评论沿用原有摘要和空列。带预设时，`payload_sha256` 覆盖规范化的标题、正文及按稳定 ID 排序的分类输入。同 UUID 调整集合顺序仍读原回执，改变集合返回 409。新列只保存内容摘要、各请求类别的 ID 摘要、前检拒绝原因或确认时的逐类比较结果。已知编号时，服务重启后仍可按该编号独立核对内容和分类。分类结果只向同一操作者提供。 [升级与重放实测](../records/2026-12-15-m2-issue-presets.md)
 
