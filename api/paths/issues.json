@@ -89,16 +89,40 @@
         {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
         {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
         {"name": "state", "in": "query", "schema": {"$ref": "../openapi.json#/components/schemas/IssueState"}, "description": "Defaults to open."},
+        {"name": "q", "in": "query", "schema": {"type": "string", "minLength": 1, "maxLength": 128}, "description": "Nonblank Gitea keyword query without control characters."},
+        {"name": "label_id", "in": "query", "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}, "description": "One repository label from the filter directory."},
+        {"name": "assignee_id", "in": "query", "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}, "description": "One assignable repository user."},
+        {"name": "milestone_id", "in": "query", "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}, "description": "One open or closed repository milestone."},
         {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}, "description": "One-based page of up to 20 Issues."}
       ],
       "responses": {
         "200": {"description": "The Issue page, excluding pull requests.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssuePage"}}}},
-        "400": {"description": "Invalid component, state or page."},
+        "400": {"description": "Invalid component, state, page, keyword or filter ID."},
         "401": {"description": "An active workbench session is required."},
         "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account."},
         "404": {"description": "Projects are disabled or the owned project or component is absent."},
         "409": {"description": "The binding, resource grant or repository identity cannot be used for this request."},
+        "422": {"description": "A filter is no longer valid, a result did not match, or adjacent pages overlapped. No unfiltered results are returned."},
         "503": {"description": "The project store or Gitea response could not be verified."}
+      }
+    }
+  },
+  "issue-filters": {
+    "get": {
+      "operationId": "readProjectIssueFilters",
+      "summary": "Read filterable labels, assignable users and milestones for this repository",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}}
+      ],
+      "responses": {
+        "200": {"description": "Verified repository filter directory.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueFilterOptions"}}}},
+        "400": {"description": "Invalid component or unexpected query."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "Repository access denied."},
+        "404": {"description": "Project or component is unavailable."},
+        "409": {"description": "Binding, authorization or repository changed."},
+        "503": {"description": "Could not verify the full directory."}
       }
     }
   },

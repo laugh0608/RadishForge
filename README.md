@@ -4,7 +4,7 @@
 
 RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScript / React 工作台，连接 Git、Issue、PR、Actions、镜像、Release 和环境部署。优先通过公开协议与接口扩展，首版目标为不修改 Gitea 核心；Forgejo 保留为后续独立验证的适配目标。
 
-当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。M0 已取得身份、普通用户权限、Issue、Release、OCI 和 arm64 工作流证据。托管 amd64 的原样工具链在 Node 安装步骤失败，仍待补证。M1 已接入 Go API、PostgreSQL、标准 OIDC、Gitea 显式绑定与解绑、个人项目、仓库浏览和单仓库分支对账。M2 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](docs/architecture/workbench-and-issues.md#关闭与重开-issue)。M2-02 已验证[仓库标签读取与单项增删](docs/architecture/workbench-and-issues.md#仓库标签)、[负责人分配与移除](docs/architecture/workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](docs/architecture/workbench-and-issues.md#里程碑分配更换与清空)，下一步补齐 Issue 列表筛选。M0 出口和 M1 阶段晋级仍按验收矩阵评审。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。 [当前状态](docs/status/current.md)
+当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。M0 已取得身份、普通用户权限、Issue、Release、OCI 和 arm64 工作流证据。托管 amd64 的原样工具链在 Node 安装步骤失败，仍待补证。M1 已接入 Go API、PostgreSQL、标准 OIDC、Gitea 显式绑定与解绑、个人项目、仓库浏览和单仓库分支对账。M2 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](docs/architecture/workbench-and-issues.md#关闭与重开-issue)。M2-02 已验证[仓库标签读取与单项增删](docs/architecture/workbench-and-issues.md#仓库标签)、[负责人分配与移除](docs/architecture/workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](docs/architecture/workbench-and-issues.md#里程碑分配更换与清空)。已支持[Issue 关键词与分类筛选](docs/architecture/workbench-and-issues.md#issue-列表筛选)，下一步补创建时的分类预设。M0 出口和 M1 阶段晋级仍按验收矩阵评审。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。 [当前状态](docs/status/current.md)
 
 ## 已确认方向
 
@@ -85,7 +85,7 @@ Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CON
 
 绑定完成后，可用独立 OAuth 客户端、数据库迁移和服务端密钥启用资源只读授权。用户在工作台授权后可读取指定仓库的基础信息，也可以停用工作台访问。 [配置与密钥](docs/deployment/strategy.md#启用-gitea-资源只读授权)
 
-个人项目可以包含多个关联 Gitea 仓库的组件。配置数据库权限后，从工作台创建项目、添加组件并浏览目录、文本文件、分支、Tag 和提交。组件的 Issue 视图支持按打开或关闭筛选、分页和查看详情。 [启用项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览) · [Issue 只读入口](docs/architecture/workbench-and-issues.md#组件-issue-只读入口)
+个人项目可以包含多个关联 Gitea 仓库的组件。配置数据库权限后，从工作台创建项目、添加组件并浏览目录、文本文件、分支、Tag 和提交。组件的 Issue 视图支持按状态、关键词、标签、负责人和里程碑组合筛选，分页后可查看详情。 [启用项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览) · [Issue 只读入口](docs/architecture/workbench-and-issues.md#组件-issue-只读入口)
 
 组件的 Issue 详情可读取评论。配置独立 Gitea Issue 写客户端和数据库权限后，用户可以创建 Issue、编辑标题和正文、发表评论，以及在详情页关闭或重新打开 Issue。状态变更超时后可只读核对当前状态。 [启用 Issue 写授权](docs/deployment/strategy.md#启用-issue-写入) · [评论行为](docs/architecture/workbench-and-issues.md#issue-评论与提交回查) · [关闭与重开](docs/architecture/workbench-and-issues.md#关闭与重开-issue)
 

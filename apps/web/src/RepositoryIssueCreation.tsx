@@ -79,7 +79,7 @@ export function RepositoryIssueCreation({ projectID, componentID, showForm, open
         ) : null}
         {receipt?.status === 'unknown' ? (
           <>
-            <button type="button" onClick={refreshList}>刷新 Issue 列表核对</button>
+            <button type="button" onClick={refreshList}>查看全部打开的 Issue 核对</button>
             {!reviewing ? <button type="button" disabled={busy} onClick={() => setReviewing(true)}>结束本次核对</button> : null}
           </>
         ) : null}

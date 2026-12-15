@@ -55,6 +55,7 @@
     "/api/v1/projects/{project_id}": {"$ref": "./paths/projects.json#/project"},
     "/api/v1/projects/{project_id}/components": {"$ref": "./paths/projects.json#/components"},
     "/api/v1/projects/{project_id}/components/{component_id}/repository": {"$ref": "./paths/projects.json#/repository"},
+    "/api/v1/projects/{project_id}/components/{component_id}/issue-filters": {"$ref": "./paths/issues.json#/issue-filters"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues": {"$ref": "./paths/issues.json#/issues"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}": {"$ref": "./paths/issues.json#/issue"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels": {"$ref": "./paths/issues.json#/labels"},
@@ -208,6 +209,25 @@
       "IssueNumber": {"type": "string", "pattern": "^[1-9][0-9]*$"},
       "IssueState": {"type": "string", "enum": ["open", "closed"]},
       "ProjectIssueSummary": {"type": "object", "additionalProperties": false, "required": ["number", "title", "state"], "properties": {"number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}}},
+      "IssueFilterOption": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/ProjectID"},
+          "name": {"type": "string", "minLength": 1},
+          "unavailable": {"type": "boolean", "description": "This name cannot be represented as a single unambiguous upstream filter."}
+        }
+      },
+      "IssueFilterOptions": {
+        "type": "object", "additionalProperties": false,
+        "required": ["repository_id", "labels", "assignees", "milestones"],
+        "properties": {
+          "repository_id": {"$ref": "#/components/schemas/ProjectID"},
+          "labels": {"type": "array", "items": {"$ref": "#/components/schemas/IssueFilterOption"}},
+          "assignees": {"type": "array", "items": {"$ref": "#/components/schemas/IssueFilterOption"}},
+          "milestones": {"type": "array", "items": {"$ref": "#/components/schemas/ProjectIssueMilestone"}}
+        }
+      },
       "ProjectIssuePage": {"type": "object", "additionalProperties": false, "required": ["repository", "items", "has_more"], "properties": {"repository": {"$ref": "#/components/schemas/ProjectRepository"}, "items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/ProjectIssueSummary"}}, "has_more": {"type": "boolean"}}},
       "ProjectIssueDetail": {
         "type": "object",

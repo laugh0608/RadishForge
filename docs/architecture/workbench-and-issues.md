@@ -1,6 +1,6 @@
 # 工作台与 Issue
 
-工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、创建、标题正文编辑、评论、关闭与重开、标签和负责人增删、里程碑分配与清空。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
+工作台已接入运行状态、OIDC 登录、显式 Gitea 账号绑定与解绑、资源只读授权、个人项目的代码浏览，以及组件仓库的 Issue 读取、筛选、创建、标题正文编辑、评论、关闭与重开、标签和负责人增删、里程碑分配与清空。Web-first，PC、窄屏和键盘均纳入验收。 [M0 Issue 上游契约](../records/2026-11-04-m0-issue-validation.md)
 
 ## 运行状态
 
@@ -39,6 +39,14 @@ Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生�
 从个人项目选择组件，再打开 Issue。默认显示打开的 Issue，可切换至已关闭列表并翻页，每页最多 20 条。详情按当前仓库内的 Issue 编号读取，返回列表时恢复筛选和页码。正文按纯文本展示。加载、空列表、授权失效与网络错误分开显示，重新读取时先清除旧结果。 [自有 API](../../api/openapi.json) · [Issue 只读实测](../records/2026-12-11-m2-issue-read.md)
 
 Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 ID 和用户已有的 `resource_read` 授权访问 Gitea 公开 API。列表明确请求 `type=issues`，详情拒绝 PR 编号。上游返回的 Issue 必须属于该稳定仓库 ID，回传前再复核仓库名称及本地授权版本。Issue 内容按请求读取，Gitea 保存权威数据。 [只读实现](../../internal/identity/repository_issues.go)
+
+## Issue 列表筛选
+
+在组件 Issue 列表输入关键词，可同时选一个标签、一名负责人、一个里程碑。点击“应用筛选”或在关键词框按 Enter 从第一页查询。切换打开或已关闭保留分类条件并返回第一页，翻页、重新读取和详情返回沿用已应用的条件。尚未应用的输入单独保留。“清空筛选”只清除关键词和分类，保留开关状态。创建结果不明时，“查看全部打开的 Issue 核对”回到无分类约束的打开列表。 [筛选控件](../../apps/web/src/RepositoryIssueFilters.tsx) · [列表](../../apps/web/src/RepositoryIssues.tsx)
+
+- `GET …/components/{component_id}/issue-filters` 用当前用户的 `resource_read` 读取本仓库标签、可分配用户及开放和已关闭的里程碑。复用详情的目录校验与分页。标签名含逗号、首尾空白、控制字符或存在重名歧义时，保留名称并标为 `unavailable`，避免 Gitea 将一项解析成多项。详情按 ID 增删标签不受影响。
+- `GET …/components/{component_id}/issues` 在 `state` 和 `page` 之外接受单值 `q`、`label_id`、`assignee_id`、`milestone_id`。关键词至多 128 个 Unicode 码点，不接受空白值或控制字符，匹配语义沿用 Gitea 搜索。分类参数为规范正整数字符串。服务端按当前目录将稳定 ID 映射为标签名称、登录名或里程碑 ID，分别传给 `labels`、`assigned_by` 和 `milestones`。每次查询均指定 `type=issues`。 [OpenAPI](../../api/paths/issues.json) · [实现](../../internal/identity/issue_filters.go)
+- 每页最多 20 条，满页时以同一条件预读下一页。校验返回行的仓库、状态、PR 标记和所选分类，复核候选仍有效。无匹配返回空列表。候选失效、分类不符或预读与当前页重叠时返回 422，提示重新读取或调整条件。跨次请求没有一致性快照，工作台无法证明上游从未漏项。失权时清除旧结果和候选名称，异常时不自动去掉约束。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
 ## 创建 Issue 与核对结果
 

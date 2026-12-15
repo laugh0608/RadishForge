@@ -1,6 +1,6 @@
 # 当前状态
 
-2026-12-15，M2-01 的关闭与重开、OpenAPI 整理及阶段评估已提交为 `163d2a5`。M2-02 的仓库标签与负责人单项增删已提交为 `3e6aa23`。里程碑分配、更换和清空已验证，下一步补齐 Issue 列表筛选。M3-01 的权限与运行关联条件仍未齐，M0 出口和 M1 晋级分别评审。 [里程碑实测](../records/2026-12-15-m2-issue-milestones.md) · [负责人实测](../records/2026-12-15-m2-issue-assignees.md) · [标签实测](../records/2026-12-15-m2-issue-labels.md) · [接续事项](#m2-02-接续事项) · [架构与进度图](../architecture/architecture-map.html)
+2026-12-15，M2-01 的关闭与重开、OpenAPI 整理及阶段评估已提交为 `163d2a5`。M2-02 的仓库标签与负责人单项增删已提交为 `3e6aa23`。里程碑分配、更换和清空已提交为 `511a1c0`。关键词和分类筛选已验证，下一步补创建时的分类预设。M3-01 的权限与运行关联条件仍未齐，M0 出口和 M1 晋级分别评审。 [筛选实测](../records/2026-12-15-m2-issue-filters.md) · [里程碑实测](../records/2026-12-15-m2-issue-milestones.md) · [负责人实测](../records/2026-12-15-m2-issue-assignees.md) · [标签实测](../records/2026-12-15-m2-issue-labels.md) · [接续事项](#m2-02-接续事项) · [架构与进度图](../architecture/architecture-map.html)
 
 12 月 11 日，Issue 只读、独立写授权与创建编辑、评论与提交回查分别提交为 `324f9f4`、`2d63ad7`、`fabac1e`。12 月 15 日，[PR #3](https://github.com/laugh0608/RadishForge/pull/3) 以 `848964d` 合入 master 并快进回流 dev。 [前序提交回顾](../records/2026-12-11-day-review.md)
 
@@ -102,7 +102,7 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 G22 隔离实测已提交 `dc33663`。G23 继正向复测后，已在本机固定版 Gitea 验证目标提交 404 时前检仅发 GET、零发布 PATCH。独立普通账号回读原草稿保留、原 Tag 仍缺失，本批资源已清理。其他失败分支沿用本地模拟，原生无效 target 发布 500 的差异保留。 [G22 隔离实测](../records/2026-11-17-m0-release-publication-readback.md#固定版-gitea-隔离实测) · [G23 正向](../records/2026-11-17-m0-release-target-preflight.md) · [G23 拒绝](../records/2026-11-24-m0-runner-platform-and-g23.md#g23-目标提交缺失)
 
-1. **在本机 Mac 推进 M2-02。** 下一项补关键词与分类筛选，随后做创建时预设分类。 [实施顺序](#m2-02-接续事项) · [M3 条件](#m2-01-接续事项)
+1. **在本机 Mac 推进 M2-02。** 下一项做创建 Issue 时预设标签、负责人和里程碑。 [实施顺序](#m2-02-接续事项) · [M3 条件](#m2-01-接续事项)
 2. **按独立条件补 GitHub 普通角色并评审 M0 出口。** 独立身份及目标仓库获准后，核对普通角色的读写和撤权。按开发采用的 arm64 组合核对真实工作流、工具链、普通角色和撤权证据，按验收矩阵评审 M0。M2 的 Issue 主路径依赖 M1 的身份与仓库能力，额外宿主对照随发行验收。 [角色条件](../records/2026-11-17-m0-rest-evidence-review.md) · [M0 出口](../planning/acceptance.md#m0-exit)
 3. **发布准备期集中做 Linux / Windows 宿主兼容。** 功能完善、准备正式发布并转入长期维护时，接续已知的 amd64 `setup-node` 失败。届时先准备有界日志取证并验证超限与截断行为，再在获准的单次运行中提取脱敏错误段。保留已取证的内层终态和仓库外三项 `404` 对照，按实际错误确定修正与复测范围。 [下批建议](../planning/m0-validation.md#下批建议) · [托管 x64 实测](../records/2026-12-07-m0-x64-log-readback-run.md)
 
@@ -126,15 +126,17 @@ M2-01 已完成。OpenAPI 按职责拆分，客户端仍从[同一入口](../../
 
 ### M2-02 接续事项
 
-组件 Issue 详情已支持[仓库标签](../architecture/workbench-and-issues.md#仓库标签)。普通协作者已验 51 条目录、单项增删、重复操作、冲突和失权，故障代理覆盖静默忽略、超时及回读失败。标签管理、创建时预设分类和列表筛选不在本次验证范围。 [标签实测](../records/2026-12-15-m2-issue-labels.md)
+组件 Issue 详情已支持[仓库标签](../architecture/workbench-and-issues.md#仓库标签)。普通协作者已验 51 条目录、单项增删、重复操作、冲突和失权，故障代理覆盖静默忽略、超时及回读失败。标签管理与创建时预设分类另行核对。 [标签实测](../records/2026-12-15-m2-issue-labels.md)
 
 已有 Issue 的[负责人分配与移除](../architecture/workbench-and-issues.md#负责人分配与移除)已验普通用户权限、稳定 ID 与登录名核对、改名及失权、保留其他负责人和冲突回读。目录异常、超时与待确认期间禁止重发分别验证。 [负责人实测](../records/2026-12-15-m2-issue-assignees.md)
 
 [里程碑分配、更换与清空](../architecture/workbench-and-issues.md#里程碑分配更换与清空)已验开放和已关闭条目、跨页、删除、权限、并发和超时回查。浏览器覆盖键盘、窄屏、断网恢复和草稿保留。 [里程碑实测](../records/2026-12-15-m2-issue-milestones.md)
 
-**下一步补列表筛选。** 对照[首版契约](../architecture/workbench-and-issues.md#issue-首版契约)和[上游差异](../records/2026-11-04-m0-issue-validation.md)，先做关键词与现有状态、分页联动，再用当前仓库目录支持标签、负责人和里程碑筛选。保留 `type=issues`，负责人按已验的 `assigned_by` 核对。验证组合、零匹配、跨页、详情返回、候选失效及撤权，失效条件不得静默放宽。覆盖键盘、窄屏和焦点。
+[Issue 列表筛选](../architecture/workbench-and-issues.md#issue-列表筛选)已验关键词、标签、负责人、里程碑组合、真实 PR 排除、跨页、详情返回与失权。含逗号的标签无法可靠单项筛选。候选失效、结果不符及相邻页重叠时停止展示并要求核对。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
-随后补创建时的分类预设，核对请求摘要和回执。对照普通读者创建后分类被忽略的上游行为，分别显示 Issue 是否已创建、各字段是否生效，避免重新创建。最后在同一候选版本走完[ISSUE-01 和 UI-01](../planning/acceptance.md)连续路径，复评阶段条件。
+**下一步补创建时的分类预设。** 对照[首版契约](../architecture/workbench-and-issues.md#issue-首版契约)和[上游差异](../records/2026-11-04-m0-issue-validation.md)，复用仓库目录和稳定 ID 核对标签、负责人及里程碑。区分可见目录与实际分配权限，保留仅标题和正文的创建方式。核对请求摘要、原有 UUID 回执兼容、已知编号回读和输入保留，分别显示 Issue 是否创建及各项分类是否生效。
+
+验证普通读者分类被忽略、写者正常创建、跨仓库 ID、候选失效、撤权、部分生效、并发重放与超时回查。结果未知或仅分类缺失时不得再次创建。随后在同一候选版本走完[ISSUE-01 和 UI-01](../planning/acceptance.md)连续路径，复评阶段条件。
 
 ### M1-02 接续事项
 

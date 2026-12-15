@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { listProjectIssues, readProjectIssue } from './api/generated';
-import type { IssueState, ProjectIssueDetail, ProjectIssuePage, ProjectItem } from './api/generated';
+import { listProjectIssues, readProjectIssue, readProjectIssueFilters } from './api/generated';
+import type { IssueFilterOptions, IssueState, ProjectIssueDetail, ProjectIssuePage, ProjectItem } from './api/generated';
+import { RepositoryIssueFilters } from './RepositoryIssueFilters';
+import type { IssueFilters } from './RepositoryIssueFilters';
 import { RepositoryIssueCreation } from './RepositoryIssueCreation';
 import { RepositoryIssueEditor } from './RepositoryIssueEditor';
 import { RepositoryIssueComments } from './RepositoryIssueComments';
 
-type Query = { state: IssueState; page: number; number?: string };
-type Result = { query: Query } & ({ data: ProjectIssuePage | ProjectIssueDetail } | { error: number });
+type Query = { filters: IssueFilters; state: IssueState; page: number; number?: string };
+type Result = { query: Query; options?: IssueFilterOptions } & ({ data: ProjectIssuePage | ProjectIssueDetail } | { error: number });
 
 const states = { open: '打开', closed: '已关闭' } as const;
 
 function issueError(status: number, detail: boolean) {
+  if (status === 400) return '查询条件无效，请检查关键词和筛选项。';
+  if (status === 422) return '筛选条件已失效或分页结果不一致。请重新读取或调整筛选。';
   if (status === 401) return '工作台会话已失效，请重新登录。';
   if (status === 403) return '仓库已失联，或当前 Gitea 账号无权查看 Issue。';
   if (status === 404) return detail ? '此 Issue 已不可用。' : '此项目组件已不可用。';
@@ -19,7 +23,8 @@ function issueError(status: number, detail: boolean) {
 }
 
 export function RepositoryIssues({ projectID, component }: { projectID: string; component: ProjectItem }) {
-  const [query, setQuery] = useState<Query>({ state: 'open', page: 1 });
+  const [query, setQuery] = useState<Query>({ state: 'open', page: 1, filters: {} });
+  const [draft, setDraft] = useState<IssueFilters>({});
   const [response, setResponse] = useState<Result>();
   const heading = useRef<HTMLHeadingElement>(null);
   const { state, page, number } = query;
@@ -33,11 +38,31 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
     };
     const path = { project_id: projectID, component_id: component.id };
-    const request = number
-      ? readProjectIssue({ ...options, path: { ...path, number } })
-      : listProjectIssues({ ...options, path, query: { state, page } });
-    void request.then(({ data, response }) => {
-      if (!controller.signal.aborted) setResponse(data ? { query, data } : { query, error: response?.status ?? 503 });
+    async function load(): Promise<Result> {
+      if (number) {
+        const { data, response } = await readProjectIssue({ ...options, path: { ...path, number } });
+        return data ? { query, data } : { query, error: response?.status ?? 503 };
+      }
+      const list = await listProjectIssues({ ...options, path, query: { state, page, ...query.filters } });
+      const status = list.response?.status ?? 503;
+      if (!list.data && status !== 422 && status !== 400) return { query, error: status };
+      const { data: directory, response } = await readProjectIssueFilters({ ...options, path });
+      const catalogStatus = response?.status ?? 503;
+      if (!directory && [401, 403, 404, 409].includes(catalogStatus)) {
+        return { query, error: catalogStatus };
+      }
+      if (!list.data) return { query, error: status, options: directory };
+      if (directory && directory.repository_id !== list.data.repository.id) return { query, error: 409 };
+      const { label_id, assignee_id, milestone_id } = query.filters;
+      if ((label_id && !directory?.labels.some(item => item.id === label_id && !item.unavailable)) ||
+          (assignee_id && !directory?.assignees.some(item => item.id === assignee_id)) ||
+          (milestone_id && !directory?.milestones.some(item => item.id === milestone_id))) {
+        return { query, error: directory ? 422 : catalogStatus, options: directory };
+      }
+      return { query, data: list.data, options: directory };
+    }
+    void load().then(result => {
+      if (!controller.signal.aborted) setResponse(result);
     }).catch(() => {
       if (!controller.signal.aborted) setResponse({ query, error: 503 });
     });
@@ -47,6 +72,11 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
   function navigate(next: Query, moveFocus = false) {
     if (moveFocus) heading.current?.focus();
     setQuery(next);
+  }
+
+  function applyFilters(filters: IssueFilters, nextState = state) {
+    setDraft(filters);
+    navigate({ state: nextState, filters, page: 1 }, true);
   }
 
   const result = response?.query === query ? response : null;
@@ -61,13 +91,15 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
       {data ? <p className="repository-name">{data.repository.full_name} · {data.repository.private ? '私有仓库' : '公开仓库'}</p> : null}
       <div className="workbench-controls" role="group" aria-label="Issue 操作">
         {number ? (
-          <button type="button" onClick={() => navigate({ state, page }, true)}>返回 Issue 列表</button>
+          <button type="button" onClick={() => navigate({ ...query, number: undefined }, true)}>返回 Issue 列表</button>
         ) : (Object.keys(states) as IssueState[]).map((value) => (
           <button key={value} type="button" aria-pressed={state === value}
-            onClick={() => navigate({ state: value, page: 1 })}>{states[value]}</button>
+            onClick={() => navigate({ ...query, state: value, page: 1 })}>{states[value]}</button>
         ))}
         <button type="button" onClick={() => navigate({ ...query })}>重新读取 Issue</button>
       </div>
+      {!number && <RepositoryIssueFilters applied={query.filters} draft={draft} setDraft={setDraft}
+        options={result?.options} loading={!result} onApply={applyFilters} />}
       <p role="status">
         {!result ? '正在核实权限并读取 Issue。'
           : 'error' in result ? issueError(result.error, Boolean(number))
@@ -80,7 +112,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
             <ul className="workbench-list">
               {listing.items.map((item) => (
                 <li key={item.number}>
-                  <button type="button" onClick={() => navigate({ state, page, number: item.number }, true)}>
+                  <button type="button" onClick={() => navigate({ ...query, number: item.number }, true)}>
                     #{item.number} {item.title}
                   </button>
                 </li>
@@ -89,8 +121,8 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
           ) : null}
           {page > 1 || listing.has_more ? (
             <div className="workbench-controls" role="group" aria-label="Issue 分页">
-              {page > 1 ? <button type="button" onClick={() => navigate({ state, page: page - 1 }, true)}>上一页</button> : null}
-              {listing.has_more ? <button type="button" onClick={() => navigate({ state, page: page + 1 }, true)}>下一页</button> : null}
+              {page > 1 ? <button type="button" onClick={() => navigate({ ...query, page: page - 1 }, true)}>上一页</button> : null}
+              {listing.has_more ? <button type="button" onClick={() => navigate({ ...query, page: page + 1 }, true)}>下一页</button> : null}
             </div>
           ) : null}
         </>
@@ -106,8 +138,8 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
         issue={issue} onCurrent={(current) => setResponse({ query, data: current })} /> : null}
       {number ? <RepositoryIssueComments key={`comments-${number}`} projectID={projectID} componentID={component.id} number={number} issue={issue} /> : null}
       <RepositoryIssueCreation projectID={projectID} componentID={component.id} showForm={Boolean(listing)}
-        openIssue={(number) => navigate({ state: 'open', page: 1, number }, true)}
-        refreshList={() => navigate({ state: 'open', page: 1 }, true)} />
+        openIssue={(number) => navigate({ ...query, number }, true)}
+        refreshList={() => applyFilters({}, 'open')} />
     </section>
   );
 }

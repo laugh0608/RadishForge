@@ -35,7 +35,7 @@ func (s *RepositorySession) ReadIssueLabels(ctx context.Context, instance string
 	return readIssueView(ctx, s, instance, repoID, number, repositoryReader.issueLabels)
 }
 
-func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueLabels, error) {
+func (r repositoryReader) labelCatalog(ctx context.Context, repo upstreamRepository) (map[int64]string, error) {
 	catalog := make(map[int64]string)
 	err := readIssueCatalog(ctx, r, repo, "labels", url.Values{}, func(row upstreamLabel) error {
 		if row.ID <= 0 || strings.TrimSpace(row.Name) == "" || catalog[row.ID] != "" {
@@ -44,6 +44,11 @@ func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamReposito
 		catalog[row.ID] = row.Name
 		return nil
 	})
+	return catalog, err
+}
+
+func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueLabels, error) {
+	catalog, err := r.labelCatalog(ctx, repo)
 	if err != nil {
 		return IssueLabels{}, err
 	}

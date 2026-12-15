@@ -253,3 +253,18 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 }
 .issue-selection select:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
 .issue-selection button:disabled { color: #756b83; cursor: not-allowed; background: #f6f5f9; }
+
+.issue-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: #f8f6fc;
+  border-radius: 10px;
+}
+.issue-filters label { width: 100%; }
+.issue-filters input { width: 100%; background: white; }
+.issue-filters p, .filter-actions { grid-column: 1 / -1; margin: 0; }
+.issue-filters p { font-size: 0.9rem; color: #514664; }
+.issue-filters p:empty { display: none; }
+.filter-actions { display: flex; flex-wrap: wrap; gap: 10px; }

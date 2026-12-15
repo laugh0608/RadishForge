@@ -36,7 +36,7 @@ func (s *RepositorySession) ReadIssueMilestones(ctx context.Context, instance st
 	return readIssueView(ctx, s, instance, repoID, number, repositoryReader.issueMilestones)
 }
 
-func (r repositoryReader) issueMilestones(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueMilestones, error) {
+func (r repositoryReader) milestoneCatalog(ctx context.Context, repo upstreamRepository) (map[int64]upstreamMilestone, error) {
 	catalog := make(map[int64]upstreamMilestone)
 	err := readIssueCatalog(ctx, r, repo, "milestones", url.Values{"state": {"all"}}, func(row upstreamMilestone) error {
 		if row.ID <= 0 || strings.TrimSpace(row.Title) == "" || (row.State != "open" && row.State != "closed") || catalog[row.ID].ID != 0 {
@@ -45,6 +45,11 @@ func (r repositoryReader) issueMilestones(ctx context.Context, repo upstreamRepo
 		catalog[row.ID] = row
 		return nil
 	})
+	return catalog, err
+}
+
+func (r repositoryReader) issueMilestones(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueMilestones, error) {
+	catalog, err := r.milestoneCatalog(ctx, repo)
 	if err != nil {
 		return IssueMilestones{}, err
 	}
@@ -77,7 +82,7 @@ func (i upstreamIssue) milestoneView(catalog map[int64]upstreamMilestone) (Issue
 	}
 	view := IssueMilestones{
 		IssueID: strconv.FormatInt(i.ID, 10), RepositoryID: strconv.FormatInt(i.Repository.ID, 10),
-		Milestones: make([]IssueMilestone, 0, len(catalog)),
+		Milestones: milestoneOptions(catalog),
 	}
 	if current.ID != 0 {
 		if catalog[current.ID] != current {
@@ -86,10 +91,16 @@ func (i upstreamIssue) milestoneView(catalog map[int64]upstreamMilestone) (Issue
 		id := strconv.FormatInt(current.ID, 10)
 		view.MilestoneID = &id
 	}
+	view.Revision = view.revision()
+	return view, nil
+}
+
+func milestoneOptions(catalog map[int64]upstreamMilestone) []IssueMilestone {
+	items := make([]IssueMilestone, 0, len(catalog))
 	for _, row := range catalog {
-		view.Milestones = append(view.Milestones, IssueMilestone{ID: strconv.FormatInt(row.ID, 10), Title: row.Title, State: row.State})
+		items = append(items, IssueMilestone{ID: strconv.FormatInt(row.ID, 10), Title: row.Title, State: row.State})
 	}
-	slices.SortFunc(view.Milestones, func(a, b IssueMilestone) int {
+	slices.SortFunc(items, func(a, b IssueMilestone) int {
 		if a.State != b.State {
 			return strings.Compare(b.State, a.State)
 		}
@@ -98,8 +109,7 @@ func (i upstreamIssue) milestoneView(catalog map[int64]upstreamMilestone) (Issue
 		}
 		return strings.Compare(a.ID, b.ID)
 	})
-	view.Revision = view.revision()
-	return view, nil
+	return items
 }
 
 func (v IssueMilestones) revision() string {

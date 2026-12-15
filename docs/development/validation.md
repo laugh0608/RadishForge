@@ -26,6 +26,8 @@ Issue 编辑定向检查包括正文版本零、单字段请求以及保存结�
 
 [里程碑协议测试](../../internal/identity/issue_milestones_test.go)和[输入测试](../../internal/projects/issue_milestones_test.go)核对分页、归属、明确清空、并发与回执。固定版 Gitea 使用普通协作者分配、更换和清空，所有者独立核对，另验删除、降权、撤权及真实 PR 拒绝。500、静默忽略与超时使用代理注入。浏览器核对键盘、窄屏长标题、断网恢复、回查焦点及草稿保留。 [里程碑实测](../records/2026-12-15-m2-issue-milestones.md)
 
+[筛选协议测试](../../internal/identity/issue_filters_test.go)和[查询测试](../../internal/projects/issues_test.go)核对关键词、分类映射、ID、分页预读和权限。固定版 Gitea 用普通读者验证组合命中集合、零匹配、真实 PR 排除、失效候选和撤权。注入上游忽略条件与跨页重叠，浏览器核对详情返回、键盘、焦点、长标签、断网与草稿恢复。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
+
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
 | 层级 | 范围 | 证据 |

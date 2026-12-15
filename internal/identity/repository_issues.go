@@ -69,26 +69,43 @@ func (i upstreamIssue) summary(repoID int64) (IssueSummary, error) {
 	return IssueSummary{Number: strconv.FormatInt(i.Number, 10), Title: i.Title, State: i.State}, nil
 }
 
-func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id int64, state string, page int) (IssuePage, error) {
-	if page < 1 || page > MaxIssuePage || (state != "open" && state != "closed") {
+func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id int64, state string, page int, filters IssueFilters) (IssuePage, error) {
+	if !filters.valid() || page < 1 || page > MaxIssuePage || (state != "open" && state != "closed") {
 		return IssuePage{}, ErrRepositoryInput
 	}
 	reader, repo, err := s.openIssueRepository(ctx, instance, id)
 	if err != nil {
 		return IssuePage{}, err
 	}
-	items, err := reader.readIssuePage(ctx, repo, state, page)
+	return reader.issueList(ctx, repo, state, page, filters)
+}
+
+func (reader repositoryReader) issueList(ctx context.Context, repo upstreamRepository, state string, page int, filters IssueFilters) (IssuePage, error) {
+	resolved, err := reader.resolveIssueFilters(ctx, repo, filters)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	seen := make(map[int64]int, issuePageSize)
+	items, err := reader.readIssuePage(ctx, repo, state, page, resolved, seen)
 	if err != nil {
 		return IssuePage{}, err
 	}
 	var hasMore bool
 	if len(items) == issuePageSize && page < MaxIssuePage {
 		// Query the next page at the same limit so page offsets remain consistent.
-		next, err := reader.readIssuePage(ctx, repo, state, page+1)
+		next, err := reader.readIssuePage(ctx, repo, state, page+1, resolved, seen)
 		if err != nil {
 			return IssuePage{}, err
 		}
 		hasMore = len(next) > 0
+	}
+	// Recheck even an empty result. A renamed or deleted candidate is not zero matches.
+	latest, err := reader.resolveIssueFilters(ctx, repo, filters)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	if latest != resolved {
+		return IssuePage{}, ErrIssueFilter
 	}
 	current, err := reader.confirmRepository(ctx, repo)
 	if err != nil {
@@ -182,10 +199,11 @@ func (r repositoryReader) readIssueJSON(ctx context.Context, repo upstreamReposi
 	return err
 }
 
-func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamRepository, state string, page int) ([]IssueSummary, error) {
+func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamRepository, state string, page int, filters resolvedIssueFilters, seen map[int64]int) ([]IssueSummary, error) {
 	query := url.Values{
 		"type": {"issues"}, "state": {state}, "page": {strconv.Itoa(page)}, "limit": {strconv.Itoa(issuePageSize)},
 	}
+	filters.addQuery(query)
 	var rows []upstreamIssue
 	err := r.readIssueJSON(ctx, repo, "?"+query.Encode(), &rows)
 	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
@@ -198,13 +216,16 @@ func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamReposi
 		return nil, errProviderUnavailable
 	}
 	items := make([]IssueSummary, 0, len(rows))
-	seen := make(map[int64]bool, len(rows))
 	for _, row := range rows {
 		item, err := row.summary(repo.ID)
-		if err != nil || row.State != state || seen[row.Number] {
+		if err != nil || row.State != state || seen[row.Number] == page {
 			return nil, errProviderUnavailable
 		}
-		seen[row.Number] = true
+		// A shifted page boundary can repeat a matching Issue even when every row passes the filters.
+		if seen[row.Number] != 0 || !filters.matches(row) {
+			return nil, ErrIssueFilter
+		}
+		seen[row.Number] = page
 		items = append(items, item)
 	}
 	return items, nil

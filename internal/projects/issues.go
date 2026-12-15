@@ -9,30 +9,62 @@ import (
 	"github.com/laugh0608/RadishForge/internal/identity"
 )
 
-func (h handler) issues(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
-	defer cancel()
+func (h handler) issueComponent(ctx context.Context, w http.ResponseWriter, r *http.Request) (*identity.RepositorySession, string, int64) {
 	session := h.auth.OpenRepositorySession(ctx, w, r)
 	if session == nil || !identity.AllowRepositoryWriteTime(w) {
-		return
+		return nil, "", 0
 	}
 	projectID, projectErr := positiveID(r.PathValue("project_id"))
 	componentID, componentErr := positiveID(r.PathValue("component_id"))
-	query, ok := parseIssueQuery(r)
-	if projectErr != nil || componentErr != nil || !ok {
-		http.Error(w, "invalid project, component or Issue query", http.StatusBadRequest)
-		return
+	if projectErr != nil || componentErr != nil {
+		http.Error(w, "invalid project or component", http.StatusBadRequest)
+		return nil, "", 0
 	}
 	instance, repoID, err := h.store.repository(ctx, sessionOwner(session), projectID, componentID)
 	if err != nil {
 		writeResult(w, nil, err, http.StatusOK)
+		return nil, "", 0
+	}
+	return session, instance, repoID
+}
+
+func (h handler) issueFilters(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
+	defer cancel()
+	session, instance, repoID := h.issueComponent(ctx, w, r)
+	if session == nil {
+		return
+	}
+	if r.URL.RawQuery != "" {
+		http.Error(w, "unexpected filter catalog query", http.StatusBadRequest)
+		return
+	}
+	options, err := session.ReadIssueFilters(ctx, instance, repoID)
+	if err != nil {
+		writeIssueAccessError(w, err)
+		return
+	}
+	writeResult(w, options, nil, http.StatusOK)
+}
+
+func (h handler) issues(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
+	defer cancel()
+	session, instance, repoID := h.issueComponent(ctx, w, r)
+	if session == nil {
+		return
+	}
+	query, ok := parseIssueQuery(r)
+	if !ok {
+		http.Error(w, "invalid Issue query", http.StatusBadRequest)
 		return
 	}
 	var result any
+	var err error
 	if query.number != 0 {
 		result, err = session.ReadIssue(ctx, instance, repoID, query.number)
 	} else {
-		result, err = session.ReadIssues(ctx, instance, repoID, query.state, query.page)
+		result, err = session.ReadIssues(ctx, instance, repoID, query.state, query.page, query.filters)
 	}
 	if err != nil {
 		writeIssueAccessError(w, err)
@@ -42,9 +74,10 @@ func (h handler) issues(w http.ResponseWriter, r *http.Request) {
 }
 
 type issueQuery struct {
-	number int64
-	state  string
-	page   int
+	filters identity.IssueFilters
+	number  int64
+	state   string
+	page    int
 }
 
 func parseIssueQuery(r *http.Request) (issueQuery, bool) {
@@ -67,6 +100,17 @@ func parseIssueQuery(r *http.Request) (issueQuery, bool) {
 				return issueQuery{}, false
 			}
 			query.state = value[0]
+		case "q":
+			query.filters.Keyword = value[0]
+			if query.filters.Keyword == "" {
+				return issueQuery{}, false
+			}
+		case "label_id":
+			query.filters.LabelID, err = positiveID(value[0])
+		case "assignee_id":
+			query.filters.AssigneeID, err = positiveID(value[0])
+		case "milestone_id":
+			query.filters.MilestoneID, err = positiveID(value[0])
 		case "page":
 			page, err := positiveID(value[0])
 			if err != nil || page > identity.MaxIssuePage {
@@ -74,6 +118,9 @@ func parseIssueQuery(r *http.Request) (issueQuery, bool) {
 			}
 			query.page = int(page)
 		default:
+			return issueQuery{}, false
+		}
+		if err != nil {
 			return issueQuery{}, false
 		}
 	}
@@ -85,20 +132,13 @@ func issueSubresource[T any](h handler, read func(*identity.RepositorySession, c
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
 		defer cancel()
-		session := h.auth.OpenRepositorySession(ctx, w, r)
-		if session == nil || !identity.AllowRepositoryWriteTime(w) {
+		session, instance, repoID := h.issueComponent(ctx, w, r)
+		if session == nil {
 			return
 		}
-		projectID, pErr := positiveID(r.PathValue("project_id"))
-		componentID, cErr := positiveID(r.PathValue("component_id"))
 		number, nErr := positiveID(r.PathValue("number"))
-		if pErr != nil || cErr != nil || nErr != nil || r.URL.RawQuery != "" {
+		if nErr != nil || r.URL.RawQuery != "" {
 			http.Error(w, "invalid Issue request", http.StatusBadRequest)
-			return
-		}
-		instance, repoID, err := h.store.repository(ctx, sessionOwner(session), projectID, componentID)
-		if err != nil {
-			writeResult(w, nil, err, http.StatusOK)
 			return
 		}
 		result, err := read(session, ctx, instance, repoID, number)
@@ -111,6 +151,10 @@ func issueSubresource[T any](h handler, read func(*identity.RepositorySession, c
 }
 
 func writeIssueAccessError(w http.ResponseWriter, err error) {
+	if errors.Is(err, identity.ErrIssueFilter) {
+		http.Error(w, "Issue filter unavailable or not honored", http.StatusUnprocessableEntity)
+		return
+	}
 	if errors.Is(err, identity.ErrIssueUnavailable) {
 		http.Error(w, "the requested Issue is unavailable", http.StatusNotFound)
 		return

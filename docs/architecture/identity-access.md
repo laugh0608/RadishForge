@@ -73,6 +73,8 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 仓库读取通过 Gitea 的公开 `GET /api/v1/repos/{owner}/{repo}` 逐次核对对象访问，只返回稳定 ID、全名和可见性。工作台 API 不缓存仓库或凭据响应，请求发出前与返回前都核对本地可用版本和当前会话。停用清除本地密文并持久拒绝后续操作。已发出的上游读取可能仍完成，本地状态检查发现停用时会丢弃其结果。停用保留 OIDC 会话和绑定，Gitea 授权撤销状态显示未知。 [工作台 API](../../api/openapi.json)
 
+[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)与候选目录仅用当前操作者的 `resource_read`。按稳定 ID 校验目标仓库及筛选项，负责人目录反映可分配用户，读取目录不授予分配权限。撤权后列表和目录均拒绝，旧选项不作为权限依据。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
+
 ### Issue 写授权
 
 写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文、发表评论、[关闭与重开](workbench-and-issues.md#关闭与重开-issue)、[单项增删仓库标签](workbench-and-issues.md#仓库标签)、[负责人分配与移除](workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。目录可见性和分配权限分别核对。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)

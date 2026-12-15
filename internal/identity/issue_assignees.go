@@ -36,16 +36,27 @@ func (s *RepositorySession) ReadIssueAssignees(ctx context.Context, instance str
 	return readIssueView(ctx, s, instance, repoID, number, repositoryReader.issueAssignees)
 }
 
-func (r repositoryReader) issueAssignees(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueAssignees, error) {
+func (r repositoryReader) assigneeCatalog(ctx context.Context, repo upstreamRepository) ([]upstreamAssignee, error) {
 	if err := r.checkCurrent(ctx); err != nil {
-		return IssueAssignees{}, err
+		return nil, err
 	}
 	// Gitea 28.2.0 exposes this repository directory as a single array.
 	var users []upstreamAssignee
 	err := r.get(ctx, "/api/v1/repos/"+repo.FullName+"/assignees", &users)
 	if errors.Is(err, giteaHTTPDenial(http.StatusForbidden)) || errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
-		return IssueAssignees{}, ErrRepositoryUnavailable
+		return nil, ErrRepositoryUnavailable
 	}
+	if err != nil {
+		return nil, err
+	}
+	if users == nil {
+		return nil, errProviderUnavailable
+	}
+	return users, nil
+}
+
+func (r repositoryReader) issueAssignees(ctx context.Context, repo upstreamRepository, issue upstreamIssue) (IssueAssignees, error) {
+	users, err := r.assigneeCatalog(ctx, repo)
 	if err != nil {
 		return IssueAssignees{}, err
 	}
@@ -65,6 +76,19 @@ func (i upstreamIssue) assigneeView(users []upstreamAssignee) (IssueAssignees, e
 	if users == nil || json.Unmarshal(i.Assignees, &assigned) != nil {
 		return IssueAssignees{}, errProviderUnavailable
 	}
+	items, err := assigneeOptions(users, assigned)
+	if err != nil {
+		return IssueAssignees{}, err
+	}
+	view := IssueAssignees{
+		IssueID: strconv.FormatInt(i.ID, 10), RepositoryID: strconv.FormatInt(i.Repository.ID, 10),
+		Assignees: items,
+	}
+	view.Revision = view.revision()
+	return view, nil
+}
+
+func assigneeOptions(users, assigned []upstreamAssignee) ([]IssueAssignee, error) {
 	members := make(map[int64]IssueAssignee, len(users))
 	logins := make(map[string]int64, len(users))
 	add := func(user upstreamAssignee, fromDirectory bool) error {
@@ -93,24 +117,20 @@ func (i upstreamIssue) assigneeView(users []upstreamAssignee) (IssueAssignees, e
 	}
 	for _, user := range users {
 		if err := add(user, true); err != nil {
-			return IssueAssignees{}, err
+			return nil, err
 		}
 	}
 	for _, user := range assigned {
 		if err := add(user, false); err != nil {
-			return IssueAssignees{}, err
+			return nil, err
 		}
 	}
-	view := IssueAssignees{
-		IssueID: strconv.FormatInt(i.ID, 10), RepositoryID: strconv.FormatInt(i.Repository.ID, 10),
-		Assignees: make([]IssueAssignee, 0, len(members)),
-	}
+	items := make([]IssueAssignee, 0, len(members))
 	for _, user := range members {
-		view.Assignees = append(view.Assignees, user)
+		items = append(items, user)
 	}
-	slices.SortFunc(view.Assignees, func(a, b IssueAssignee) int { return strings.Compare(a.Login, b.Login) })
-	view.Revision = view.revision()
-	return view, nil
+	slices.SortFunc(items, func(a, b IssueAssignee) int { return strings.Compare(a.Login, b.Login) })
+	return items, nil
 }
 
 func (v IssueAssignees) revision() string {
