@@ -2,7 +2,7 @@
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](workbench-and-issues.md#关闭与重开-issue)。M2-02 已接入[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)、[仓库标签](workbench-and-issues.md#仓库标签)、[负责人](workbench-and-issues.md#负责人分配与移除)和[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
+采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](workbench-and-issues.md#关闭与重开-issue)。M2-02 已接入[创建时预设分类](workbench-and-issues.md#创建时预设分类)、[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)、[仓库标签](workbench-and-issues.md#仓库标签)、[负责人](workbench-and-issues.md#负责人分配与移除)和[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
 
 ```mermaid
 flowchart TB

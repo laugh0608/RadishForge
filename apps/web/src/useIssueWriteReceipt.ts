@@ -56,7 +56,8 @@ export function useIssueWriteReceipt<Draft extends { request_id: string }, R ext
     setError(undefined);
     setMissing(false);
     setReviewing(false);
-    const requestID = uncertain?.request_id;
+    // Keep following the same write if another tab has already moved on to a new request.
+    const requestID = uncertain?.request_id ?? (pending ? receipt?.request_id : undefined);
     try {
       const result = action === 'create' && draft ? await requests.create(draft, signal)
         : action === 'acknowledge' && receipt?.request_id ? await requests.acknowledge(receipt.request_id, signal)
@@ -69,7 +70,7 @@ export function useIssueWriteReceipt<Draft extends { request_id: string }, R ext
         if (result.data.status === 'created') onCreated(result.data, submitted.current);
       } else {
         const status = result.response?.status ?? 503;
-        if (action === 'refresh' && requestID && status === 404) {
+        if (action === 'refresh' && uncertain && status === 404) {
           setMissing(true);
         } else {
           setError(status);

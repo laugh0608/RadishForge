@@ -44,6 +44,8 @@
 
 创建和评论收到可靠编号后按该编号核对。结果未知时保留回执，人工核对可以结束该次等待。解绑清除该绑定的加密凭据，写入回执按原工作台身份保留。 [Issue 写授权与创建回执迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql) · [旧回执验证](../records/2026-12-11-m2-issue-comments.md)
 
+[预设迁移](../../migrations/0010_issue_creation_presets.sql)为创建回执增加可空的 `preset_checks`。纯文本创建与评论沿用原有摘要和空列。带预设时，`payload_sha256` 覆盖规范化的标题、正文及按稳定 ID 排序的分类输入。同 UUID 调整集合顺序仍读原回执，改变集合返回 409。新列只保存内容摘要、各请求类别的 ID 摘要、前检拒绝原因或确认时的逐类比较结果。已知编号时，服务重启后仍可按该编号独立核对内容和分类。分类结果只向同一操作者提供。 [升级与重放实测](../records/2026-12-15-m2-issue-presets.md)
+
 [标题正文编辑](workbench-and-issues.md#编辑-issue-标题与正文)按已读修订核对，[关闭与重开](workbench-and-issues.md#关闭与重开-issue)按稳定 Issue ID 和目标状态回读。[标签增删](workbench-and-issues.md#仓库标签)与[负责人增删](workbench-and-issues.md#负责人分配与移除)分别基于各自目录与选中集合的修订回读。[里程碑](workbench-and-issues.md#里程碑分配更换与清空)的修订包含当前关联和本仓库开放、已关闭条目的 ID、标题与状态。这些操作共用事务锁，不占用创建或评论的 UUID 回执。自有库不保存 Issue 状态、标签、负责人或里程碑副本。
 
 ## 状态与一致性

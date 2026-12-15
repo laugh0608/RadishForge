@@ -93,7 +93,7 @@ GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_componen
 
 ### 启用 Issue 写入
 
-应用并核验当前迁移。`0008_issue_creation.sql` 将已有资源授权保留为 `resource_read`，其密文继续使用原读取密钥。`0009_issue_comment_requests.sql` 扩展写入请求记录以支持评论，保留已有 Issue 创建回执和已授予的表权限。新安装为受限 API 角色授予下列权限，并沿用已有授权表的权限。 [写授权迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql)
+应用并核验当前迁移。`0008_issue_creation.sql` 将已有资源授权保留为 `resource_read`，其密文继续使用原读取密钥。`0009_issue_comment_requests.sql` 扩展写入请求记录以支持评论，保留已有 Issue 创建回执和已授予的表权限。启动新版服务前应用并核验[第 10 条迁移](../../migrations/0010_issue_creation_presets.sql)。该迁移增加可空的预设核对列，旧回执无需回填，沿用原有表级权限。新安装为受限 API 角色授予下列权限，并沿用已有授权表的权限。 [写授权迁移](../../migrations/0008_issue_creation.sql) · [评论回执迁移](../../migrations/0009_issue_comment_requests.sql)
 
 ```sql
 GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.issue_write_requests TO radishforge_api;

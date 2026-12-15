@@ -65,7 +65,7 @@ func (r repositoryReader) filterLabels(ctx context.Context, repo upstreamReposit
 	return items, nil
 }
 
-func (r repositoryReader) filterAssignees(ctx context.Context, repo upstreamRepository) ([]IssueFilterOption, error) {
+func (r repositoryReader) assigneeChoices(ctx context.Context, repo upstreamRepository) ([]IssueFilterOption, error) {
 	users, err := r.assigneeCatalog(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *RepositorySession) ReadIssueFilters(ctx context.Context, instance strin
 	if err != nil {
 		return IssueFilterOptions{}, err
 	}
-	users, err := r.filterAssignees(ctx, repo)
+	users, err := r.assigneeChoices(ctx, repo)
 	if err != nil {
 		return IssueFilterOptions{}, err
 	}
@@ -141,7 +141,7 @@ func (r repositoryReader) resolveIssueFilters(ctx context.Context, repo upstream
 		}
 	}
 	if filters.AssigneeID != 0 {
-		items, err := r.filterAssignees(ctx, repo)
+		items, err := r.assigneeChoices(ctx, repo)
 		if err != nil {
 			return resolvedIssueFilters{}, err
 		}

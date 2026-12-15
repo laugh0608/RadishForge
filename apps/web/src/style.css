@@ -221,6 +221,13 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 .issue-form { display: grid; gap: 10px; margin-block-start: 10px; max-width: 40rem; }
 .issue-form label { display: grid; gap: 4px; min-width: 0; font-size: 0.9rem; }
 .issue-form textarea { resize: vertical; }
+.issue-presets { min-width: 0; border-radius: 10px; padding: 12px; background: #f8f6fc; }
+.issue-presets summary { cursor: pointer; font-weight: 600; }
+.issue-presets summary:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
+.issue-presets p { font-size: 0.9rem; margin: 8px 0; }
+.issue-presets fieldset { display: grid; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.issue-presets button { justify-self: start; max-width: 100%; overflow-wrap: anywhere; }
+.preset-outcome { display: block; margin-top: 4px; }
 .issue-comments { gap: 14px; margin-block: 16px; }
 .issue-comments p { margin: 0 0 4px; }
 .issue-body {

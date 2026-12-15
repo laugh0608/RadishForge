@@ -12,6 +12,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/laugh0608/RadishForge/internal/database"
+	"github.com/laugh0608/RadishForge/internal/identity"
 )
 
 func TestProjectsPostgres(t *testing.T) {
@@ -101,18 +102,18 @@ func TestProjectsPostgres(t *testing.T) {
 		const request = "8c78ef7f-eb93-4d73-995d-3c3d2c6a049e"
 		const another = "7bda3ab8-2b8b-44d7-8e86-c96cbbbfcaac"
 		payload := sha256.Sum256([]byte("fixture"))
-		result, claimed, err := s.claimIssueWrite(ctx, scope, request, payload)
+		result, claimed, err := s.claimIssueWrite(ctx, scope, request, payload, nil)
 		if err != nil || !claimed || result.phase != "sending" {
 			t.Fatalf("first request was not claimed: %+v %v", result, err)
 		}
-		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload); err != nil || claimed {
+		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload, nil); err != nil || claimed {
 			t.Fatal("identical request was claimed for a second write")
 		}
 		for _, attempt := range []struct {
 			id      string
 			payload [sha256.Size]byte
 		}{{request, sha256.Sum256([]byte("changed"))}, {another, payload}} {
-			if _, _, err := s.claimIssueWrite(ctx, scope, attempt.id, attempt.payload); !errors.Is(err, errIssueRequestConflict) {
+			if _, _, err := s.claimIssueWrite(ctx, scope, attempt.id, attempt.payload, nil); !errors.Is(err, errIssueRequestConflict) {
 				t.Fatalf("conflicting request was not rejected: %v", err)
 			}
 		}
@@ -124,14 +125,50 @@ WHERE workbench_issuer = $1`, owner.issuer); err != nil {
 		if err != nil || result.phase != "unknown" {
 			t.Fatalf("expired in-flight write must become unknown: %+v %v", result, err)
 		}
-		if err := s.saveIssueWrite(ctx, scope, request, "created", 7); !errors.Is(err, errIssueRequestConflict) {
+		if err := s.saveIssueWrite(ctx, scope, issueWriteRequest{id: request, phase: "created", result: 7}); !errors.Is(err, errIssueRequestConflict) {
 			t.Fatalf("late result could overwrite expiry: %v", err)
 		}
-		if err := s.resolveIssueWrite(ctx, scope, request, "acknowledged"); err != nil {
+		if err := s.resolveIssueWrite(ctx, scope, issueWriteRequest{id: request, phase: "acknowledged"}); err != nil {
 			t.Fatal(err)
 		}
-		if _, claimed, err := s.claimIssueWrite(ctx, scope, another, payload); err != nil || !claimed {
+		if _, claimed, err := s.claimIssueWrite(ctx, scope, another, payload, nil); err != nil || !claimed {
 			t.Fatal("explicitly acknowledged outcome did not release repository request slot")
+		}
+	})
+	t.Run("creation presets survive failed readback and replay", func(t *testing.T) {
+		scope := issueWriteScope{owner: owner, instance: instance, repoID: repoID + 1, actorID: "21"}
+		const id = "34001524-1dc8-468d-9830-4f54b74ff564"
+		draft := identity.IssueDraft{Title: "private title", Body: "private body", LabelIDs: []int64{8}, AssigneeIDs: []int64{6}, MilestoneID: 2}
+		checks := draft.PresetChecks()
+		req, claimed, err := s.claimIssueWrite(ctx, scope, id, draft.Digest(), checks)
+		if err != nil || !claimed {
+			t.Fatalf("claim: %v", err)
+		}
+		req.phase, req.result = "unknown", 37
+		if err := s.saveIssueWrite(ctx, scope, req); err != nil {
+			t.Fatal(err)
+		}
+		recovered, err := s.issueWrite(ctx, scope, id)
+		if err != nil || recovered.result != 37 || recovered.presets == nil || *recovered.presets != *checks {
+			t.Fatalf("missing confirmation inputs: %v", err)
+		}
+		recovered.phase = "created"
+		outcome := identity.IssuePresetResult{Labels: "different", Assignees: "applied", Milestone: "unconfirmed"}
+		recovered.presets.Result = &outcome
+		if err := s.resolveIssueWrite(ctx, scope, recovered); err != nil {
+			t.Fatal(err)
+		}
+		replay, claimed, err := s.claimIssueWrite(ctx, scope, id, draft.Digest(), draft.PresetChecks())
+		if err != nil || claimed || replay.phase != "created" || replay.presets == nil || replay.presets.Result == nil || *replay.presets.Result != outcome {
+			t.Fatalf("lost creation outcome: %v", err)
+		}
+		draft.MilestoneID = 3
+		if _, _, err := s.claimIssueWrite(ctx, scope, id, draft.Digest(), draft.PresetChecks()); !errors.Is(err, errIssueRequestConflict) {
+			t.Fatalf("changed presets reused the UUID: %v", err)
+		}
+		scope.targetIssue = 37
+		if _, _, err := s.claimIssueWrite(ctx, scope, id, draft.Digest(), checks); err == nil {
+			t.Fatal("comment accepted preset metadata")
 		}
 	})
 	t.Run("comment receipts use the stable target Issue independently", func(t *testing.T) {
@@ -141,15 +178,15 @@ WHERE workbench_issuer = $1`, owner.issuer); err != nil {
 		if _, err := s.issueWrite(ctx, scope, request); !errors.Is(err, pgx.ErrNoRows) {
 			t.Fatalf("repository creation or another Issue leaked into comment request: %v", err)
 		}
-		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload); err != nil || !claimed {
+		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload, nil); err != nil || !claimed {
 			t.Fatalf("repository creation incorrectly blocked first comment: %v", err)
 		}
 		other := scope
 		other.targetIssue++
-		if _, claimed, err := s.claimIssueWrite(ctx, other, request, payload); err != nil || !claimed {
+		if _, claimed, err := s.claimIssueWrite(ctx, other, request, payload, nil); err != nil || !claimed {
 			t.Fatalf("another Issue incorrectly blocked comment: %v", err)
 		}
-		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload); err != nil || claimed {
+		if _, claimed, err := s.claimIssueWrite(ctx, scope, request, payload, nil); err != nil || claimed {
 			t.Fatalf("the same comment request was claimed for another write: %v", err)
 		}
 	})

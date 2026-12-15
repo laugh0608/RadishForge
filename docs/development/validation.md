@@ -28,6 +28,8 @@ Issue 编辑定向检查包括正文版本零、单字段请求以及保存结�
 
 [筛选协议测试](../../internal/identity/issue_filters_test.go)和[查询测试](../../internal/projects/issues_test.go)核对关键词、分类映射、ID、分页预读和权限。固定版 Gitea 用普通读者验证组合命中集合、零匹配、真实 PR 排除、失效候选和撤权。注入上游忽略条件与跨页重叠，浏览器核对详情返回、键盘、焦点、长标签、断网与草稿恢复。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
+[创建预设测试](../../internal/identity/issue_presets_test.go)核对旧摘要、集合顺序、角色、仓库身份与逐类回读。[请求解析](../../internal/projects/issue_creation_test.go)与[项目库用例](../../internal/projects/store_test.go)检查大整数 ID、结果可见性、失败后的回执恢复和评论隔离。升级验证先在第 9 条迁移的旧服务产生已确认和待核对回执，再用新版迁移到第 10 条并按原 UUID 查询。固定版 Gitea 区分原生读者忽略分类、工作台前检拒绝与提交前降权。分别在浏览器和上游丢失响应，按真实创建次数检查防重。 [预设实测](../records/2026-12-15-m2-issue-presets.md)
+
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
 | 层级 | 范围 | 证据 |

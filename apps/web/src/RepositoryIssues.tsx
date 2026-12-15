@@ -137,7 +137,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
       {number ? <RepositoryIssueEditor key={`edit-${number}`} projectID={projectID} componentID={component.id} number={number}
         issue={issue} onCurrent={(current) => setResponse({ query, data: current })} /> : null}
       {number ? <RepositoryIssueComments key={`comments-${number}`} projectID={projectID} componentID={component.id} number={number} issue={issue} /> : null}
-      <RepositoryIssueCreation projectID={projectID} componentID={component.id} showForm={Boolean(listing)}
+      <RepositoryIssueCreation projectID={projectID} componentID={component.id} showForm={Boolean(listing)} options={result?.options}
         openIssue={(number) => navigate({ ...query, number }, true)}
         refreshList={() => applyFilters({}, 'open')} />
     </section>

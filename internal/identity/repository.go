@@ -112,6 +112,9 @@ type Repository struct {
 }
 
 type upstreamRepository struct {
+	Owner struct {
+		Type string `json:"type"`
+	} `json:"owner"`
 	ID            int64  `json:"id"`
 	FullName      string `json:"full_name"`
 	Private       *bool  `json:"private"`

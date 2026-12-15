@@ -13,11 +13,11 @@ import (
 	"github.com/laugh0608/RadishForge/internal/identity"
 )
 
-type confirmIssueWrite func(context.Context, int64, [sha256.Size]byte) error
+type confirmIssueWrite func(context.Context, int64, [sha256.Size]byte, *identity.IssuePresetChecks) error
 
 func (h handler) submitIssueWrite(ctx context.Context, w http.ResponseWriter, scope issueWriteScope, id string,
-	digest [sha256.Size]byte, send func(context.Context) (int64, error), confirm confirmIssueWrite) {
-	request, claimed, err := h.store.claimIssueWrite(ctx, scope, id, digest)
+	digest [sha256.Size]byte, presets *identity.IssuePresetChecks, send func(context.Context) (int64, error), confirm confirmIssueWrite) {
+	request, claimed, err := h.store.claimIssueWrite(ctx, scope, id, digest, presets)
 	if err != nil {
 		writeIssueReceiptError(w, err)
 		return
@@ -34,6 +34,16 @@ func (h handler) submitIssueWrite(ctx context.Context, w http.ResponseWriter, sc
 		request.phase = "unknown"
 	case sendErr != nil:
 		request.phase = "rejected"
+		if presets != nil {
+			switch {
+			case errors.Is(sendErr, identity.ErrIssuePresetPermission):
+				presets.Rejection = "permission"
+			case errors.Is(sendErr, identity.ErrIssuePresetCandidate):
+				presets.Rejection = "candidate"
+			case !errors.Is(sendErr, identity.ErrIssueWriteRejected):
+				presets.Rejection = "unavailable"
+			}
+		}
 	}
 	if err := h.persistIssueWrite(ctx, scope, request); err != nil {
 		writeIssueReceiptError(w, err)
@@ -42,7 +52,7 @@ func (h handler) submitIssueWrite(ctx context.Context, w http.ResponseWriter, sc
 	if result > 0 {
 		// Record the identifier before readback, so a later status request can observe the same object.
 		request.phase = "unknown"
-		if confirm(ctx, result, request.payload) == nil {
+		if confirm(ctx, result, request.payload, request.presets) == nil {
 			request.phase = "created"
 		}
 		if err := h.persistIssueWrite(ctx, scope, request); err != nil {
@@ -56,7 +66,7 @@ func (h handler) submitIssueWrite(ctx context.Context, w http.ResponseWriter, sc
 func (h handler) persistIssueWrite(ctx context.Context, scope issueWriteScope, request issueWriteRequest) error {
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
-	return h.store.saveIssueWrite(cleanup, scope, request.id, request.phase, request.result)
+	return h.store.saveIssueWrite(cleanup, scope, request)
 }
 
 func (h handler) issueWriteState(ctx context.Context, w http.ResponseWriter, r *http.Request, scope issueWriteScope, confirm confirmIssueWrite) {
@@ -88,14 +98,14 @@ func (h handler) issueWriteState(ctx context.Context, w http.ResponseWriter, r *
 
 	var includeResult bool
 	if request.phase == "unknown" {
-		if request.result > 0 && request.actor == scope.actorID && confirm(ctx, request.result, request.payload) == nil {
+		if request.result > 0 && request.actor == scope.actorID && confirm(ctx, request.result, request.payload, request.presets) == nil {
 			request.phase = "created"
 			includeResult = true
 		} else if acknowledge {
 			request.phase = "acknowledged"
 		}
 		if request.phase != "unknown" {
-			if err := h.store.resolveIssueWrite(ctx, scope, request.id, request.phase); err != nil {
+			if err := h.store.resolveIssueWrite(ctx, scope, request); err != nil {
 				writeIssueReceiptError(w, err)
 				return
 			}
@@ -106,11 +116,21 @@ func (h handler) issueWriteState(ctx context.Context, w http.ResponseWriter, r *
 
 func writeIssueReceipt(w http.ResponseWriter, scope issueWriteScope, request issueWriteRequest, includeResult, created bool) {
 	result := struct {
-		RequestID   string `json:"request_id,omitempty"`
-		Status      string `json:"status"`
-		IssueNumber string `json:"issue_number,omitempty"`
-		CommentID   string `json:"comment_id,omitempty"`
+		RequestID   string                      `json:"request_id,omitempty"`
+		Status      string                      `json:"status"`
+		IssueNumber string                      `json:"issue_number,omitempty"`
+		CommentID   string                      `json:"comment_id,omitempty"`
+		Presets     *identity.IssuePresetResult `json:"presets,omitempty"`
+		PresetError string                      `json:"preset_error,omitempty"`
 	}{RequestID: request.id, Status: request.phase}
+	if scope.targetIssue == 0 && request.actor == scope.actorID && request.presets != nil {
+		if request.phase == "created" {
+			result.Presets = request.presets.Result
+		}
+		if request.phase == "rejected" {
+			result.PresetError = request.presets.Rejection
+		}
+	}
 	if includeResult && request.result > 0 && request.phase == "created" {
 		if scope.targetIssue == 0 {
 			result.IssueNumber = strconv.FormatInt(request.result, 10)

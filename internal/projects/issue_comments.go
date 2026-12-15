@@ -2,6 +2,7 @@ package projects
 
 import (
 	"context"
+	"crypto/sha256"
 	"net/http"
 
 	"github.com/laugh0608/RadishForge/internal/identity"
@@ -51,9 +52,15 @@ func (h handler) createIssueComment(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the Issue changed since the discussion was read", http.StatusConflict)
 		return
 	}
-	h.submitIssueWrite(ctx, w, scope, input.RequestID, input.Digest(), func(ctx context.Context) (int64, error) {
+	h.submitIssueWrite(ctx, w, scope, input.RequestID, input.Digest(), nil, func(ctx context.Context) (int64, error) {
 		return comments.Create(ctx, input.IssueCommentDraft)
-	}, comments.Confirm)
+	}, confirmComment(comments))
+}
+
+func confirmComment(comments identity.IssueCommentWriter) confirmIssueWrite {
+	return func(ctx context.Context, id int64, digest [sha256.Size]byte, _ *identity.IssuePresetChecks) error {
+		return comments.Confirm(ctx, id, digest)
+	}
 }
 
 func (h handler) issueCommentCreationState(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +68,6 @@ func (h handler) issueCommentCreationState(w http.ResponseWriter, r *http.Reques
 	defer cancel()
 	comments, scope, ok := h.prepareIssueComment(ctx, w, r)
 	if ok {
-		h.issueWriteState(ctx, w, r, scope, comments.Confirm)
+		h.issueWriteState(ctx, w, r, scope, confirmComment(comments))
 	}
 }

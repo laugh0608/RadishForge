@@ -194,9 +194,46 @@
       "IssueContentVersion": {"type": "string","pattern": "^(0|[1-9][0-9]*)$"},
       "GiteaIssueWriteGrant": {"type": "object","additionalProperties": false,"required": ["status","upstream_status"],"properties": {"status": {"type": "string","enum": ["not_authorized","authorizing","verifying","active","refreshing","stopped","reauthorize","unknown"]},"upstream_status": {"type": "string","const": "unknown"}}},
       "IssueRequestID": {"type": "string","format": "uuid","pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},
-      "ProjectIssueDraft": {"type": "object","additionalProperties": false,"required": ["request_id","title"],"properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"},"title": {"type": "string","minLength": 1,"maxLength": 255},"body": {"type": "string","maxLength": 32768}}},
+      "IssuePresetIDs": {
+        "type": "array", "minItems": 1, "maxItems": 50, "uniqueItems": true,
+        "items": {"$ref": "#/components/schemas/ProjectID"},
+        "description": "Unique stable IDs in this repository. Order is insignificant. Omit the field for no selection."
+      },
+      "ProjectIssueDraft": {
+        "type": "object", "additionalProperties": false, "required": ["request_id", "title"],
+        "properties": {
+          "request_id": {"$ref": "#/components/schemas/IssueRequestID"},
+          "title": {"type": "string", "minLength": 1, "maxLength": 255},
+          "body": {"type": "string", "maxLength": 32768},
+          "label_ids": {"$ref": "#/components/schemas/IssuePresetIDs"},
+          "assignee_ids": {"$ref": "#/components/schemas/IssuePresetIDs"},
+          "milestone_id": {"$ref": "#/components/schemas/ProjectID"}
+        }
+      },
+      "IssuePresetStatus": {
+        "type": "string", "enum": ["applied", "different", "unconfirmed"],
+        "description": "At confirmation the observed IDs matched exactly, differed, or could not be verified."
+      },
+      "IssuePresetResult": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "description": "Only requested categories. A historical receipt is not the current Issue state.",
+        "properties": {
+          "labels": {"$ref": "#/components/schemas/IssuePresetStatus"},
+          "assignees": {"$ref": "#/components/schemas/IssuePresetStatus"},
+          "milestone": {"$ref": "#/components/schemas/IssuePresetStatus"}
+        }
+      },
       "IssueCreationAcknowledgment": {"type": "object","additionalProperties": false,"required": ["request_id"],"properties": {"request_id": {"$ref": "#/components/schemas/IssueRequestID"}}},
-      "IssueCreation": {"type": "object","additionalProperties": false,"required": ["status"],"properties": {"status": {"type": "string","enum": ["idle","sending","unknown","created","rejected","acknowledged"]},"request_id": {"$ref": "#/components/schemas/IssueRequestID"},"issue_number": {"$ref": "#/components/schemas/IssueNumber"}}},
+      "IssueCreation": {
+        "type": "object", "additionalProperties": false, "required": ["status"],
+        "properties": {
+          "status": {"type": "string", "enum": ["idle", "sending", "unknown", "created", "rejected", "acknowledged"]},
+          "request_id": {"$ref": "#/components/schemas/IssueRequestID"},
+          "issue_number": {"$ref": "#/components/schemas/IssueNumber"},
+          "presets": {"$ref": "#/components/schemas/IssuePresetResult"},
+          "preset_error": {"type": "string", "enum": ["permission", "candidate", "unavailable"], "description": "Preset preflight rejected the request before any upstream creation."}
+        }
+      },
       "ProjectID": {"type": "string","pattern": "^[1-9][0-9]*$"},
       "ProjectItem": {"type": "object","additionalProperties": false,"required": ["id","name"],"properties": {"id": {"$ref": "#/components/schemas/ProjectID"},"name": {"type": "string","minLength": 1,"maxLength": 100}}},
       "ProjectPage": {"type": "object","additionalProperties": false,"required": ["items"],"properties": {"items": {"type": "array","items": {"$ref": "#/components/schemas/ProjectItem"}},"next_after": {"$ref": "#/components/schemas/ProjectID"}}},

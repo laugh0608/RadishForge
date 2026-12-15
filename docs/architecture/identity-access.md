@@ -79,6 +79,8 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文、发表评论、[关闭与重开](workbench-and-issues.md#关闭与重开-issue)、[单项增删仓库标签](workbench-and-issues.md#仓库标签)、[负责人分配与移除](workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。目录可见性和分配权限分别核对。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
 
+[创建预设](workbench-and-issues.md#创建时预设分类)在发送前用 `issue_write` 重新核对分类目录。Gitea 28.2.0 的个人仓库须启用 Issue，所有者类型为 `User`。当前操作者的稳定 ID 须能在负责人目录中解析为登录名，公开 `GET /repos/{owner}/{repo}/collaborators/{login}/permission` 须返回同一 ID、登录名及 `write`、`admin` 或 `owner` 角色。仅有 `push` 或能看到候选不足以放行。普通读者可只提交标题与正文。组织自定义单元权限尚未验证，组织仓库暂不开放预设。前检与提交之间仍可能降权，按实际回读逐类核对。 [预设实测](../records/2026-12-15-m2-issue-presets.md)
+
 ## 权限模型
 
 | 领域 | 判定方式 |

@@ -3,6 +3,7 @@
     "post": {
       "operationId": "createProjectIssue",
       "summary": "Create an Issue with the user's dedicated write grant and a durable request ID",
+      "description": "Optional presets require a verified personal repository write role and current directory IDs. A failed preflight returns a rejected receipt without creating an Issue. Check presets independently on a created receipt. Never repeat creation to repair a classification.",
       "parameters": [
         {
           "name": "project_id",
@@ -33,7 +34,7 @@
       },
       "responses": {
         "201": {
-          "description": "Gitea created the Issue and a separate read confirmed the submitted fields.",
+          "description": "Readback confirmed the Issue author, repository, title and body. Presets may differ or remain unconfirmed.",
           "content": {
             "application/json": {
               "schema": {
@@ -63,7 +64,7 @@
           }
         },
         "400": {
-          "description": "Invalid component, request UUID, title or body."
+          "description": "Invalid component, request UUID, title, body or preset IDs."
         },
         "401": {
           "description": "An active workbench session is required."

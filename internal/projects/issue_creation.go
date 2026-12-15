@@ -2,6 +2,7 @@ package projects
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"regexp"
 
@@ -47,16 +48,55 @@ func (h handler) createIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		RequestID string `json:"request_id"`
-		identity.IssueDraft
+		RequestID   string          `json:"request_id"`
+		Title       string          `json:"title"`
+		Body        string          `json:"body"`
+		LabelIDs    json.RawMessage `json:"label_ids"`
+		AssigneeIDs json.RawMessage `json:"assignee_ids"`
+		MilestoneID json.RawMessage `json:"milestone_id"`
 	}
-	if !readJSON(w, r, &input, maxIssueJSON) || !issueRequestID.MatchString(input.RequestID) || !input.Normalize() {
+	if !readJSON(w, r, &input, maxIssueJSON) || !issueRequestID.MatchString(input.RequestID) {
 		http.Error(w, "invalid Issue request ID, title or body", http.StatusBadRequest)
 		return
 	}
-	h.submitIssueWrite(ctx, w, scope, input.RequestID, input.Digest(), func(ctx context.Context) (int64, error) {
-		return writer.Create(ctx, input.IssueDraft)
+	draft := identity.IssueDraft{Title: input.Title, Body: input.Body}
+	var labelsOK, usersOK bool
+	draft.LabelIDs, labelsOK = presetIDs(input.LabelIDs)
+	draft.AssigneeIDs, usersOK = presetIDs(input.AssigneeIDs)
+	if input.MilestoneID != nil {
+		id, ok := milestoneTarget(input.MilestoneID)
+		if !ok || id == 0 {
+			http.Error(w, "invalid Issue milestone", http.StatusBadRequest)
+			return
+		}
+		draft.MilestoneID = id
+	}
+	if !labelsOK || !usersOK || !draft.Normalize() {
+		http.Error(w, "invalid Issue title, body or classification", http.StatusBadRequest)
+		return
+	}
+	h.submitIssueWrite(ctx, w, scope, input.RequestID, draft.Digest(), draft.PresetChecks(), func(ctx context.Context) (int64, error) {
+		return writer.Create(ctx, draft)
 	}, writer.Confirm)
+}
+
+func presetIDs(raw json.RawMessage) ([]int64, bool) {
+	if raw == nil {
+		return nil, true
+	}
+	var values []string
+	if json.Unmarshal(raw, &values) != nil || len(values) == 0 {
+		return nil, false
+	}
+	ids := make([]int64, len(values))
+	for i, value := range values {
+		id, err := positiveID(value)
+		if err != nil {
+			return nil, false
+		}
+		ids[i] = id
+	}
+	return ids, true
 }
 
 func (h handler) issueCreationState(w http.ResponseWriter, r *http.Request) {

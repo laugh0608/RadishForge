@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -19,15 +20,18 @@ var (
 )
 
 type IssueDraft struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
+	Title       string  `json:"title"`
+	Body        string  `json:"body"`
+	LabelIDs    []int64 `json:"label_ids,omitempty"`
+	AssigneeIDs []int64 `json:"assignee_ids,omitempty"`
+	MilestoneID int64   `json:"milestone_id,omitempty"`
 }
 
 func (d *IssueDraft) Normalize() bool {
 	title, titleOK := normalizeIssueTitle(d.Title)
 	body, bodyOK := normalizeIssueBody(d.Body)
 	d.Title, d.Body = title, body
-	return titleOK && bodyOK
+	return titleOK && bodyOK && normalizePresetIDs(d.LabelIDs) && normalizePresetIDs(d.AssigneeIDs) && d.MilestoneID >= 0
 }
 
 func normalizeIssueTitle(value string) (string, bool) {
@@ -73,10 +77,14 @@ func (w IssueWriter) Create(ctx context.Context, draft IssueDraft) (int64, error
 	if !draft.Normalize() {
 		return 0, ErrRepositoryInput
 	}
+	payload, err := w.creationPayload(ctx, draft)
+	if err != nil {
+		return 0, err
+	}
 	if err := w.checkWriteTarget(ctx); err != nil {
 		return 0, err
 	}
-	response, err := w.sendIssueWrite(ctx, http.MethodPost, "", draft.encode())
+	response, err := w.sendIssueWrite(ctx, http.MethodPost, "", payload)
 	if err != nil {
 		return 0, errors.Join(ErrIssueWriteUnknown, err)
 	}
@@ -104,7 +112,7 @@ func (w IssueWriter) checkWriteTarget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if current.ID != w.repo.ID || current.FullName != w.repo.FullName || !current.IssuesEnabled {
+	if current.ID != w.repo.ID || current.FullName != w.repo.FullName || !current.IssuesEnabled || current.Owner.Type != w.repo.Owner.Type {
 		return ErrRepositoryUnavailable
 	}
 	return w.reader.checkCurrent(ctx)
@@ -124,19 +132,28 @@ func (w IssueWriter) sendIssueWrite(ctx context.Context, method, suffix string, 
 }
 
 // Confirm observes only the issue number actually supplied by Gitea's create response.
-func (w IssueWriter) Confirm(ctx context.Context, number int64, digest [sha256.Size]byte) error {
+func (w IssueWriter) Confirm(ctx context.Context, number int64, digest [sha256.Size]byte, checks *IssuePresetChecks) error {
 	var item upstreamIssue
 	if err := w.reader.readIssueJSON(ctx, w.repo, "/"+strconv.FormatInt(number, 10), &item); err != nil {
 		return err
 	}
-	if !w.matchesIdentity(item) || item.Number != number || item.Body == nil ||
-		(IssueDraft{Title: item.Title, Body: *item.Body}).Digest() != digest {
+	if !w.matchesIdentity(item) || item.Number != number || item.Body == nil {
+		return ErrIssueWriteUnknown
+	}
+	content := IssueDraft{Title: item.Title, Body: *item.Body}.Digest()
+	if (checks == nil && content != digest) || (checks != nil && hex.EncodeToString(content[:]) != checks.Content) {
 		return ErrIssueWriteUnknown
 	}
 	if _, err := w.reader.confirmRepository(ctx, w.repo); err != nil {
 		return err
 	}
-	return w.reader.checkCurrent(ctx)
+	if err := w.reader.checkCurrent(ctx); err != nil {
+		return err
+	}
+	if checks != nil {
+		checks.observe(item)
+	}
+	return nil
 }
 
 func (w IssueWriter) matchesIdentity(item upstreamIssue) bool {
