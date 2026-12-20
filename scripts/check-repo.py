@@ -35,6 +35,9 @@ TEXT_SUFFIXES = {'.md', '.json', '.py', '.go', '.ts', '.tsx', '.js', '.jsx',
                  '.yml', '.yaml', '.sh', '.css', '.html', '.toml', '.txt'}
 COMMIT = re.compile(r'^(feat|fix|docs|refactor|test|chore|ci|build|perf|revert)'
                     r'(\([a-z0-9._/-]+\))?!?: \S.*$')
+CLAUDE_POINTER = '# Claude Code Entry\n\nSee @AGENTS.md\n'
+MAX_AGENT_LINES = 300
+MAX_AGENT_BYTES = 20480
 
 
 def git(root, *args):
@@ -223,11 +226,13 @@ def check(root, base_ref=None):
                 dest = (path.parent / unquote(parsed.path)).resolve()
                 if not dest.is_relative_to(root) or not dest.exists():
                     errors.append(f'{name}: missing or outside-root link: {target}')
-    if 'AGENTS.md' in texts and 'CLAUDE.md' in texts:
-        if texts['AGENTS.md'] != texts['CLAUDE.md']:
-            errors.append('AGENTS.md and CLAUDE.md must have identical contents')
-        if len(texts['AGENTS.md'].splitlines()) > 250:
-            errors.append('Root collaboration instructions exceed 250 lines')
+    if 'AGENTS.md' in texts:
+        if len(texts['AGENTS.md'].splitlines()) > MAX_AGENT_LINES:
+            errors.append(f'Root collaboration instructions exceed {MAX_AGENT_LINES} lines')
+        if len(texts['AGENTS.md'].encode('utf-8')) > MAX_AGENT_BYTES:
+            errors.append(f'Root collaboration instructions exceed {MAX_AGENT_BYTES} bytes')
+    if 'CLAUDE.md' in texts and texts['CLAUDE.md'] != CLAUDE_POINTER:
+        errors.append('CLAUDE.md must match the standard 3-line pointer to AGENTS.md')
     errors.extend(policy_errors(root))
     errors.extend(architecture_map_errors(root, texts))
     if has_git:

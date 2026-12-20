@@ -43,7 +43,16 @@ class GovernanceFailures(unittest.TestCase):
         for content in ('# 不同标题\n' + original.partition('\n')[2], original + '\n未同步约束。\n'):
             with self.subTest(content=content.splitlines()[0]):
                 p.write_text(content)
-                self.assertIn('AGENTS.md and CLAUDE.md must have identical contents', self.errors())
+                self.assertIn('CLAUDE.md must match the standard 3-line pointer to AGENTS.md', self.errors())
+
+    def test_agents_budget_limits(self):
+        p = self.root / 'AGENTS.md'
+        p.write_text('line\n' * CHECK.MAX_AGENT_LINES, encoding='utf-8')
+        self.assertFalse(any('Root collaboration instructions exceed' in e for e in self.errors()))
+        p.write_text('line\n' * (CHECK.MAX_AGENT_LINES + 1), encoding='utf-8')
+        self.assertIn(f'Root collaboration instructions exceed {CHECK.MAX_AGENT_LINES} lines', self.errors())
+        p.write_text(('a' * 2049 + '\n') * 10, encoding='utf-8')
+        self.assertIn(f'Root collaboration instructions exceed {CHECK.MAX_AGENT_BYTES} bytes', self.errors())
 
     def test_text_and_broken_link(self):
         (self.root / 'invalid.md').write_bytes(b'\xef\xbb\xbf[missing](no-such-file.md)\r\n')
