@@ -49,6 +49,7 @@ type Props = {
   issueID: string;
   repositoryID: string;
   mayEdit: boolean;
+  onReadFailure: (status: number) => void;
 };
 
 function milestoneRemoved(data: View, previous: string | null) {
@@ -76,7 +77,7 @@ function isResult(value: unknown): value is ChangeResult {
     ['saved', 'unchanged', 'observed', 'conflict', 'rejected', 'unconfirmed'].includes(String(value.status));
 }
 
-export function RepositoryIssueSelection({ kind, projectID, componentID, number, repositoryID, issueID, mayEdit }: Props) {
+export function RepositoryIssueSelection({ kind, projectID, componentID, number, repositoryID, issueID, mayEdit, onReadFailure }: Props) {
   const { read, title, field, prompt, current, unset, empty } = directories[kind];
   const single = kind === 'milestones';
   const previousMilestone = useRef<string | null>(null);
@@ -100,8 +101,8 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
       });
       if (controller.signal.aborted) return;
       if (!data || data.issue_id !== issueID || data.repository_id !== repositoryID) {
-        setMessage(data || [401, 403, 404, 409].includes(response?.status ?? 0)
-          ? 'Issue 已变化或当前账号没有读取权限。' : '暂时无法核对完整' + title + '，请稍后重新读取。');
+        onReadFailure(data ? 409 : response?.status ?? 503);
+        setMessage('暂时无法核对完整' + title + '，请稍后重新读取。');
         return;
       }
       setView(data);
@@ -116,7 +117,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
       if (pending.current === controller) pending.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
-  }, [projectID, componentID, number, issueID, repositoryID, read, title]);
+  }, [projectID, componentID, number, issueID, repositoryID, read, title, onReadFailure]);
 
   useEffect(() => {
     void load(false);
@@ -159,6 +160,10 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
       };
       const { data, response, error } = await change();
       if (controller.signal.aborted) return;
+      if (response?.status === 401) {
+        onReadFailure(401);
+        return;
+      }
       const result = data ?? (isResult(error) ? error : undefined);
       const current = result?.current;
       const verified = current?.issue_id === issueID && current.repository_id === repositoryID;
@@ -167,7 +172,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
         const removed = verified && milestoneRemoved(current, previousMilestone.current);
         setMessage((removed ? '原里程碑已不在仓库目录中，可能已删除。' : '') + outcome(result, action, title));
       } else {
-        setMessage([401, 403, 404, 409].includes(response?.status ?? 0)
+        setMessage([403, 404, 409].includes(response?.status ?? 0)
           ? 'Issue 或授权已变化，请重新核对。' : '操作结果待确认，请重新核对' + title + '。');
       }
       if (verified && 'milestones' in current) {

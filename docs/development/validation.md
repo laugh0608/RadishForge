@@ -33,7 +33,9 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 ## Issue 验证
 
-分项检查后，按[同版连续路径](../status/current.md#m2-02-接续事项)固定候选、迁移、Web 构建、上游和合成身份。在同一 Issue 上复核写入、筛选与恢复，分别评审 ISSUE-01 和 UI-01。下列分项实测用于设计复验。
+分项检查后，按[同版连续路径](../status/current.md#m2-02-接续事项)固定候选、迁移、Web 构建、上游和合成身份。在同一 Issue 上复核写入、筛选与恢复，分别评审 ISSUE-01 和 UI-01。[12 月 21 日实测](../records/2026-12-21-m2-issue-continuity.md)分列真实上游、故障注入、浏览器自动化和人工缺口。下列分项实测用于设计复验。
+
+在仓库根目录用项目约定的 Node.js 运行 `node --test apps/web/tests/issueReadState.test.mjs`。这组[离线状态回归](../../apps/web/tests/issueReadState.test.mjs)检查读取被拒、重新授权、断网、迟到回调、会话失效和目标变化。浏览器另验子区块拒绝后隐藏详情、普通断网后草稿仍在、编辑期间避免重读竞争，以及跨详情保留同一创建请求。
 
 项目定向测试包含 Issue 写入记录的请求冲突、过期在途请求、晚到结果和评论目标隔离，API 角色须有当前迁移的请求记录权限。真实 Gitea 另验升级前的读取凭据、独立写授权、普通协作者创建、并发重放、撤权以及响应丢失和超时后的回查。 [Issue 创建实测](../records/2026-12-11-m2-issue-create.md) · [角色授权](../deployment/strategy.md#启用-issue-写入)
 

@@ -8,6 +8,7 @@ type Props = {
   issue: ProjectIssueDetail;
   path: { project_id: string; component_id: string; number: string };
   onCurrent: (issue: ProjectIssueDetail) => void;
+  onReadFailure: (status: number) => void;
   editButton: Ref<HTMLButtonElement>;
   onEdit: () => void;
 };
@@ -33,7 +34,7 @@ function isStateResult(value: unknown): value is IssueStateResult {
     ['saved', 'unchanged', 'observed', 'conflict', 'rejected', 'unconfirmed'].includes(String(value.status));
 }
 
-export function RepositoryIssueActions({ issue, path, onCurrent, editButton, onEdit }: Props) {
+export function RepositoryIssueActions({ issue, path, onCurrent, onReadFailure, editButton, onEdit }: Props) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
@@ -65,8 +66,8 @@ export function RepositoryIssueActions({ issue, path, onCurrent, editButton, onE
         const { data, response } = await readProjectIssue(options);
         if (controller.signal.aborted) return;
         if (!data || data.issue_id !== issue.issue_id || data.repository.id !== issue.repository.id) {
-          setMessage(response?.status === 403 || response?.status === 404 || data
-            ? '原 Issue 已不可用或访问权限已变化。' : '仍无法确认当前状态，未重新提交。');
+          onReadFailure(data ? 409 : response?.status ?? 503);
+          setMessage('仍无法确认当前状态，未重新提交。');
           return;
         }
         onCurrent(data);
@@ -82,7 +83,7 @@ export function RepositoryIssueActions({ issue, path, onCurrent, editButton, onE
         setMessage(stateMessage(result, target));
         setReview(result.status === 'unconfirmed' || result.status === 'conflict');
       } else if (response?.status === 401) {
-        setMessage('工作台会话已失效，请重新登录。');
+        onReadFailure(401);
       } else if (response?.status === 403 || response?.status === 404) {
         setMessage('此 Issue 已不可用或当前账号无权更改状态。');
       } else {

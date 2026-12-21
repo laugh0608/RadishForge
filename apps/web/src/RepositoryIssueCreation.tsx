@@ -21,10 +21,12 @@ const presetErrors = {
   unavailable: '未创建 Issue。暂时无法核对分类，请检查授权或稍后再试。',
 };
 
-export function RepositoryIssueCreation({ projectID, componentID, showForm, options, openIssue, refreshList }: {
+export function RepositoryIssueCreation({ projectID, componentID, visible, showForm, options, openIssue, refreshList, onReadFailure }: {
   projectID: string;
   componentID: string;
+  visible: boolean;
   showForm: boolean;
+  onReadFailure: (status: number) => void;
   options?: IssueFilterOptions;
   openIssue: (number: string) => void;
   refreshList: () => void;
@@ -43,7 +45,7 @@ export function RepositoryIssueCreation({ projectID, componentID, showForm, opti
     };
   }, [componentID, projectID]);
   const { receipt, error, busy, uncertain, missing, reviewing, setReviewing, perform, pending, frozen } =
-    useIssueWriteReceipt(requests, (result, original) => {
+    useIssueWriteReceipt(requests, onReadFailure, (result, original) => {
       if (original && result.request_id === original.request_id && title.trim() === original.title && body === original.body) {
         setTitle('');
         setBody('');
@@ -58,7 +60,8 @@ export function RepositoryIssueCreation({ projectID, componentID, showForm, opti
     void perform('create', { request_id: crypto.randomUUID(), title: trimmed, body, ...presets });
   }
 
-  if (!receipt && error === 404 && !uncertain) return null;
+  // A missing detail must not discard a pending creation for the repository.
+  if (!visible || (!receipt && error === 404 && !uncertain)) return null;
   return (
     <section className="issue-creation" aria-labelledby="issue-create">
       <h5 className="issue-title" id="issue-create">创建 Issue</h5>

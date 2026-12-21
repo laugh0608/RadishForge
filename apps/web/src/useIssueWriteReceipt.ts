@@ -17,6 +17,7 @@ export function issueWriteOptions(signal: AbortSignal) {
 
 export function useIssueWriteReceipt<Draft extends { request_id: string }, R extends Receipt>(
   requests: ReceiptRequests<Draft, R>,
+  onReadFailure: (status: number) => void,
   onCreated: (receipt: R, original: Draft | undefined) => void,
 ) {
   const [receipt, setReceipt] = useState<R>();
@@ -45,6 +46,10 @@ export function useIssueWriteReceipt<Draft extends { request_id: string }, R ext
       inFlight.current?.abort();
     };
   }, [requests]);
+
+  useEffect(() => {
+    if (error === 401) onReadFailure(401);
+  }, [error, onReadFailure]);
 
   async function perform(action: 'refresh' | 'create' | 'acknowledge', draft?: Draft) {
     if (inFlight.current || busy) return;

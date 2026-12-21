@@ -13,6 +13,8 @@
 
 ## M2 工作台与 Issue
 
+- 2026-12-21 [M2-02 同版连续验收、失权修复与阶段复评](2026-12-21-m2-issue-continuity.md)
+
 - 2026-12-15 [创建预设](2026-12-15-m2-issue-presets.md) · [组合筛选](2026-12-15-m2-issue-filters.md) · [里程碑](2026-12-15-m2-issue-milestones.md) · [负责人](2026-12-15-m2-issue-assignees.md) · [仓库标签](2026-12-15-m2-issue-labels.md)
 - 2026-12-15 [关闭与重开、OpenAPI 拆分及 M3-01 开工评估](2026-12-15-m2-issue-state.md)
 - 2026-12-11 [列表与详情](2026-12-11-m2-issue-read.md) · [写授权与创建](2026-12-11-m2-issue-create.md) · [标题与正文编辑](2026-12-11-m2-issue-edit.md) · [评论](2026-12-11-m2-issue-comments.md)

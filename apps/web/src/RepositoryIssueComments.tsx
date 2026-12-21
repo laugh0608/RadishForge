@@ -28,11 +28,12 @@ function readMessage(status: number) {
   return '暂时无法读取评论。可以前往 Gitea 查看讨论。';
 }
 
-export function RepositoryIssueComments({ projectID, componentID, number, issue }: {
+export function RepositoryIssueComments({ projectID, componentID, number, issue, onReadFailure }: {
   projectID: string;
   componentID: string;
   number: string;
   issue: ProjectIssueDetail | null;
+  onReadFailure: (status: number) => void;
 }) {
   const [body, setBody] = useState('');
   const [revision, setRevision] = useState(0);
@@ -47,7 +48,7 @@ export function RepositoryIssueComments({ projectID, componentID, number, issue 
       acknowledgeProjectIssueCommentCreation({ ...issueWriteOptions(signal), path, body: { request_id } }),
   }), [path]);
   const { receipt, error, busy, uncertain, missing, reviewing, setReviewing, perform, pending, frozen } =
-    useIssueWriteReceipt(requests, (result, original) => {
+    useIssueWriteReceipt(requests, onReadFailure, (result, original) => {
       if (original && result.request_id === original.request_id && body === original.body) setBody('');
       setRevision((value) => value + 1);
     });
@@ -56,12 +57,19 @@ export function RepositoryIssueComments({ projectID, componentID, number, issue 
     if (!issue) return;
     const controller = new AbortController();
     void listProjectIssueComments({ ...issueWriteOptions(controller.signal), path }).then(({ data, response }) => {
-      if (!controller.signal.aborted) setDiscussion(data ? { issue, revision, data } : { issue, revision, error: response?.status ?? 503 });
+      if (controller.signal.aborted) return;
+      if (!data || data.issue_id !== issue.issue_id) {
+        const error = data ? 409 : response?.status ?? 503;
+        onReadFailure(error);
+        setDiscussion({ issue, revision, error });
+        return;
+      }
+      setDiscussion({ issue, revision, data });
     }).catch(() => {
       if (!controller.signal.aborted) setDiscussion({ issue, revision, error: 503 });
     });
     return () => controller.abort();
-  }, [issue, path, revision]);
+  }, [issue, path, revision, onReadFailure]);
 
   if (!issue) return null;
   const read = discussion?.issue === issue && discussion.revision === revision ? discussion : undefined;

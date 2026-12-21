@@ -35,41 +35,52 @@ function isEditResult(value: unknown): value is IssueEditResult {
   return typeof value === 'object' && value !== null && 'status' in value;
 }
 
-export function RepositoryIssueEditor({ projectID, componentID, number, issue, onCurrent }: {
+export function RepositoryIssueEditor({ projectID, componentID, number, issue, onCurrent, onReadFailure, busy, setBusy }: {
   projectID: string;
   componentID: string;
   number: string;
   issue: ProjectIssueDetail | null;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   onCurrent: (issue: ProjectIssueDetail) => void;
+  onReadFailure: (status: number) => void;
 }) {
   const [mayEdit, setMayEdit] = useState(false);
   const [draft, setDraft] = useState<Draft>();
   const [result, setResult] = useState<IssueEditResult>();
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const editing = Boolean(draft);
+  const wasEditing = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
     void getGiteaIssueWriteAuthorization({ baseUrl: window.location.origin, redirect: 'error', signal })
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setMayEdit(data?.status === 'active');
+      .then(({ data, response }) => {
+        if (controller.signal.aborted) return;
+        if (response?.status === 401) onReadFailure(401);
+        setMayEdit(data?.status === 'active');
       })
       .catch(() => {
         if (!controller.signal.aborted) setMayEdit(false);
       });
     return () => {
       controller.abort();
-      pending.current?.abort();
     };
-  }, []);
+  }, [onReadFailure]);
+
+  useEffect(() => () => {
+    pending.current?.abort();
+    setBusy(false);
+  }, [setBusy]);
 
   useEffect(() => {
     if (editing) titleInput.current?.focus();
+    else if (wasEditing.current) editButton.current?.focus();
+    wasEditing.current = editing;
   }, [editing]);
 
   const path = { project_id: projectID, component_id: componentID, number };
@@ -82,7 +93,7 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft?.base.edit_revision || !titleValid || !bodyValid || (!titleChanged && !bodyChanged) || review || pending.current) return;
+    if (!issue || !draft?.base.edit_revision || !titleValid || !bodyValid || (!titleChanged && !bodyChanged) || review || pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -99,7 +110,6 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
         setDraft(undefined);
         setResult(undefined);
         setMessage(editMessage(update));
-        requestAnimationFrame(() => editButton.current?.focus());
       } else if (update) {
         setResult(update);
       } else {
@@ -108,8 +118,7 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
             setMessage('请检查标题与正文。草稿已保留。');
             break;
           case 401:
-            setMessage('工作台会话已失效。草稿已保留。');
-            setResult({ status: 'rejected' });
+            onReadFailure(401);
             break;
           case 403:
           case 404:
@@ -139,12 +148,13 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     setMessage('');
     setResult({ ...review, current: undefined });
     try {
-      const { data } = await readProjectIssue({ ...issueWriteOptions(controller.signal), path });
+      const { data, response } = await readProjectIssue({ ...issueWriteOptions(controller.signal), path });
       if (controller.signal.aborted) return;
-      if (data) {
+      if (data && data.issue_id === draft?.base.issue_id && data.repository.id === draft.base.repository.id) {
         onCurrent(data);
         setResult({ ...review, current: data });
       } else {
+        onReadFailure(data ? 409 : response?.status ?? 503);
         setMessage('暂时无法读取当前 Issue。');
       }
     } catch {
@@ -173,10 +183,10 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
     <section className="issue-creation" aria-label="Issue 分类、分配与编辑">
       {issue ? (['labels', 'assignees', 'milestones'] as const).map(kind => (
         <RepositoryIssueSelection key={kind + issue.issue_id} kind={kind} issueID={issue.issue_id} repositoryID={issue.repository.id}
-          projectID={projectID} componentID={componentID} number={number} mayEdit={mayEdit} />
+          projectID={projectID} componentID={componentID} number={number} mayEdit={mayEdit} onReadFailure={onReadFailure} />
       )) : null}
       {!draft && mayEdit && issue ? (
-        <RepositoryIssueActions key={issue.issue_id} issue={issue} path={path} onCurrent={onCurrent}
+        <RepositoryIssueActions key={issue.issue_id} issue={issue} path={path} onCurrent={onCurrent} onReadFailure={onReadFailure}
           editButton={editButton} onEdit={() => {
             setMessage('');
             setDraft({ base: issue, title: issue.title, body: issue.body });
@@ -192,12 +202,11 @@ export function RepositoryIssueEditor({ projectID, componentID, number, issue, o
             onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></label>
           {!titleValid || !bodyValid ? <p>标题最多 255 个字符，正文最多 32768 个字符。</p> : null}
           <div className="workbench-controls">
-            <button type="submit" disabled={busy || Boolean(review) || !titleValid || !bodyValid || (!titleChanged && !bodyChanged)}>保存修改</button>
+            <button type="submit" disabled={busy || !issue || Boolean(review) || !titleValid || !bodyValid || (!titleChanged && !bodyChanged)}>保存修改</button>
             <button type="button" disabled={busy} onClick={() => {
               setDraft(undefined);
               setResult(undefined);
               setMessage('');
-              requestAnimationFrame(() => editButton.current?.focus());
             }}>取消编辑</button>
           </div>
         </form>

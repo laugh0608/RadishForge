@@ -4,7 +4,7 @@ maintenance: frozen
 
 # ADR 0004：Issue 输入校验与写入结果对账
 
-> 2026-12-21 导读。后续实现见[工作台读写合同](../architecture/workbench-and-issues.md#组件-issue-只读入口)。[M2-01](../records/2026-12-15-m2-issue-state.md) 已按主路径范围通过，M2-02 的[分项证据](../records/2026-12-15-day-review.md)仍需同版连续复验。下文保留 M0 决策时的原始语义。
+> 2026-12-21 导读。后续实现见[工作台读写合同](../architecture/workbench-and-issues.md#组件-issue-只读入口)。[M2-01](../records/2026-12-15-m2-issue-state.md) 已按主路径范围通过，M2-02 后续证据见[分项记录](../records/2026-12-15-day-review.md)和[同版连续验收](../records/2026-12-21-m2-issue-continuity.md)。下文保留 M0 决策时的原始语义。
 
 日期：2026-11-04。状态：已接受，限于 M0 受控验证约束和后续实现契约；原始上游差异仍需 M0-S04 汇总取舍，不表示 Issue 产品或整个 M0 验收通过。
 

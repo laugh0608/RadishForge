@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { listProjectIssues, readProjectIssue, readProjectIssueFilters } from './api/generated';
-import type { IssueFilterOptions, IssueState, ProjectIssueDetail, ProjectIssuePage, ProjectItem } from './api/generated';
+import type { IssueState, ProjectIssueDetail, ProjectItem } from './api/generated';
 import { RepositoryIssueFilters } from './RepositoryIssueFilters';
 import type { IssueFilters } from './RepositoryIssueFilters';
 import { RepositoryIssueCreation } from './RepositoryIssueCreation';
 import { RepositoryIssueEditor } from './RepositoryIssueEditor';
 import { RepositoryIssueComments } from './RepositoryIssueComments';
-
-type Query = { filters: IssueFilters; state: IssueState; page: number; number?: string };
-type Result = { query: Query; options?: IssueFilterOptions } & ({ data: ProjectIssuePage | ProjectIssueDetail } | { error: number });
+import { accessInvalid, failRead, finishRead, restricted, sessionExpired, updateDetail } from './issueReadState';
+import type { Query, Result } from './issueReadState';
 
 const states = { open: '打开', closed: '已关闭' } as const;
 
@@ -26,6 +25,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
   const [query, setQuery] = useState<Query>({ state: 'open', page: 1, filters: {} });
   const [draft, setDraft] = useState<IssueFilters>({});
   const [response, setResponse] = useState<Result>();
+  const [editorBusy, setEditorBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const { state, page, number } = query;
 
@@ -48,7 +48,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
       if (!list.data && status !== 422 && status !== 400) return { query, error: status };
       const { data: directory, response } = await readProjectIssueFilters({ ...options, path });
       const catalogStatus = response?.status ?? 503;
-      if (!directory && [401, 403, 404, 409].includes(catalogStatus)) {
+      if (!directory && accessInvalid(catalogStatus)) {
         return { query, error: catalogStatus };
       }
       if (!list.data) return { query, error: status, options: directory };
@@ -61,13 +61,21 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
       }
       return { query, data: list.data, options: directory };
     }
-    void load().then(result => {
-      if (!controller.signal.aborted) setResponse(result);
-    }).catch(() => {
-      if (!controller.signal.aborted) setResponse({ query, error: 503 });
+    void load().catch((): Result => ({ query, error: 503 })).then(result => {
+      if (!controller.signal.aborted) setResponse(previous => finishRead(previous, result));
     });
     return () => controller.abort();
   }, [component.id, projectID, query]);
+
+  // A denied detail read invalidates every panel for this query. Write conflicts
+  // and missing write receipts have different semantics and stay local.
+  const onReadFailure = useCallback((status: number) => {
+    setResponse(previous => failRead(previous, query, status));
+  }, [query]);
+
+  function onCurrent(current: ProjectIssueDetail) {
+    setResponse(previous => updateDetail(previous, query, current));
+  }
 
   function navigate(next: Query, moveFocus = false) {
     if (moveFocus) heading.current?.focus();
@@ -83,10 +91,26 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
   const data = result && 'data' in result ? result.data : null;
   const listing = data && 'items' in data ? data : null;
   const issue = data && 'body' in data ? data : null;
+  const unavailable = restricted(response);
+
+  useEffect(() => {
+    if (unavailable) heading.current?.focus();
+  }, [unavailable]);
+
+  if (sessionExpired(response)) {
+    return (
+      <section className="repository-browser" aria-labelledby="component-issues">
+        <h4 id="component-issues" tabIndex={-1} ref={heading}>Issue</h4>
+        <p role="alert">{issueError(401, Boolean(number))}</p>
+        <a href="/">重新加载工作台</a>
+      </section>
+    );
+  }
+
   return (
     <section className="repository-browser" aria-labelledby="component-issues">
       <h4 id="component-issues" tabIndex={-1} ref={heading}>
-        {number ? `Issue #${number}` : `${component.name}的 Issue`}
+        {number && !unavailable ? `Issue #${number}` : `${component.name}的 Issue`}
       </h4>
       {data ? <p className="repository-name">{data.repository.full_name} · {data.repository.private ? '私有仓库' : '公开仓库'}</p> : null}
       <div className="workbench-controls" role="group" aria-label="Issue 操作">
@@ -96,9 +120,9 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
           <button key={value} type="button" aria-pressed={state === value}
             onClick={() => navigate({ ...query, state: value, page: 1 })}>{states[value]}</button>
         ))}
-        <button type="button" onClick={() => navigate({ ...query })}>重新读取 Issue</button>
+        <button type="button" disabled={editorBusy} onClick={() => navigate({ ...query })}>重新读取 Issue</button>
       </div>
-      {!number && <RepositoryIssueFilters applied={query.filters} draft={draft} setDraft={setDraft}
+      {!number && !unavailable && <RepositoryIssueFilters applied={query.filters} draft={draft} setDraft={setDraft}
         options={result?.options} loading={!result} onApply={applyFilters} />}
       <p role="status">
         {!result ? '正在核实权限并读取 Issue。'
@@ -134,10 +158,12 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
           {issue.body ? <div className="issue-body">{issue.body}</div> : <p>此 Issue 没有正文。</p>}
         </article>
       ) : null}
-      {number ? <RepositoryIssueEditor key={`edit-${number}`} projectID={projectID} componentID={component.id} number={number}
-        issue={issue} onCurrent={(current) => setResponse({ query, data: current })} /> : null}
-      {number ? <RepositoryIssueComments key={`comments-${number}`} projectID={projectID} componentID={component.id} number={number} issue={issue} /> : null}
-      <RepositoryIssueCreation projectID={projectID} componentID={component.id} showForm={Boolean(listing)} options={result?.options}
+      {number && !unavailable ? <RepositoryIssueEditor key={`edit-${number}`} projectID={projectID} componentID={component.id} number={number}
+        issue={issue} onCurrent={onCurrent} onReadFailure={onReadFailure} busy={editorBusy} setBusy={setEditorBusy} /> : null}
+      {number && !unavailable ? <RepositoryIssueComments key={`comments-${number}`} projectID={projectID} componentID={component.id}
+        number={number} issue={issue} onReadFailure={onReadFailure} /> : null}
+      <RepositoryIssueCreation projectID={projectID} componentID={component.id} visible={Boolean(data)}
+        showForm={Boolean(listing)} options={result?.options} onReadFailure={onReadFailure}
         openIssue={(number) => navigate({ ...query, number }, true)}
         refreshList={() => applyFilters({}, 'open')} />
     </section>
