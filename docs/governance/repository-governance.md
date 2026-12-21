@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 仓库、分支与 PR 治理
 
 本页定义 RadishForge 自身仓库规则，不是产品内所有托管仓库的默认政策。当前是否已有 Git、远端或强制门禁，以[当前状态](../status/current.md)为准；理由见 [ADR 0002](../adr/0002-repository-governance.md)。
@@ -14,18 +18,21 @@
 | --- | --- | --- |
 | `master` | 默认稳定主线 | 初始化共同基线后，只接受阶段晋级或 hotfix PR |
 | `dev` | 常态开发与集成 | 普通串行任务直接推进；主题分支按需 PR 合入 |
-| `feature/*`、`fix/*`、`docs/*`、`chore/*`、`experiment/*` | 外部贡献、并行写入或确有隔离价值的工作 | 通常指向 `dev` |
+| `agent/<topic>` | 代理确需隔离或并行的任务 | 通常指向 `dev` |
+| `feature/*`、`fix/*`、`docs/*`、`chore/*`、`experiment/*` | 外部贡献或人工协作的主题分支 | 通常指向 `dev` |
 | `hotfix/*` | 必须修复稳定主线的问题 | 从最新 `master` 建立，经 PR 合入后回流 |
 
 不同时维护 `main` 和 `master` 两条稳定主线，不为普通任务自动建立主题分支 / worktree。单人阶段 `dev` 不启用远端强制保护，但共享历史仍禁止 reset、rebase、force push 和删除。持续多人协作或出现检查绕过问题时，再评估 dev 保护与审批责任。
 
 Git 初始化、首个提交、远端创建与 push 各需对应授权。获授权后先复核文件、用户 Git 身份和许可状态，在 master 建立唯一初始提交，再从同一提交建立 dev；不能分别建立无共同祖先的初始历史。首个基线是 PR 规则的引导步骤，必须记录，不成为以后直推主线的例外。不修改全局 Git 配置。
 
-默认分支计划为 master，普通贡献打开 PR 时显式选择 dev。默认分支不是日常工作分支。关闭自动删除 PR 源分支，避免阶段 PR 后误删长期 dev；临时分支确认归属与合并情况后再清理。
+默认分支为 master，普通贡献打开 PR 时显式选择 dev。默认分支不是日常工作分支。关闭自动删除 PR 源分支，避免阶段 PR 后误删长期 dev；临时分支确认归属与合并情况后再清理。
 
 ## 提交与审查
 
-提交格式为 `type(scope)!: 摘要`，scope 与 `!` 可省略。类型使用 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`、`ci`、`build`、`perf`、`revert`；摘要可用中文。复杂变更补充原因、验证与破坏性变化。真实多父提交可使用 Git 自动生成的 merge 标题；单父提交不能用 `Merge ...` 逃避规范。
+提交格式为 `type(scope)!: 摘要`，scope 与 `!` 可省略。scope 只使用小写英文字母、数字、点、下划线、斜线和连字符。冒号后空一格，摘要首字符须为非空白。类型使用 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`、`ci`、`build`、`perf`、`revert`；摘要可用中文。复杂变更补充原因、验证与破坏性变化。真实多父提交可使用 Git 自动生成的 merge 标题；单父提交不能用 `Merge ...` 逃避规范。
+
+[本地钩子](../../scripts/README.md#本地钩子)与 PR 共用标题校验。禁止直推稳定主线，不设本地环境变量例外。推送 dev 时若缺少远端提交，先在获准范围内核实并同步引用，再检查快进关系。
 
 使用当前用户 Git 身份，不添加 AI 协作者署名。提交前复核工作树、暂存区、未跟踪文件和 diff，精确暂存本批文件，不混入用户或并行改动。提交授权不自动覆盖 push、合并、tag 或发布。
 
@@ -63,7 +70,7 @@ PR 使用[模板](../../.github/PULL_REQUEST_TEMPLATE.md)，说明最终问题�
 [PR Checks](../../.github/workflows/pr-checks.yml) 在指向 dev / master 的 PR 和手动触发时运行。独立的 dev push 不触发。GitHub 托管 Ubuntu 24.04 上的四项检查分工如下。
 
 - `Repository Governance` 按 PR 共同祖先检查源提交、文档与资产策略。
-- `Python Tests` 在候选树上检查治理和本地探针逻辑。
+- `Python Tests` 在候选树上检查治理、钩子、OpenAPI 本地引用和离线探针逻辑。
 - `Go Tests` 使用 Go 1.26 和只读模块模式运行 Go 测试。
 - `Web Build` 从锁文件安装，重新生成 OpenAPI 客户端，执行类型检查和 Vite 构建。
 
@@ -81,7 +88,7 @@ PR CI 默认只读源码；外部贡献不能接触生产秘密、CD Runner 或�
 | --- | --- |
 | 分支、合并、回流 | 本页、ADR、Rulesets、PR 模板、仓库设置模板 |
 | CI 与 required context | 检查实现、Rulesets、验证文档和远端证据 |
-| 协作授权 | AGENTS / CLAUDE、协作专题、贡献入口 |
+| 协作授权 | AGENTS 正文、CLAUDE 三行指针校验、协作专题、贡献入口 |
 | 产品 / 权限 / 数据 | 对应架构专题、ADR、任务与验收 |
 | 许可 / 安全入口 | 上游许可专题、SECURITY、贡献入口 |
 | 已执行状态 | tasks、current、records；不改写历史事实 |

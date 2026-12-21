@@ -40,7 +40,8 @@ class GovernanceFailures(unittest.TestCase):
     def test_collaboration_drift(self):
         p = self.root / 'CLAUDE.md'
         original = p.read_text()
-        for content in ('# 不同标题\n' + original.partition('\n')[2], original + '\n未同步约束。\n'):
+        for content in ('# 不同标题\n' + original.partition('\n')[2], original + '\n未同步约束。\n',
+                        (self.root / 'AGENTS.md').read_text(encoding='utf-8')):
             with self.subTest(content=content.splitlines()[0]):
                 p.write_text(content)
                 self.assertIn('CLAUDE.md must match the standard 3-line pointer to AGENTS.md', self.errors())
@@ -65,7 +66,8 @@ class GovernanceFailures(unittest.TestCase):
         original = path.read_text()
         head, marker, tail = original.partition('<script type="application/json" id="map-data">')
         raw, end, rest = tail.partition('</script>')
-        for expected in ('cyclic parent', 'upstream reference', 'missing source file', 'task coverage'):
+        for expected in ('cyclic parent', 'upstream reference', 'missing source file', 'missing anchor',
+                         'cyclic upstream', 'task coverage'):
             with self.subTest(expected=expected):
                 model = json.loads(raw)
                 node = next(n for n in model['nodes'] if n['id'] == model['focus'])
@@ -76,10 +78,111 @@ class GovernanceFailures(unittest.TestCase):
                     node['upstream']['missing-node'] = 'input'
                 elif expected == 'missing source file':
                     next(iter(model['sources'].values()))['href'] = 'missing.md'
+                elif expected == 'missing anchor':
+                    next(iter(model['sources'].values()))['href'] = '../status/current.md#unknown'
+                elif expected == 'cyclic upstream':
+                    other = next(n for n in model['nodes'] if n['id'] != node['id'])
+                    other['upstream'][node['id']] = 'loop'
+                    node['upstream'][other['id']] = 'loop'
                 else:
                     node['tasks'].append('M999-99')
                 path.write_text(head + marker + json.dumps(model, ensure_ascii=False) + end + rest)
                 self.assertTrue(any(expected in error for error in self.errors()))
+
+    def test_planning_tables(self):
+        # Exercise the tables directly, independent of the map coverage checks.
+        cases = (
+            ('planning/tasks.md', 'M1-03', 0, 'M1-02', 'duplicate ID M1-02'),
+            ('planning/acceptance.md', 'UI-01', 0, 'IAM-02', 'duplicate ID IAM-02'),
+            ('planning/topics.md', 'TOP-IAM', 0, 'TOP-BASE 测试', 'duplicate ID TOP-BASE'),
+            ('planning/tasks.md', 'M1-03', 1, 'TOP-IAM', 'topic tasks differ'),
+            ('planning/tasks.md', 'M1-03', 1, 'TOP-UNKNOWN', 'unknown owner'),
+            ('planning/tasks.md', 'M1-03', 4, 'OTHER-99', 'unknown acceptance'),
+            ('planning/tasks.md', 'M1-03', 4, 'UI-01', 'unused acceptance'),
+            ('planning/tasks.md', 'M2-02', 5, '已完成，待验收', 'invalid task state'),
+            ('planning/tasks.md', 'M2-02', 6, '待定', 'missing record'),
+            ('planning/tasks.md', 'M2-01', 6, '[索引](../records/README.md)', 'missing record'),
+            ('planning/tasks.md', 'M1-02', 6, '[未存档](../records/missing.md)', 'missing record'),
+            ('planning/tasks.md', 'M3-02', 5, '已完成', 'missing record'),
+            ('planning/topics.md', 'TOP-IAM', 3, 'IAM-01', 'topic acceptance differs'),
+            ('product-plan.md', 'Issue', 3, 'TOP-IAM · M2-02 · UI-01', 'product mapping differs'),
+        )
+        texts = {p.relative_to(self.root).as_posix(): p.read_text(encoding='utf-8')
+                 for p in (self.root / 'docs').rglob('*.md')}
+        for name, key, column, value, message in cases:
+            with self.subTest(name=name, key=key, value=value):
+                path = 'docs/' + name
+                original = texts[path]
+                line = next(r for r in original.splitlines() if r.startswith('| ' + key + ' '))
+                cells = line.split('|')
+                cells[column + 1] = ' ' + value + ' '
+                changed = original.replace(line, '|'.join(cells), 1)
+                errors = CHECK.planning_errors({**texts, path: changed})
+                self.assertTrue(any(message in e for e in errors), errors)
+
+    def test_near_term_topic_drift(self):
+        path = self.root / 'docs/planning/topics.md'
+        original = path.read_text(encoding='utf-8')
+        for key, col, value in (('M2-02', 2, 'TOP-BASE / IAM'), ('M1-01', 3, 'BASE-01'),
+                                ('M0-02', 0, 'M0-05')):
+            with self.subTest(task=key):
+                line = next(r for r in original.splitlines() if r.startswith('| ' + key + ' '))
+                cells = line.split('|')
+                cells[col + 1] = ' ' + value + ' '
+                path.write_text(original.replace(line, '|'.join(cells)), encoding='utf-8')
+                self.assertTrue(any('subtopic' in e for e in self.errors()))
+
+    def test_missing_product_coverage(self):
+        path = self.root / 'docs/product-plan.md'
+        original = path.read_text(encoding='utf-8')
+        row = next(r for r in original.splitlines() if r.startswith('| Issue |'))
+        for replacement in ('', '\n' + row, row.replace('M2-01、', '')):
+            with self.subTest(replacement=replacement):
+                path.write_text(original.replace(row, replacement), encoding='utf-8')
+                self.assertTrue(any('product coverage' in e for e in self.errors()))
+
+    def test_hidden_evidence_and_anchors(self):
+        tasks = self.root / 'docs/planning/tasks.md'
+        original = tasks.read_text(encoding='utf-8')
+        evidence = next(r for r in original.splitlines() if r.startswith('| M2-01 |')).split('|')[-2].strip()
+        for hidden in ('<!-- ' + evidence + ' -->', '`' + evidence + '`'):
+            with self.subTest(hidden=hidden):
+                tasks.write_text(original.replace(evidence, hidden + ' 无记录'), encoding='utf-8')
+                self.assertTrue(any('missing record' in e for e in self.errors()))
+        tasks.write_text(original, encoding='utf-8')
+        path = self.root / 'docs/planning/topics.md'
+        anchor = '<a id="workbench-slices"></a>'
+        original = path.read_text(encoding='utf-8')
+        for hidden in ('<!-- ' + anchor + ' -->', '`' + anchor + '`'):
+            with self.subTest(hidden=hidden):
+                path.write_text(original.replace(anchor, hidden), encoding='utf-8')
+                self.assertTrue(any('workbench-slices' in e for e in self.errors()))
+
+    def test_missing_record_navigation(self):
+        new_record = self.root / 'docs/records/unlisted.md'
+        new_record.write_text('# Preserved evidence\n', encoding='utf-8')
+        self.assertTrue(any('unlisted.md' in e for e in self.errors()))
+
+    def test_markdown_fragments(self):
+        sample = self.root / 'sample.md'
+        sample.write_text('# 标题 ONE\n[本页](#标题-one)\n[编码](#%E6%A0%87%E9%A2%98-one)\n'
+                          '[显式](docs/planning/topics.md#workbench-slices)\n'
+                          '~~~\n# Code\n[忽略](#unknown)\n~~~\n<!--\n# Hidden\n-->\n', encoding='utf-8')
+        self.assertEqual(self.errors(), [])
+        sample.write_text(sample.read_text(encoding='utf-8') +
+                          '[本页](#code)\n[注释](#hidden)\n[跨页](docs/status/current.md#not-a-heading)\n', encoding='utf-8')
+        errors = self.errors()
+        for fragment in ('#code', '#hidden', '#not-a-heading'):
+            self.assertTrue(any(fragment in e for e in errors), errors)
+
+    def test_stable_anchor_rename(self):
+        # A simultaneous rename must not silently break previously shared links.
+        for path in (self.root / 'docs').rglob('*'):
+            if path.suffix in ('.md', '.html'):
+                body = path.read_text(encoding='utf-8')
+                if 'workbench-slices' in body:
+                    path.write_text(body.replace('workbench-slices', 'renamed'), encoding='utf-8')
+        self.assertTrue(any('workbench-slices' in e for e in self.errors()))
 
     def test_policy_weakening(self):
         p = self.root / '.github/rulesets/master-protection-ci.json'

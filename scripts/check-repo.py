@@ -2,12 +2,14 @@
 """Read-only governance checks. Python standard library only; no Git writes."""
 import argparse
 from datetime import date
+from graphlib import CycleError, TopologicalSorter
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import unicodedata
 from urllib.parse import unquote, urlsplit
 
 REQUIRED = (
@@ -26,7 +28,9 @@ REQUIRED = (
     'docs/planning/tasks.md', 'docs/planning/acceptance.md',
     'docs/architecture/architecture-map.html', 'docs/planning/topics.md',
     'scripts/README.md', 'scripts/check-repo.py',
-    'scripts/tests/test_check_repo.py',
+    'docs/records/README.md', 'docs/product-plan.md',
+    '.githooks/commit-msg', '.githooks/pre-push',
+    'scripts/tests/test_check_repo.py', 'scripts/tests/test_git_hooks.py',
 )
 SKIP_DIRS = {'.git', '.local', '.codex', '.claude', '.aws', '.idea', '.vscode',
              'node_modules', '__pycache__', '.vite', 'coverage',
@@ -70,7 +74,7 @@ def inventory(root):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS
                    and not (base == root and d in ROOT_OUTPUTS)
                    and not (base / d).is_symlink()]
-        files.extend(str((base / name).relative_to(root)) for name in names)
+        files.extend((base / name).relative_to(root).as_posix() for name in names)
     return sorted(files), False
 
 
@@ -118,7 +122,175 @@ def policy_errors(root):
     return errors
 
 
-def architecture_map_errors(root, texts):
+TASKS = 'docs/planning/tasks.md'
+ACCEPTANCE = 'docs/planning/acceptance.md'
+TOPICS = 'docs/planning/topics.md'
+PRODUCT = 'docs/product-plan.md'
+RECORDS = 'docs/records/README.md'
+TASK_STATES = {'待开始', '进行中', '待验收', '已完成', '阻塞', '暂停', '取消'}
+# These public links must survive even a simultaneous rename in every referring file.
+STABLE_ANCHORS = {
+    ACCEPTANCE: {'m0-exit'},
+    TOPICS: {'workbench-slices'},
+    'docs/planning/m0-s01-baseline.md': {'runner-resumption'},
+    'docs/planning/m0-validation.md': {'closeout-batches', 'closeout-blockers'},
+    'docs/status/current.md': {'m3-01-entry'},
+    'docs/architecture/workbench-and-issues.md': {'pr-summary'},
+    'docs/architecture/github-compatibility.md': {'closeout-disposition'},
+    'docs/adr/0006-oci-authorization-and-digest-retention.md': {'first-release-oci-decisions'},
+}
+
+
+def markdown_body(content):
+    """Use the project's fenced-block and HTML comment conventions."""
+    body = re.sub(r'^(\x60{3,}|~{3,}).*?^\1[^\n]*$', '', content, flags=re.M | re.S)
+    return re.sub(r'<!--.*?-->', '', body, flags=re.S)
+
+
+def without_inline_code(body):
+    # Preserve the text of inline code when deriving heading IDs, never for links.
+    return re.sub(r'(\x60+)[^\x60\n]*\1', ' ', body)
+
+
+def markdown_anchors(body, headings):
+    """Project subset: explicit HTML anchors and ATX headings outside code fences."""
+    anchors = set(re.findall(r'<a\s+(?:id|name)="([^"]+)"', body))
+    for heading in re.findall(r'^#{1,6}[ \t]+(.+)$', headings, re.M):
+        heading = re.sub(r'<[^>]*>', '', heading).strip().lower()
+        slug = ''.join(c for c in heading if c in '-_ ' or unicodedata.category(c)[0] in 'LMN')
+        slug = slug.replace(' ', '-')
+        key, suffix = slug, 0
+        while key in anchors:
+            suffix += 1
+            key = f'{slug}-{suffix}'
+        anchors.add(key)
+    return anchors
+
+
+def planning_table(texts, name, first, width, id_pattern=None):
+    """Read a single, flat planning table. A malformed row must never disappear silently."""
+    lines = markdown_body(texts[name]).splitlines()
+    headers = [i for i, line in enumerate(lines) if line.startswith(f'| {first} |')]
+    if len(headers) != 1:
+        raise ValueError(f'{name}: expected one {first} table')
+    start = headers[0]
+    rows = {}
+    for index in range(start, len(lines)):
+        line = lines[index]
+        if not line.strip():
+            break
+        cells = [c.strip() for c in line[1:-1].split('|')]
+        if not line.startswith('|') or not line.endswith('|') or len(cells) != width or not all(cells):
+            raise ValueError(f'{name}:{index + 1}: invalid planning table row')
+        if index == start:
+            continue
+        if index == start + 1:
+            if not all(re.fullmatch(r':?-{3,}:?', cell) for cell in cells):
+                raise ValueError(f'{name}: invalid table separator')
+            continue
+        key = cells[0].split()[0] if first == '专题' else cells[0]
+        if id_pattern and not re.fullmatch(id_pattern, key):
+            raise ValueError(f'{name}:{index + 1}: invalid ID {key}')
+        if key in rows:
+            raise ValueError(f'{name}:{index + 1}: duplicate ID {key}')
+        rows[key] = cells
+    if not rows:
+        raise ValueError(f'{name}: empty planning table')
+    return rows
+
+
+def ids(cell):
+    values = [value.strip() for value in cell.split('、')]
+    if len(set(values)) != len(values) or '' in values:
+        raise ValueError(f'invalid or duplicate ID in list: {cell}')
+    return set(values)
+
+
+def subtopic_errors(texts, tasks, required):
+    errors = []
+    for heading, stages in (('M0 任务', ('M0-',)), ('M1–M2 任务', ('M1-', 'M2-'))):
+        rows = planning_table(texts, TOPICS, heading, 5, r'M\d+-\d{2}')
+        expected = {key for key in tasks if key.startswith(stages)}
+        if expected != rows.keys():
+            errors.append(f'{TOPICS}: subtopic tasks differ: {sorted(expected ^ rows.keys())}')
+        for key in expected & rows.keys():
+            _, design, leads, tests, _ = rows[key]
+            owner, _, subtopic = tasks[key][1].partition(' / ')
+            refs = set(re.findall(r'\b[A-Z][A-Z0-9]*-\d{2}\b', tests))
+            if (owner != leads.partition(' / ')[0] or refs != required[key]
+                    or (subtopic and subtopic not in design)):
+                errors.append(f'{TOPICS}: {key} subtopic differs from {TASKS}')
+    return errors
+
+
+def planning_errors(texts):
+    try:
+        tasks = planning_table(texts, TASKS, 'ID', 7, r'[A-Z]+\d+-\d{2}')
+        criteria = planning_table(texts, ACCEPTANCE, 'ID', 4, r'[A-Z][A-Z0-9]*-\d{2}')
+        topics = planning_table(texts, TOPICS, '专题', 4, r'TOP-[A-Z]+')
+        product = planning_table(texts, PRODUCT, '领域', 4)
+        owned = {key: set() for key in topics}
+        required = {}
+        errors = []
+        records = {name for name in texts if name.startswith('docs/records/')
+                   and name.endswith('.md') and name != RECORDS}
+        indexed = {'docs/records/' + ref for ref in re.findall(
+            r'\[[^\]\n]+\]\(([^)#\n]+\.md)(?:#[^)\n]+)?\)', without_inline_code(markdown_body(texts[RECORDS])))}
+        for name in sorted(records - indexed):
+            errors.append(f'{RECORDS}: missing record link to {name}')
+
+        for task, (_, topic, _, _, tests, state, evidence) in tasks.items():
+            owner, _, subtopic = topic.partition(' / ')
+            if (owner not in topics or (task.startswith('M0-') and not subtopic)
+                    or (subtopic and not re.fullmatch(r'M\d+-S\d{2}', subtopic))):
+                errors.append(f'{TASKS}: {task} unknown owner {owner}')
+            else:
+                owned[owner].add(task)
+            required[task] = ids(tests)
+            if state not in TASK_STATES:
+                errors.append(f'{TASKS}: {task} invalid task state {state}')
+            if state in {'进行中', '待验收', '已完成'}:
+                refs = re.findall(r'\[[^\]]+\]\(\.\./(records/[^)#]+\.md)(?:#[^)]+)?\)', without_inline_code(evidence))
+                if not any('docs/' + ref in records and markdown_body(texts['docs/' + ref]).strip() for ref in refs):
+                    errors.append(f'{TASKS}: {task} missing record for {state}')
+            if state in {'暂停', '取消', '阻塞'} and evidence in {'—', '-'}:
+                errors.append(f'{TASKS}: {task} missing reason and next step')
+        errors.extend(subtopic_errors(texts, tasks, required))
+        used = set().union(*required.values())
+        if used - criteria.keys():
+            errors.append(f'{TASKS}: unknown acceptance IDs {sorted(used - criteria.keys())}')
+        if criteria.keys() - used:
+            errors.append(f'{ACCEPTANCE}: unused acceptance IDs {sorted(criteria.keys() - used)}')
+
+        for key, (_, _, members, tests) in topics.items():
+            task_diff = ids(members) ^ owned[key]
+            test_diff = ids(tests) ^ set().union(*(required[t] for t in owned[key]))
+            if task_diff:
+                errors.append(f'{TOPICS}: {key} topic tasks differ: {sorted(task_diff)}')
+            if test_diff:
+                errors.append(f'{TOPICS}: {key} topic acceptance differs: {sorted(test_diff)}')
+        mapped = set()
+        for area, (_, _, _, route) in product.items():
+            parts = [part.strip() for part in route.split('·')]
+            if len(parts) != 3:
+                errors.append(f'{PRODUCT}: {area} expected owner, tasks and acceptance IDs')
+                continue
+            owner, members, tests = parts
+            selected = ids(members)
+            mapped.update(selected)
+            if (not selected <= owned.get(owner, set())
+                    or ids(tests) != set().union(*(required[t] for t in selected))):
+                errors.append(f'{PRODUCT}: {area} product mapping differs from {TASKS}')
+        # Engineering foundations and repository governance apply across product areas.
+        expected = set(tasks) - owned.get('TOP-BASE', set()) - owned.get('TOP-GOV', set())
+        if expected != mapped:
+            errors.append(f'{PRODUCT}: product coverage differs: {sorted(expected ^ mapped)}')
+        return errors
+    except (KeyError, ValueError) as exc:
+        return [f'Cannot validate planning: {exc}']
+
+
+def architecture_map_errors(root, texts, anchors):
     name = 'docs/architecture/architecture-map.html'
     if name not in texts:
         return []  # The required-file and encoding checks report this.
@@ -146,6 +318,9 @@ def architecture_map_errors(root, texts):
             dest = ((root / name).parent / unquote(target.path)).resolve()
             if not nonempty(source['label']) or not dest.is_relative_to(root) or not dest.is_file():
                 raise ValueError(f'{ref}: invalid source label or missing source file: {source["href"]}')
+            if (target.fragment and dest.suffix == '.md'
+                    and unquote(target.fragment) not in anchors.get(dest.relative_to(root).as_posix(), set())):
+                raise ValueError(f'{ref}: missing anchor: {source["href"]}')
         if not isinstance(nodes, list) or not nodes:
             raise ValueError('expected a nonempty list of nodes')
         parents = {n['id']: n['parent'] for n in nodes}
@@ -180,6 +355,10 @@ def architecture_map_errors(root, texts):
                     raise ValueError(f'{key}: unknown or cyclic parent {ancestor}')
                 seen.add(ancestor)
                 ancestor = parents[ancestor]
+        try:
+            TopologicalSorter({n['id']: n['upstream'] for n in nodes}).prepare()
+        except CycleError as exc:
+            raise ValueError(f'cyclic upstream references: {exc.args[1]}') from exc
         if not tasks or covered != tasks:
             raise ValueError(f'task coverage differs: {sorted(tasks ^ covered)}')
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as exc:
@@ -251,6 +430,8 @@ def check(root, base_ref=None):
     errors = [f'Missing required file: {name}' for name in REQUIRED if not (root / name).is_file()]
     files, has_git = inventory(root)
     texts = {}
+    anchors = {}
+    fragments = []
     links = 0
     for name in files:
         path = root / name
@@ -259,7 +440,8 @@ def check(root, base_ref=None):
             continue
         if not path.is_file():  # A tracked file may be intentionally deleted locally.
             continue
-        if path.suffix not in TEXT_SUFFIXES and path.name not in {'.editorconfig', '.gitattributes', '.gitignore'}:
+        if (path.suffix not in TEXT_SUFFIXES and path.name not in {'.editorconfig', '.gitattributes', '.gitignore'}
+                and path.parent != root / '.githooks'):
             continue
         raw = path.read_bytes()
         try:
@@ -281,16 +463,30 @@ def check(root, base_ref=None):
             except ValueError as exc:
                 errors.append(f'{name}: invalid JSON: {exc}')
         if path.suffix == '.md':
-            outside_fences = re.sub(r'^(`{3,}|~{3,}).*?^\1[^\n]*$', '', content, flags=re.M | re.S)
-            for match in re.finditer(r'!?\[[^\]\n]*\]\(([^)\n]+)\)', outside_fences):
+            outside_fences = markdown_body(content)
+            prose = without_inline_code(outside_fences)
+            anchors[name] = markdown_anchors(prose, outside_fences)
+            for match in re.finditer(r'!?\[[^\]\n]*\]\(([^)\n]+)\)', prose):
                 target = match.group(1).strip().split(' "', 1)[0].strip('<>')
                 parsed = urlsplit(target)
-                if parsed.scheme or parsed.netloc or not parsed.path:
+                if parsed.scheme or parsed.netloc:
                     continue
-                links += 1
-                dest = (path.parent / unquote(parsed.path)).resolve()
-                if not dest.is_relative_to(root) or not dest.exists():
-                    errors.append(f'{name}: missing or outside-root link: {target}')
+                dest = path
+                if parsed.path:
+                    links += 1
+                    dest = (path.parent / unquote(parsed.path)).resolve()
+                    if not dest.is_relative_to(root) or not dest.exists():
+                        errors.append(f'{name}: missing or outside-root link: {target}')
+                        continue
+                if parsed.fragment and dest.suffix == '.md':
+                    fragments.append((name, target, dest.relative_to(root).as_posix(), unquote(parsed.fragment)))
+    for name, target, dest, fragment in fragments:
+        if fragment not in anchors.get(dest, set()):
+            errors.append(f'{name}: missing anchor: {target}')
+    for name, stable in STABLE_ANCHORS.items():
+        for key in sorted(stable - anchors.get(name, set())):
+            errors.append(f'{name}: missing stable anchor #{key}')
+
     if 'AGENTS.md' in texts:
         if len(texts['AGENTS.md'].splitlines()) > MAX_AGENT_LINES:
             errors.append(f'Root collaboration instructions exceed {MAX_AGENT_LINES} lines')
@@ -299,7 +495,8 @@ def check(root, base_ref=None):
     if 'CLAUDE.md' in texts and texts['CLAUDE.md'] != CLAUDE_POINTER:
         errors.append('CLAUDE.md must match the standard 3-line pointer to AGENTS.md')
     errors.extend(policy_errors(root))
-    errors.extend(architecture_map_errors(root, texts))
+    errors.extend(planning_errors(texts))
+    errors.extend(architecture_map_errors(root, texts, anchors))
     errors.extend(doc_frontmatter_errors(texts))
     if has_git:
         for args in (('diff', '--check'), ('diff', '--cached', '--check')):
@@ -327,15 +524,27 @@ def check(root, base_ref=None):
                     else:
                         for line in commits.stdout.decode('utf-8', errors='replace').splitlines():
                             sha, parents, title = line.split('\t', 2)
-                            if not COMMIT.fullmatch(title) and not (len(parents.split()) > 1 and title.startswith('Merge ')):
+                            if not valid_title(title, len(parents.split()) > 1):
                                 errors.append(f'{sha}: commit title is not Conventional Commits')
     return errors, f'{len(texts)} text files, {links} local file links; Git checks: ' + ('enabled' if has_git else 'NOT RUN (no repository)')
 
 
+def valid_title(title, merge):
+    return bool(COMMIT.fullmatch(title) or (merge and title.startswith('Merge ')))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base-ref', help='ancestor commit for PR range whitespace and commit-title checks')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--base-ref', help='ancestor commit for PR range whitespace and commit-title checks')
+    mode.add_argument('--check-title', action='store_true', help='validate one commit title from stdin')
+    parser.add_argument('--merge-pending', action='store_true', help='allow a pending merge in the local title check')
     args = parser.parse_args()
+    if args.merge_pending and not args.check_title:
+        parser.error('--merge-pending requires --check-title')
+    if args.check_title:
+        title = sys.stdin.read().removesuffix('\n')
+        return 0 if '\n' not in title and valid_title(title, args.merge_pending) else 1
     root = Path(__file__).resolve().parent.parent
     try:
         errors, summary = check(root, args.base_ref)

@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # 总体架构
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用模块化单体，首版只验收 Gitea，Forgejo 是后续独立适配目标。M1-01 已交付 Go HTTP 入口、自有数据库连接、独立迁移与最小 React 工作台。M1-02 已接入标准 OIDC、显式绑定与解绑和资源只读授权。M1-03 已接入个人项目和代码只读入口，M1-04 已接入签名推送事件与持久化分支对账。M2-01 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](workbench-and-issues.md#关闭与重开-issue)。M2-02 已接入[创建时预设分类](workbench-and-issues.md#创建时预设分类)、[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)、[仓库标签](workbench-and-issues.md#仓库标签)、[负责人](workbench-and-issues.md#负责人分配与移除)和[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。 [身份与访问](identity-access.md) · [项目工作台与 Issue](workbench-and-issues.md) · [首个事件与对账切片](#首个事件与对账切片)
+采用 Go 模块化单体与 React 工作台，首版只验收独立 Gitea，Forgejo 留作后续适配。现有工程覆盖[身份与访问](identity-access.md)、[项目、仓库与 Issue](workbench-and-issues.md)和[单仓库分支对账](#首个事件与对账切片)。下图包含规划中的构建、发布和部署，实际交付与验收分别见[任务表](../planning/tasks.md)和[当前状态](../status/current.md)。
 
 ```mermaid
 flowchart TB
@@ -50,7 +54,7 @@ Git HTTP / SSH、OCI `/v2/` 及原生 Gitea 页面保持直接协议入口。建
 2. 在确认持久化后返回成功，事件以底座标识、投递标识及有效载荷摘要去重。
 3. 异步处理采用租约、有限重试、退避与失败队列；重复或乱序事件不能把终态改回运行中。
 4. 关键状态以 API 重新查询，周期对账弥补丢失事件；记录同步水位和过期状态。
-5. SSE 只传自有视图更新；断线重连后取快照，不宣称提供底座原生实时日志流。
+5. 按实际消费者需要决定是否采用 SSE。若采用，仅传自有视图更新，重连后重新鉴权并取快照，失权停止推送和清理旧视图，随接入任务验证 IAM-02。底座实时日志仍走原生入口。
 
 Issue 创建和评论在发送前持久化请求 UUID、输入摘要与目标，收到可验证的上游编号后按原对象回读。[创建预设](workbench-and-issues.md#创建时预设分类)随创建请求一次提交，按类别独立核对。回执只保留核对所需的摘要和结果，当前分类以 Gitea 为准。
 
@@ -81,15 +85,15 @@ apps/web/                  React 工作台
 cmd/radishforge/            Go 入口（API、worker、迁移命令）
 internal/identity/          会话、OIDC、绑定、授权及受控 Gitea 调用
 internal/projects/         项目、组件、仓库关联、Issue 路由与回执
-internal/builds/            构建查询与操作
-internal/releases/         清单与发布编排
-internal/deployments/      环境和部署意图
+internal/builds/            构建查询与操作（规划）
+internal/releases/         清单与发布编排（规划）
+internal/deployments/      环境和部署意图（规划）
 internal/events/           队列、事件与对账
 internal/integrations/gitea/  上游公开协议适配的后续拆分位置
 api/                       自有与兼容契约分开保存
 migrations/                自有数据库迁移
-integrations/gitea/custom/  品牌与导航扩展
-deploy/                    容器、配置、发行锁定清单
+integrations/gitea/custom/  品牌与导航扩展（规划）
+deploy/                    容器、配置、发行锁定清单（规划）
 tests/contracts/           真实上游契约样例
 ```
 

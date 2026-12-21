@@ -1,4 +1,10 @@
+---
+maintenance: frozen
+---
+
 # ADR 0002：分支、PR 与分阶段仓库保护
+
+> 2026-12-21 导读。下列状态记录决策时点。strict [Candidate Quality](../records/2026-11-24-candidate-quality.md) 已启用并验证失败传播。G0-02 的远端行为验收与安全报告渠道仍见[任务表](../planning/tasks.md)。自有内容适用[根许可](../../LICENSE)。
 
 - 日期：2026-10-29
 - 状态：本地治理与 Git 初始化已完成；远端基础保护已配置并读回，完整行为验收与 CI 升级待执行

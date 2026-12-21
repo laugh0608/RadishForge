@@ -2,17 +2,17 @@
 
 **从代码到可交付版本的自托管研发工作台。**
 
-RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScript / React 工作台，连接 Git、Issue、PR、Actions、镜像、Release 和环境部署。优先通过公开协议与接口扩展，首版目标为不修改 Gitea 核心；Forgejo 保留为后续独立验证的适配目标。
+RadishForge 以独立 Gitea 为底座，通过公开接口连接 Go 服务和 TypeScript / React 工作台。首版目标是从 Git、Issue、PR 一路追踪到 Actions、镜像、Release 和环境部署。Forgejo 留作后续独立适配。
 
-当前已有仓库治理检查、本机隔离配置与 Gitea 真实协议探针。M0 已取得身份、普通用户权限、Issue、Release、OCI 和 arm64 工作流证据。托管 amd64 的原样工具链在 Node 安装步骤失败，仍待补证。M1 已接入 Go API、PostgreSQL、标准 OIDC、Gitea 显式绑定与解绑、个人项目、仓库浏览和单仓库分支对账。M2 已验证 Issue 列表与详情、独立写授权、创建、标题正文编辑、评论及[关闭与重开](docs/architecture/workbench-and-issues.md#关闭与重开-issue)。M2-02 已验证[仓库标签读取与单项增删](docs/architecture/workbench-and-issues.md#仓库标签)、[负责人分配与移除](docs/architecture/workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](docs/architecture/workbench-and-issues.md#里程碑分配更换与清空)。已支持[Issue 关键词与分类筛选](docs/architecture/workbench-and-issues.md#issue-列表筛选)和[创建时预设分类](docs/architecture/workbench-and-issues.md#创建时预设分类)。下一步在同一版本连续验收 Issue 和页面交互。M0 出口和 M1 阶段晋级仍按验收矩阵评审。日常分支为 dev，远端默认分支 master 要求通过 PR 与 `Candidate Quality`。 [当前状态](docs/status/current.md)
+当前可运行登录与账号绑定、个人项目、仓库浏览、Issue 工作台和单仓库分支对账。下一步是 [M2-02 同版连续验收](docs/status/current.md#下一步)。构建与发布链路已有部分上游实测，产品交付范围见[任务清单](docs/planning/tasks.md)。
 
 ## 已确认方向
 
 - Go + TypeScript + React；Web-first，桌面和窄屏都纳入验收。
-- 支持 OIDC 登录，包括 Radish 等标准发行方；登录身份与 Gitea API 操作授权分开处理。
+- OIDC 登录与 Gitea API 操作授权分开处理。Radish 发行方联测后置。
 - Issue 是首版功能：列表、详情、创建、编辑、评论、开关状态、标签、负责人和里程碑；权威数据留在 Gitea。
 - 尽可能直接兼容 GitHub 工作流、Actions 与常用 API。以精确版本、真实样例和行为证据定义兼容，不宣传未经验证的全面兼容。
-- 复用 Gitea 的 Git、PR、Actions、Packages 和 Release；自有服务保存项目关联、发布清单和部署记录。
+- 复用 Gitea 的 Git、PR、Actions、Packages 和 Release；自有服务保存项目关联，后续保存发布清单和部署记录。
 - 参考 Radish 的开发 / 本地容器 / 测试 / 生产分层，以及固定镜像、迁移、备份和恢复流程。
 - 不要求运行 Radish、RadishNexus 或其他兄弟项目才能自部署。
 - 原创软件、配置、工具与文档采用 [RadishForge Source-Available License 1.0](LICENSE)，允许内部使用与自托管。Gitea、Forgejo 和第三方部分遵循各自许可。
@@ -32,11 +32,13 @@ RadishForge 计划以 Gitea 为首选底座，使用 Go 业务服务与 TypeScri
 | 整体规划如何拆分到近期工作 | [专题与子专题](docs/planning/topics.md)、[M0 子专题计划](docs/planning/m0-validation.md) |
 | 先做什么、怎样算完成 | [路线图](docs/planning/roadmap.md)、[任务清单](docs/planning/tasks.md)、[验收矩阵](docs/planning/acceptance.md) |
 | 开发与协作 | [AGENTS.md](AGENTS.md)、[开发原则](docs/development/principles.md)、[仓库治理](docs/governance/repository-governance.md) |
-| 本机上游隔离验证 | [M0 契约配置与命令](tests/contracts/m0/README.md)、[首轮结果](docs/records/2026-11-01-m0-local-validation.md)、[授权组合结果](docs/records/2026-11-01-m0-auth-profile-validation.md)、[生命周期差异](docs/records/2026-11-04-m0-lifecycle-validation.md)、[Issue 契约](docs/records/2026-11-04-m0-issue-validation.md)、[Release](docs/records/2026-11-04-m0-release-validation.md)、[OCI 隔离取证](docs/records/2026-11-04-m0-oci-validation.md) |
+| 本机上游隔离验证 | [M0 契约配置与命令](tests/contracts/m0/README.md)、[按主题查实测记录](docs/records/README.md) |
 | PR、分支保护与本地检查 | [Rulesets 策略](docs/governance/rulesets.md)、[检查入口](scripts/README.md)、[治理决定](docs/adr/0002-repository-governance.md) |
 | 来源与决策 | [参考核查](docs/references/source-review.md)、[架构决策](docs/adr/0001-foundation.md) |
 
 [全部文档](docs/README.md) · [贡献入口](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [协作行为](CODE_OF_CONDUCT.md)
+
+日常开发在 `dev`，`master` 通过 PR 与 `Candidate Quality` 合入。本地操作前请核对[环境与授权边界](docs/governance/collaboration.md)，使用隔离数据，凭据仅通过受限文件提供。
 
 ## 本地运行 Go 服务
 
@@ -48,7 +50,7 @@ go run ./cmd/radishforge serve
 
 ```bash
 curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/health
-go test ./...
+go test -mod=readonly ./...
 ```
 
 `RADISHFORGE_HTTP_ADDR` 接受 `IP:端口`，IPv6 用方括号，端口为 1 至 65535。`GET /api/v1/health` 返回 `{"status":"ok"}` 时表示 HTTP 进程正在响应。 [自有 API 契约](api/openapi.json)

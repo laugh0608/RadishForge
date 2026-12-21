@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # Rulesets 与远端设置策略
 
 本页是 RadishForge 自身仓库的目标政策。JSON 保留为本地配置模板，实际启用状态以[current](../status/current.md)和对应读回记录为准；GitHub Rulesets 不是 Gitea 分支保护 API，也不代表产品已经实现 Rulesets 兼容。
@@ -28,7 +32,7 @@
 
 [repository-settings.json](../../.github/repository-settings.json)是最小期望字段，不是远端完整导出：默认分支 master，开启 merge / rebase，关闭 squash / auto merge / 自动删除源分支。应用前必须已有 master，明确目标仓库及可见性，读取现有设置后只改获授权字段。
 
-不启用线性历史，不预设签名提交、merge queue、部署门禁或 tag Ruleset。具备签名恢复流程、真实多人评审或发行入口后单独评估。当前不创建 CODEOWNERS，不选择许可证，也不默认公开仓库。
+不启用线性历史，不预设签名提交、merge queue、部署门禁或 tag Ruleset。具备签名恢复流程、真实多人评审或发行入口后单独评估。模板不创建 CODEOWNERS，也不修改许可或仓库可见性。现行原创许可见[根 LICENSE](../../LICENSE)，远端可见性以最近读回记录为准。
 
 Conventional Commits 通过贡献规范和本地 PR 范围检查约束，不写远端 commit message 正则，避免误拒绝 Git 自动生成的合法 merge 标题。
 

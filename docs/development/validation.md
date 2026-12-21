@@ -1,8 +1,25 @@
+---
+maintenance: normative
+---
+
 # 验证分层
 
 当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/m0/README.md)。PR CI 聚合治理检查、Python 测试、`go test -mod=readonly ./...` 及 Web 构建。未配置测试数据库的集成用例、真实上游探针与浏览器验收须单列证据。
 
-M1-01 的 Go 服务使用 `go test ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。工作台在 `apps/web` 通过 `npm run check` 从 OpenAPI 重新生成客户端并校验 TypeScript，通过 `npm run build` 构建。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
+| 层级 | 范围 | 证据 |
+| --- | --- | --- |
+| 文档 | 链接、任务与验收编号、状态一致、来源日期、AGENTS 正文与 CLAUDE 精确三行指针校验 | 本地文档检查记录 |
+| 单元 | 权限决策、状态转换、Digest / 清单解析、去重与重试策略 | 独立输入与预期，覆盖失败边界 |
+| 集成 | PostgreSQL 事务 / 租约、迁移、密钥使用、HTTP 超时与恢复 | 隔离实例版本及结果 |
+| 上游契约 | 真实 Gitea / Runner 的 OAuth、Issue、Actions、Packages、Release | 固定版本、请求响应脱敏样例 |
+| UI | 从登录到 Issue / 发布 / 部署的交互、键盘、窄屏和错误态 | 浏览器操作记录，不只静态截图 |
+| 交付 | 干净安装、镜像来源、升级、迁移失败、备份恢复、权限隔离 | 实际镜像 Digest、数据批次和演练结果 |
+
+## 工程、身份与项目
+
+以下为定向验证方法，数据库、浏览器和上游操作需先核对当次授权、隔离资源与清理范围。检查实际运行和跳过项，记录真实上游、受控替身、自动化浏览器与人工操作各自覆盖的路径。
+
+M1-01 的 Go 服务使用 `go test -mod=readonly ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。工作台在 `apps/web` 通过 `npm run check` 从 OpenAPI 重新生成客户端并校验 TypeScript，通过 `npm run build` 构建。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
 
 OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
 
@@ -11,6 +28,12 @@ Gitea 账号绑定定向测试使用已迁移的隔离 `rf_bind_test` 数据库�
 Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及对应最小授权。通过 `RADISHFORGE_RESOURCE_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_RESOURCE_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，运行 `go test -count=1 -run TestGiteaResource -v ./internal/identity`。PostgreSQL 测试用受控 TLS 替身固定超时、错误授权和竞态。真实 Gitea 另以普通协作者及无仓库权限的独立账号，核对私有仓库读取、自然到期后的轮换、实际撤权和本地停用。 [资源授权验证](../records/2026-12-07-m1-gitea-resource-read.md) · [API 角色授权](../deployment/strategy.md#启用-gitea-资源只读授权)
 
 项目定向测试使用已迁移的隔离 `rf_projects_test`，通过 `RADISHFORGE_PROJECTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_PROJECTS_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，执行 `go test -count=1 -run TestProjectsPostgres -v ./internal/projects`。定向测试验证跨身份拒绝、名称唯一、数值 ID 分页及稳定仓库 ID。真实 Gitea 的普通协作者另验重命名、转移、删除、失权、代码及主要工作台交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md)
+
+事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
+
+## Issue 验证
+
+分项检查后，按[同版连续路径](../status/current.md#m2-02-接续事项)固定候选、迁移、Web 构建、上游和合成身份。在同一 Issue 上复核写入、筛选与恢复，分别评审 ISSUE-01 和 UI-01。下列分项实测用于设计复验。
 
 项目定向测试包含 Issue 写入记录的请求冲突、过期在途请求、晚到结果和评论目标隔离，API 角色须有当前迁移的请求记录权限。真实 Gitea 另验升级前的读取凭据、独立写授权、普通协作者创建、并发重放、撤权以及响应丢失和超时后的回查。 [Issue 创建实测](../records/2026-12-11-m2-issue-create.md) · [角色授权](../deployment/strategy.md#启用-issue-写入)
 
@@ -30,17 +53,6 @@ Issue 编辑定向检查包括正文版本零、单字段请求以及保存结�
 
 [创建预设测试](../../internal/identity/issue_presets_test.go)核对旧摘要、集合顺序、角色、仓库身份与逐类回读。[请求解析](../../internal/projects/issue_creation_test.go)与[项目库用例](../../internal/projects/store_test.go)检查大整数 ID、结果可见性、失败后的回执恢复和评论隔离。升级验证先在第 9 条迁移的旧服务产生已确认和待核对回执，再用新版迁移到第 10 条并按原 UUID 查询。固定版 Gitea 区分原生读者忽略分类、工作台前检拒绝与提交前降权。分别在浏览器和上游丢失响应，按真实创建次数检查防重。 [预设实测](../records/2026-12-15-m2-issue-presets.md)
 
-事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
-
-| 层级 | 范围 | 证据 |
-| --- | --- | --- |
-| 文档 | 链接、任务与验收编号、状态一致、来源日期、根入口同步 | 本地文档检查记录 |
-| 单元 | 权限决策、状态转换、Digest / 清单解析、去重与重试策略 | 独立输入与预期，覆盖失败边界 |
-| 集成 | PostgreSQL 事务 / 租约、迁移、密钥使用、HTTP 超时与恢复 | 隔离实例版本及结果 |
-| 上游契约 | 真实 Gitea / Runner 的 OAuth、Issue、Actions、Packages、Release | 固定版本、请求响应脱敏样例 |
-| UI | 从登录到 Issue / 发布 / 部署的交互、键盘、窄屏和错误态 | 浏览器操作记录，不只静态截图 |
-| 交付 | 干净安装、镜像来源、升级、迁移失败、备份恢复、权限隔离 | 实际镜像 Digest、数据批次和演练结果 |
-
 ## 推进粒度
 
 日常开发只运行受影响检查；通过后除非有新改动或未解决风险，不重复扩大。阶段晋级覆盖已完成能力的真实主路径及关键失败。发行增加安装、备份、恢复、升级与权限边界，不能仅以单元测试替代。
@@ -53,20 +65,18 @@ Mock 用于确定性失败注入，但不证明真实底座协议；构建通过
 
 发布 / 部署结果未知必须记录并先对账，不能把进程返回成功当作远端完成。CI 门禁只能聚合实际存在并成功的检查，缺失、跳过或取消不是成功。
 
-治理检查入口见[scripts](../../scripts/README.md)，覆盖真实文件与模板契约，并用故障变体验证拒绝行为。无 Git 时明确 Git 检查未运行；无远端时不声称 Rulesets 生效。同一 unittest 入口还包含 M0 完整 scope 组合的本地负例；治理和 M0 策略测试均不是 Go 产品单元测试，也不替代真实授权证据。
+治理检查详见[scripts](../../scripts/README.md)。无 Git 时明确标注 Git 检查未运行。Python 离线测试包括治理故障样本、M0 契约及 OpenAPI 本地引用与操作名，Go 产品测试和真实上游验收单列。
 
-本机上游探针退出 0 / 1 / 2 分别表示所执行用例未发现差异 / 执行中断 / 流程完成但存在差异；发现 scope 扩权等缺口仍以非零退出，不因其他用例通过关闭验收。记录请求轨迹时去掉查询参数、请求体、cookie 和 Token，运行私密数据与正式证据分开，清理后读回确认任务资源已移除。2026-11-01 的[本机记录](../records/2026-11-01-m0-local-validation.md)只覆盖上游身份、权限与 Issue 部分，不证明工作台真实浏览器交互、账号绑定或部署。
+## M0 探针与回查
 
-后续[授权组合记录](../records/2026-11-01-m0-auth-profile-validation.md)分别保存 `profiles` 的两项生命周期差异和 `discovery` 回归的三项原始 scope 差异，两者均退出 2。受控客户端约束通过不等于原始上游差异已修复；API 的无 cookie 传输与独立登录会话亦不能替代真实浏览器验收。
+[本机契约探针](../../tests/contracts/m0/README.md)退出 0 表示当次用例未发现差异，1 表示执行中断，2 表示流程完成但存在差异。其他探针按各自说明解释。受控配置通过后仍保留原始差异。证据去除查询参数、请求体、Cookie 和 Token，私密运行数据与记录分开，清理后读回确认。
 
-[2026-11-04 生命周期切片](../records/2026-11-04-m0-lifecycle-validation.md)对照旧配置 `lifecycle-baseline` 与受控 `lifecycle`，区分 introspection 参数被通用鉴权提前处理、客户端错误和账号拒绝。新批次包含实际配置回读、真实长时到期、一次并发 / 后继权限及原生单用户撤销，逐项按实际结果登记。原生页面只用于真实撤销取证，文件标记只协调时点，不作私有接口适配或模拟成功；25 秒内核对刚刷新 Token，避免把自然过期当成撤销。共享协议代码提取后回归原 `profiles`；本地 metadata / 网络未知拒绝负例与真实上游证据分别报告。
+| 范围 | 必须分辨的结果与复验入口 |
+| --- | --- |
+| 身份 | [原始 scope 与 profiles](../records/2026-11-01-m0-auth-profile-validation.md)分列。[生命周期](../records/2026-11-04-m0-lifecycle-validation.md)对照原配置与受控配置，区分客户端、参数冲突与账号拒绝。页面标记只协调时点，撤销后在 25 秒内核验刚刷新 Token，排除自然到期 |
+| Issue | [普通用户验证](../records/2026-11-04-m0-issue-validation.md)区分非法输入的原始响应与本地前检。即使 500 也查副作用。区分未转发与已写入后丢响应，零条或多条匹配保留未知 |
+| Release | [独立授权和附件](../records/2026-11-04-m0-release-validation.md)按实收字节数与 SHA-256 核实，两路下载与元数据分别验权。创建、发布、附件上传分别注入响应丢失，保留半包和同名多匹配 |
+| OCI | [协议及真实客户端](../records/2026-11-04-m0-oci-validation.md)分列，按原始 Manifest、config 与层核对 Digest。权限负例直达 Registry。无 Location、仅 Range 前缀或半包后零完整对象保持未知，仅 GET / HEAD 回查 |
+| 对照与撤权 | [同源 REST](../records/2026-11-09-m0-gitea-rest-comparison.md)、[所有者 PAT](../records/2026-11-09-m0-github-owner-pat.md)和普通协作者分别取证。[G27 单次换发](../records/2026-11-09-m0-registry-bearer-reissue.md)未覆盖真实到期 |
 
-[同日 Issue 切片](../records/2026-11-04-m0-issue-validation.md)使用 `--mode issues`，按固定普通用户 / 角色 / 仓库验证列表与分类、正文版本、撤权和删除；非法输入原始结果与本地前检分开。请求出错也回读副作用，不能将 500 当作未写入。超时用本任务短时 TLS 监听真实扣留响应，分别记录上游已写入 / 未转发、客户端 TimeoutError、只读回查与零自动重试；零条或多条匹配都保持 unknown。35 项本地测试只证明本地决策 / 失败边界，三批真实结果仍保留差异并退出 2，不混同为产品或完整 M0 通过。
-
-[接续 Release 切片](../records/2026-11-04-m0-release-validation.md)新增独立用途与显式原始 bytes，用真实附件长度 / SHA-256 核对内容，分别验证元数据和两种下载路径的权限。共用注入按精确操作限制创建 POST / 发布 PATCH / 附件 POST：三类已提交响应丢失和未转发均真实超时，另有半包断开与同名多匹配；只读回查、零自动重试。48 项本地测试与最终三个真实流程分开，后三者分别保留 5 / 12 / 1 条差异退出 2；前三个中断批次也保留退出 1、只读诊断和已执行源码，不删标记重放或把 URL / 状态码修正冒充上游原始结果改变。
-
-[OCI 切片](../records/2026-11-04-m0-oci-validation.md)区分标准库有界协议、Docker build / save / load 和真实 regctl 推拉；按原始 Manifest / config / layer bytes 核对 Digest，权限负例直接访问 Registry。上传开始没有 Location、只观察到 Range 前缀及半包后零完整对象均保持 unknown，回查仅 GET / HEAD，零自动重试；不以不存在对象替代撤权证明。63 项本地测试只证明本地边界；四项 OCI 差异和旧共享差异继续非零退出。Registry metadata 的 24 小时声明不代替真实到期，固定 Digest 不代替保留验收，健康 CLI 传输不代替其故障重试验收。
-
-M0-S04 同源 REST 对照复用固定 Git 引用和附件。Gitea 探针的两个差异退出 2，GitHub 参考包含所有者及匿名。独立的 GitHub PAT 探针分别验证所有者凭据的只读范围和删除后拒绝，其退出 0 表示相应模式完成，退出 1 保留中断原因。GitHub 普通协作者的角色变化和撤权另行验证。G27 的短测仅观察单次换发与后继的读取和开启上传，真实到期保留为独立用例。 [同源 REST](../records/2026-11-09-m0-gitea-rest-comparison.md) · [所有者 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [G27 换发](../records/2026-11-09-m0-registry-bearer-reissue.md)
-
-证据见[规划建立记录](../records/2026-10-29-planning-bootstrap.md)和[治理基础记录](../records/2026-10-29-governance-foundation.md)；功能验收见[矩阵](../planning/acceptance.md)。
+故障注入按精确操作限制，超时和未知写入只读回查，禁止自动重放。中断、清理与原始输出按[历史索引](../records/README.md)追溯，通过条件见[验收矩阵](../planning/acceptance.md)。

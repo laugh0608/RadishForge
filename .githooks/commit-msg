@@ -7,20 +7,26 @@ if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
   exit 1
 fi
 
-body="$(grep -v "^#" "$msg_file" | tr -d "\015")"
-header="$(printf "%s\n" "$body" | awk "NF { print; exit }")"
+# Git can keep leading # lines in messages supplied without an editor.
+header="$(awk '{ sub(/\r$/, ""); if (NF) { print; exit } }' "$msg_file")"
 
 if [ -z "$header" ]; then
   echo "[commit-msg] 提交标题不能为空。" >&2
   exit 1
 fi
 
-if ! printf "%s\n" "$header" | grep -Eq "^(Merge |Revert |(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+)"; then
+# 合并前依据当前工作树的标记预检，PR 范围检查再核对实际父提交。
+set -- --check-title
+if merge_head="$(git rev-parse --git-path MERGE_HEAD)" && [ -s "$merge_head" ]; then
+  set -- "$@" --merge-pending
+fi
+if ! printf "%s\n" "$header" | python3 -B scripts/check-repo.py "$@"; then
   echo "[commit-msg] 提交标题必须符合 Conventional Commits。" >&2
   echo "[commit-msg] 示例：feat(core): 说明本次变更" >&2
   exit 1
 fi
 
+body="$(grep -v "^#" "$msg_file" | tr -d "\015")"
 if printf "%s\n" "$body" | grep -Eiq "^[[:space:]]*Co-Authored-By:.*(Claude|Anthropic|OpenAI|Codex|ChatGPT|Gemini|Google AI|Copilot|Cursor|Devin|Antigravity|Windsurf|Cline|Aider)"; then
   echo "[commit-msg] 禁止在提交信息中加入 AI 协作者署名。" >&2
   exit 1

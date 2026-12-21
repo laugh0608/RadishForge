@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # OIDC、账号绑定与访问控制
 
 OIDC 是首版要求。M1-02 已接入工作台 OIDC 登录、服务端会话、显式 Gitea 账号绑定与解绑，以及独立资源只读授权、指定仓库读取和本地停用。 [会话实测](../records/2026-11-30-m1-oidc-session.md) · [绑定实测](../records/2026-11-30-m1-gitea-binding.md) · [资源授权](#资源只读授权与本地停用)
@@ -51,17 +55,19 @@ OIDC 登录成功只建立工作台身份。访问私有仓库之前，用户还
 | `issue_write` | 当前用户仓库读取与 Issue 路由组写入，不能创建仓库；仍需对象权限 |
 | `release_write` | `openid read:user write:repository`，用于已验证的 Release / 附件操作；仓库写 scope 宽于 Release 按钮，仍需 Release 单元与对象权限，不授权 package / OCI |
 
-Release 草稿的按 ID 详情、列表与 REST 附件元数据要求仓库写 scope，原生附件下载只要求仓库读 scope。按 Tag 查询的只读结果待补证。受控草稿详情和下载统一校验独立 Release 写用途、当前 Release 单元写权限及对象归属。 [ADR 0005 核查补充](../adr/0005-release-authorization-and-reconciliation.md#2026-11-09-草稿权限与字段清除核查)
+**G19 原生行为**取决于凭据范围和当前用户权限。Gitea 28.2.0 要求仓库写 scope 才能在列表中看到草稿、按 ID 查看草稿详情或读取 REST 附件元数据。有 Release 单元写权限的普通写者持 `resource_read` 时，按 ID 查草稿和查询单个附件元数据均返回 404，按 Tag 查草稿及两路下载均返回 200。降为读者后，原凭据仍有效，按 Tag 查询与两路下载均改为 404。 [角色切换实测](../records/2026-11-09-m0-release-draft-role-transitions.md)
+
+**产品对所有草稿入口统一授权**。列表、按 ID / Tag 详情、附件元数据和下载均须先验证独立 `release_write` 授权、当前用户的 Release 单元写权限及仓库、Release、附件的归属。只读用途一律拒绝。M4-01 / REL-01 还须验证各入口行为，对象存储直链按启用配置补验。 [ADR 0005 核查补充](../adr/0005-release-authorization-and-reconciliation.md#2026-11-09-草稿权限与字段清除核查)
 
 校验完整组合而非仅校验单个名称：缺少 public-only 的合法名称组合也必须拒绝；创建应用、授权和刷新前均拒绝未知 / 缺失 / 额外 / 重复 scope 或错误 issuer。授权后核对实际 grant scope、签名身份和在线账号；刷新成功或 introspection HTTP 200 不代表凭据可用，缺失 / 非对象 / inactive 元数据、账号不符、拒绝或无法核实均停止。资源访问继续按实际上游对象权限判断，刷新不得恢复已撤销权限。
 
-绑定服务和资源只读授权共用完整 scope 校验，各自采用独立白名单。其他资源用途继续依据 M0 上游证据。30 秒 TTL 仅用于隔离生命周期验证，正式资源 Token 生命周期另定。 [OAuth 验证源码](../../internal/identity/gitea.go) · [资源授权源码](../../internal/identity/resource_grant.go)
+工作台已接入 `identity`、`resource_read` 与 `issue_write`，各自按独立白名单校验完整 scope。`release_write` 仅有 M0 上游证据。30 秒 TTL 仅用于隔离生命周期验证，正式资源 Token 生命周期另定。 [OAuth 验证源码](../../internal/identity/gitea.go) · [资源授权源码](../../internal/identity/resource_grant.go)
 
 2026-11-04 的[生命周期切片](../records/2026-11-04-m0-lifecycle-validation.md)进一步界定 introspection 的表单参数与通用鉴权冲突。受控配置显式关闭表单 / 查询串资源 Token 鉴权，回读实际设置；正确客户端查询过期目标 Token 与错误客户端凭据分别处理。禁用账号仍可能刷新并得到 active metadata，在线账号复核继续作为必要拒绝边界；401 原因不明、网络未知和响应结构错误不进入可用状态。具体决定、并发刷新和历史差异保留见[ADR 0003 生命周期补充](../adr/0003-gitea-authorization-profiles.md#2026-11-04-生命周期补充决定)。
 
-Token 仅在服务端加密保存，密钥独立于数据库、可轮换和备份。已接入资源授权过期、刷新竞争、本地停用、在线账号复核和密钥缺失拒绝。显式解绑同批清除关联授权。用户授权缓存和后台作业的失权随消费者能力验收。 [解绑验证](../records/2026-12-07-m1-gitea-unbind.md)
+资源 Token 仅在服务端加密保存，密钥须独立于数据库、可轮换和备份，缺失时拒绝。**M1** 已在 Gitea 28.2.0 上实测[资源只读授权的自然到期、刷新、仓库失权和本地停用](../records/2026-12-07-m1-gitea-resource-read.md)。[显式解绑](../records/2026-12-07-m1-gitea-unbind.md)同批清除关联授权。真实 PostgreSQL 与[受控 TLS 替身](../records/2026-12-07-m1-gitea-resource-read.md#定向故障与范围)另验了刷新竞争、结果未知时不自动重放，以及停用或重授权后拒绝晚到结果。
 
-刷新按同一授权记录串行化，超时或结果未知时暂停使用相关凭据，保留结果并对账。工作台分别报告产品侧停用与上游授权状态。资源授权停用后，拦截依赖它的新操作、刷新和待执行作业，丢弃晚到的旧授权结果，独立身份登录和其他授权保持原有范围。账号恢复也不会重新启用已停用的本地授权。产品侧行为在 M1 实现后验收。
+同一授权记录串行刷新，超时或结果未知时停止使用相关凭据并保留结果对账。工作台分别报告产品侧停用与上游授权状态。停用后拦截依赖该授权的新操作、刷新和待执行作业，丢弃晚到结果。独立身份登录和其他授权保持原有范围，账号恢复也不得自动恢复已停用授权。缓存清理和后台作业执行前的失权复核仍随各消费方按 [IAM-02](../planning/acceptance.md) 验收。
 
 Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确认。工作台可引导用户前往经核实的入口。固定版公开 API 缺少该操作，PAT 删除、应用删除和 introspection 分别有独立语义。未核实的上游结果保留为未知，单个凭据拒绝只说明该凭据当前不可用。见 [ADR 0003 单用户撤销边界](../adr/0003-gitea-authorization-profiles.md#2026-11-09-单用户-grant-撤销边界)。
 
@@ -96,7 +102,9 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 2026-11-04 的[OCI 切片](../records/2026-11-04-m0-oci-validation.md)使用独立的[Registry 契约](../../tests/contracts/m0/gitea-registry-profile.json)：普通用户 `read:package` / `write:package` PAT 经固定同源 `/v2/token` 交换 Registry Bearer，不复用 OAuth 凭据。私有组织非成员及只有仓库协作权的用户直接拉取被拒绝；组织成员的读取基线与 team package 写权限分别判断，缺少 package 单元不等于没有读取权。公开个人包关联私有仓库仍可读，Registry 的 pull 请求参数也不能收窄 write PAT，不能承诺逐仓库包隔离或仅凭 query 得到只读凭据。
 
-团队降权、移出私有组织和禁用账号已对旧 Registry Token 的相应操作生效。删除 PAT 后，原 PAT 交换被拒绝，原 Registry JWT 仍可读取、开启上传，并换发保留用户和 scope、声明到期更晚的可用后继。固定版 JWT 校验不回查来源 PAT。真实到期、连续换发和首版远端失效要求待确认。后续产品分别报告本地停用、PAT 删除和上游状态。 [ADR 0006 核查补充](../adr/0006-oci-authorization-and-digest-retention.md#2026-11-09-包可见性与-registry-scope-核查) · [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md)
+团队降权、移出私有组织和禁用账号已对旧 Registry Token 的相应操作生效。**G27** 单独核对删除 PAT 的影响。删除 PAT 后，原 PAT 交换返回 401。固定版 JWT 校验不回查来源 PAT，原 Registry JWT 仍可读取、开启上传，并换发可用的后继令牌。后继令牌保留原用户和 scope，声明的到期时间更晚。真实到期和连续换发未验证。 [ADR 0006 核查补充](../adr/0006-oci-authorization-and-digest-retention.md#2026-11-09-包可见性与-registry-scope-核查) · [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md)
+
+[首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)接受已复制 Bearer 仍可访问与换发的风险，不承诺远端失效时限。产品停用、上游 PAT 删除、原 PAT 交换被拒和旧 Bearer 行为须分别记录。M3-02 / ART-01 联动 IAM-02 验证停用后拒绝新操作及待执行作业、清除关联缓存、迟到结果不得重新激活授权，并按实际状态对账在途请求。
 
 排队到实际执行之间重新检查授权。生产 Runner 只消费已授权、固定清单和固定工作流的部署意图，不能接受普通 PR 任意指定目标、命令或秘密。用户失权时新操作拒绝，正在运行的外部任务记录已发生副作用与可取消范围。
 

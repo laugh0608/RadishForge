@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 上游维护与许可边界
 
 ## 集成原则
@@ -10,9 +14,13 @@
 
 ## 来源与升级
 
-M0 确认精确 Gitea / Runner 版本、提交、镜像 Digest、OpenAPI 摘要、许可证与已验证兼容范围。2026-10-29 静态参考版本为 Gitea v28.2.0，不是已部署版本；Runner 版本尚未冻结，不能由 Gitea 版本推断。
+按[首批组合与支持边界](../planning/m0-s01-baseline.md#首批组合与支持边界)复现。M0 分别核对 Gitea 和 Runner 的发行、完整提交、镜像 index 与平台 Digest，并记录 OpenAPI 摘要、许可和各平台已验证的行为。最终支持组合按 [M0 出口](../planning/acceptance.md#m0-exit)评审。
 
-2026-11-01 已形成[M0-S01 首个候选组合](../planning/m0-s01-baseline.md)及[来源快照](../records/2026-11-01-m0-s01-sources.json)：Gitea / Runner 分别核对发行和完整提交，镜像 index / 平台 Digest 与 OpenAPI 摘要可定位。随后 Gitea / PostgreSQL 按固定 Digest 进入[本机 arm64 部分取证](../records/2026-11-01-m0-local-validation.md)，Runner 未启动，宿主工具未升级。未验签镜像来源证明，支持组合未最终冻结；根许可核查不代替镜像、依赖与 Action 的完整声明。
+- **初始来源**。2026-10-29 仅静态参考 Gitea v28.2.0，当时尚未选定 Runner。2026-11-01 的[来源快照](../records/2026-11-01-m0-s01-sources.json)记录首个候选组合，未验签镜像来源证明。
+- **本机协议**。OrbStack arm64 按固定 Digest 验证 Gitea 与 PostgreSQL。[首轮本机取证](../records/2026-11-01-m0-local-validation.md)未启动 Runner，未升级宿主工具。
+- **工作流**。UTM arm64 专用 VM 上的 Gitea 28.2.0 与 Runner 5.2.4 已运行[私有工具链工作流](../records/2026-11-24-m0-runner-arm64.md)。[托管原生 x64 对照](../records/2026-12-07-m0-x64-log-readback-run.md)中检出和 `setup-go` 成功，`setup-node` 失败，最终版本断言跳过。
+
+根许可只覆盖对应来源的声明。发行时按 [M6-04 / LIC-01](../planning/acceptance.md)核对实际交付包中的镜像、依赖、Action 和其他第三方内容。
 
 RadishForge 自有源码与上游运行镜像分离维护，不复制整个上游仓库。若未来确需补丁，再建立单独的底座维护分支或仓库，保留原始历史、上游 remote、补丁目的、测试、负责人和退出条件。
 

@@ -1,4 +1,10 @@
+---
+maintenance: frozen
+---
+
 # ADR 0006：OCI 授权、Digest 保留与未知上传
+
+> 2026-12-21 导读。首版范围以 [2026-11-17 留存与撤销决定](#first-release-oci-decisions)为准。[隔离短测](../records/2026-11-17-m0-oci-retention-validation.md)已验证实际清理和原 Digest 恢复，产品侧停用与跨环境 30 天保留窗口仍需[分阶段验收](../planning/acceptance.md)。早期停止线限当批，现行顺序见[当前状态](../status/current.md)。
 
 日期：2026-11-04。状态：已接受，限于 M0 受控验证与后续实现契约。依据[OCI 隔离取证](../records/2026-11-04-m0-oci-validation.md)，原始四项差异继续进入 M0-S04；不批准 M0 出口、完整制品服务或 GitHub 权限等价兼容。
 

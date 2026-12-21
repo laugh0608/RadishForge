@@ -14,7 +14,7 @@
 
 ## 文档职责
 
-长期规则进入 governance，产品与系统设计进入 product-plan / architecture，待办与验收进入 planning，实际状态只在 status/current，已发生事实进入 records。详见[文档治理](docs/governance/documentation.md)。
+长期规则进入 governance，产品与系统设计进入 product-plan / architecture，任务状态由 [tasks](docs/planning/tasks.md) 维护，通过标准归 [acceptance](docs/planning/acceptance.md)，当前重点与停止线归 [current](docs/status/current.md)，验证结果归 records。按[分级同步](docs/STANDARDS.md)更新变化的内容和[架构与进度图](docs/governance/documentation.md#架构与进度图同步)。
 
 ## 检查与提交
 

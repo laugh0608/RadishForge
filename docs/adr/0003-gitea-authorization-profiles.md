@@ -1,4 +1,10 @@
+---
+maintenance: frozen
+---
+
 # ADR 0003：Gitea 受控授权组合与在线复核
+
+> 2026-12-21 导读。M1 后续已取得[会话与绑定](../records/2026-12-07-m1-stage-review.md)、[资源只读授权与本地停用](../records/2026-12-07-m1-gitea-resource-read.md)及[显式解绑](../records/2026-12-07-m1-gitea-unbind.md)证据。缓存和后台作业失权仍随消费方按 [IAM-02](../planning/acceptance.md) 验收。
 
 日期：2026-11-01。状态：已接受，范围为 M0 的 Gitea 28.2.0 受控客户端配置与后续实现契约；不表示 M1 会话 / 绑定已实现或 IAM 全项通过。用户已明确要求处理 scope 差异、收敛白名单与授权配置，继续身份 / 权限验证。
 

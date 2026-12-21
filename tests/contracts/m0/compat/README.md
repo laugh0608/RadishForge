@@ -4,7 +4,7 @@
 
 ## 版本与准入
 
-GitHub REST 主样例显式使用 `X-GitHub-Api-Version: 2026-03-10`。官方在核查日仍列出 `2022-11-28`，支持到 2028-03-10。旧版按独立 profile 重做取证。客户端选用本机已存在的 GitHub CLI `v2.96.0`，Tag 指向 `b300f2ec7ec9dc9addc39b2ad88c54097ded7ca0`。只核对了本机版本和命令帮助。 [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions) · [CLI 固定发行](https://github.com/cli/cli/releases/tag/v2.96.0) · [gh api 手册](https://cli.github.com/manual/gh_api)
+GitHub REST 主样例显式使用 `X-GitHub-Api-Version: 2026-03-10`。官方在核查日仍列出 `2022-11-28`，支持到 2028-03-10。旧版按独立 profile 重做取证。客户端选用本机已存在的 GitHub CLI `v2.96.0`，Tag 指向 `b300f2ec7ec9dc9addc39b2ad88c54097ded7ca0`。11 月 9 日的客户端初查仅核对本机版本和命令帮助。 [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions) · [CLI 固定发行](https://github.com/cli/cli/releases/tag/v2.96.0) · [gh api 手册](https://cli.github.com/manual/gh_api)
 
 | Action | 发行版 / 完整源码提交 | 官方来源 |
 | --- | --- | --- |
@@ -15,19 +15,19 @@ GitHub REST 主样例显式使用 `X-GitHub-Api-Version: 2026-03-10`。官方在
 | `docker/setup-buildx-action` | `v4.4.1` / `f87e5991a6d7451dcb8d9637bfbc97413f497069` | [发行](https://github.com/docker/setup-buildx-action/releases/tag/v4.4.1) · [固定元数据](https://github.com/docker/setup-buildx-action/blob/f87e5991a6d7451dcb8d9637bfbc97413f497069/action.yml) |
 | `docker/build-push-action` | `v7.4.0` / `c3c9e263c25d99ce0380d002d59b67737d91b0dc` | [发行](https://github.com/docker/build-push-action/releases/tag/v7.4.0) · [固定元数据](https://github.com/docker/build-push-action/blob/c3c9e263c25d99ce0380d002d59b67737d91b0dc/action.yml) |
 
-以上六个 Action 的固定元数据均声明 `node24`。目标平台为 Linux amd64，GitHub 参考标签为 `ubuntu-24.04`。Gitea 对照沿用 28.2.0-rootless / Runner 5.2.4 候选。启动前固定并记录 Gitea job 镜像与 BuildKit 的 amd64 Digest、Docker Engine、实际 Git 和 Action 所用 Node 24 运行时，GitHub 侧记录实际托管镜像和运行时。工作流安装的 Go `1.27.3`、Node `24.22.2` 和随附 npm `11.19.1` 用于应用工具链对照。Buildx 固定 `v0.38.2`。 [候选组合与隔离约束](../../../../docs/planning/m0-s01-baseline.md) · [Buildx 固定发行](https://github.com/docker/buildx/releases/tag/v0.38.2)
+以上六个 Action 的固定元数据均声明 `node24`。目标平台为 Linux amd64，GitHub 参考标签为 `ubuntu-24.04`。Gitea 对照沿用 28.2.0-rootless / Runner 5.2.4 候选。启动前固定并记录 Gitea job 镜像与 BuildKit 的 amd64 Digest、Docker Engine、实际 Git 和 Action 所用 Node 24 运行时，GitHub 侧记录实际托管镜像和运行时。[工作流样例](m0-toolchain.yml)指定 Go `1.27.3`、Node `24.22.2` 和随附 npm `11.19.1`，与[产品工程及 PR 工具链](../../../../docs/planning/m0-s01-baseline.md#首批组合与支持边界)分别记录。Buildx 固定 `v0.38.2`。 [候选组合与隔离约束](../../../../docs/planning/m0-s01-baseline.md) · [Buildx 固定发行](https://github.com/docker/buildx/releases/tag/v0.38.2)
 
 ## 2026-11-10 执行顺序说明
 
-四份 YAML、Action 提交、既定 amd64 目标与原始预期保持不变，本次未改机器输入或执行样例。后续按[Runner 分步恢复条件](../../../../docs/planning/m0-s01-baseline.md#runner-resumption)先固定实际位置与权限，先无 Registry 写凭据完成基础运行，再按获准路径接镜像与 Release。若为基础批准备不含推送的受控样例，单独记录 diff，不把其通过写成原始镜像样例兼容通过。
+11 月 10 日确定的顺序沿用四份 YAML、Action 提交、amd64 目标与原始预期。按[Runner 分步恢复条件](../../../../docs/planning/m0-s01-baseline.md#runner-resumption)固定位置与权限，先无 Registry 写凭据完成基础运行，再按获准路径接镜像与 Release。受控样例须单列 diff 和结果。G26 / G27 的首版承诺及独立 OCI 取证见[操作单](oci-retention-runbook.md)。
 
-正式工作流仍待原生 Linux amd64 实测。GitHub 普通角色与参考环境能力缺证约束相应兼容承诺。G26 / G27 的首版承诺及独立 OCI 取证见[操作单](oci-retention-runbook.md)。2026-11-24 已在专用 UTM arm64 VM 跑通原始工具链样例，按独立平台记录结果。 [arm64 实测](../../../../docs/records/2026-11-24-m0-runner-arm64.md)
+**工具链原件分平台判定。** 11 月 24 日在[专用 UTM arm64 VM](../../../../docs/records/2026-11-24-m0-runner-arm64.md)通过。12 月 7 日在[托管 Linux x64 的内层 Gitea job](../../../../docs/records/2026-12-07-m0-x64-log-readback-run.md)中检出和 `setup-go` 成功，`setup-node` 失败，最终版本断言跳过。独立读者日志超限，具体错误待发布准备期补证与复测。GitHub 普通角色及参考环境能力仍待单独验收。
 
 Gitea 基础批在独立私有仓库使用[生命周期夹具](m0-runner-lifecycle.yml)验证分支与 Tag、失败、取消 / 重跑及失联。制品批使用[arm64 单镜像夹具](m0-image-arm64.yml)和独立构建器，普通读者已核对相同 Digest、镜像内源码 SHA 与 Release 附件。 [制品批操作单](runner-runbook.md#arm64-单镜像与私有-release) · [实测](../../../../docs/records/2026-11-24-m0-arm64-image-release.md)
 
 arm64 策略批已在普通写者派发、独立读者回查下验证同组自动取消。job 权限验收失败，所需环境审批原生不支持。四份原件的已测范围和缺口见[兼容专题](../../../../docs/architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围)与[策略实测](../../../../docs/records/2026-11-24-m0-arm64-actions-policy.md)。
 
-[arm64 只读入口夹具](m0-readgate-arm64.yml)单独检验受控模板的私有 Issue 列表读取。只读入口的拒绝、零新增与写者对照已取得[实测记录](../../../../docs/records/2026-11-24-m0-arm64-readgate.md)。四份原始样例的范围沿用下表。
+[arm64 只读入口夹具](m0-readgate-arm64.yml)单独检验私有 Issue 列表读取，已取得[拒写、零新增与授权写者对照](../../../../docs/records/2026-11-24-m0-arm64-readgate.md)。[首版需适配路径](../../../../docs/architecture/github-compatibility.md#首版受控模板与环境审批边界)仅限受控仓库手动派发这一固定模板。依赖原生 `environment` 审批的变体须在派发前拒绝，已核对[零新增 run / job](../../../../docs/records/2026-11-30-m0-arm64-environment-denial.md)。四份原件仍按下表独立判定。
 
 ## 工作流样例
 

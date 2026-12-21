@@ -12,15 +12,25 @@ Windows 可用 `py -3` 替代 `python3`，不额外维护仅转发命令的 shel
 ## 检查范围
 
 - 必需治理文件、UTF-8 无 BOM、LF、末尾换行与尾随空白（Markdown 两空格换行允许）。
-- JSON 解析、Markdown 行内链接的本地文件目标、CLAUDE.md 精确三行 `@AGENTS.md` 指针、根入口 300 行 / 20 KB 上限。
-- [架构与进度图](../docs/architecture/architecture-map.html)的内嵌数据、节点归属树、上下游引用、来源文件、专题和任务编号覆盖；阶段与证据的含义在[每周及当批复核](../docs/governance/documentation.md#架构与进度图同步)中核对。
+- JSON 解析、CLAUDE.md 精确三行 `@AGENTS.md` 指针、根入口 300 行 / 20 KB 上限。检查 Markdown 行内链接的本地目标，包括同页、跨页和图中指向 Markdown 的片段。按仓内 ATX 标题与显式锚点做静态匹配，并保护关键[规划入口](../docs/planning/topics.md#workbench-slices)。
+- 对 docs 中可识别的前置字段校验 `maintenance`、`status`、`authority` 和 `statusNote`。`partial` / `blocked` 要有非空备注。允许无前置区的存量正文，新写或实质改写时按[编写标准](../docs/STANDARDS.md)人工核对必填字段与豁免。
+- 按[规划表约定](../docs/governance/documentation.md#规划表与记录索引)检查产品、专题、任务和验收的映射、重复 ID、任务状态、证据链接和记录导航。允许不同任务共用标准、多个节点引用同一任务。
+- [架构与进度图](../docs/architecture/architecture-map.html)的内嵌数据、节点归属树、上下游引用与环路、来源文件、专题和任务编号覆盖；阶段与证据的含义在[每周及当批复核](../docs/governance/documentation.md#架构与进度图同步)中核对。
 - 仓库设置、基础 / CI Ruleset 的目标分支、合并、审批、bypass、disabled 模板状态及阶段差异。
 - 已初始化 Git 时，检查工作树 / 暂存区的 diff 空白；文件清单含已跟踪与未忽略的未跟踪文件。
 - 无 Git 时遍历源码目录并排除明确的本地产物目录，显式输出 Git 检查未运行，不声称工作树干净。
 
 已有 Git 后可使用 `python3 scripts/check-repo.py --base-ref <ancestor-sha>` 检查指定祖先到 HEAD 的 diff 空白与提交标题。PR 使用实际 merge base；分叉的原始 base tip、缺失历史、无 Git、无提交或非法 ref 必须失败，不自动换成空范围。真实多父 merge 允许 Git 生成标题，不放行伪造 Merge 标题的单父提交。
 
-非零退出表示失败；失败后修复原因，不自动重写文件。脚本不检查远程 URL 可用性、Markdown 标题锚点 / 引用式链接、完整 YAML schema、真实 GitHub API schema、秘密泄漏或业务功能；这些按需人工 / 专门工具复核，不从本地 PASS 推断远端保护、CI 或安全验收成功。
+离线单测还包括治理故障样本、钩子的合成输入、M0 契约和 [OpenAPI 本地引用](tests/test_openapi.py)。后者解析本仓 JSON 引用，核对路径操作和 `operationId` 唯一性。生成客户端、构建与服务行为另验。
+
+非零退出表示失败，脚本不自动重写文件。链接检查跳过代码块、行内代码和注释，未实现完整 Markdown 渲染、引用式链接和远端 URL 检测。规划表检查不判断业务承诺是否完整、引用内容能否证明结论或真实权限是否成立。完整 YAML / API schema、秘密泄漏和业务功能另行复核。
+
+## 本地钩子
+
+- [commit-msg](../.githooks/commit-msg) 取第一行非空文本，调用 `python3 -B scripts/check-repo.py --check-title` 从标准输入验证标题，与 PR 共用类型、scope 和摘要规则。标题前不要放 `#` 注释。只有当前工作树存在非空 `MERGE_HEAD` 时才传 `--merge-pending` 预检合并标题，PR 仍按实际父提交判断。署名限制另检。
+- [pre-push](../.githooks/pre-push) 拒绝直推或删除 `master` / `main`。拒绝删除 `dev`、非快进更新及本机缺失远端提交而无法核对的更新。保留主线回流提醒和资产检查。环境变量不能授权直推。
+- [钩子单测](tests/test_git_hooks.py) 需要 POSIX 环境、sh 与 Bash，使用临时消息、模拟 Git 和模拟资产检查，其他环境显式跳过。脚本入库和离线测试均不会配置 Git 钩子或操作远端。
 
 ## 维护方式
 

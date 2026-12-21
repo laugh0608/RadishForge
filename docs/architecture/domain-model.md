@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 领域模型与权威数据
 
 自有库保存迁移账本、OIDC 登录事务、工作台会话、Gitea 绑定、按用途区分的授权、个人项目与组件、事件回执、对账工作及 Issue 写入回执。登录事务、会话与 OAuth 回调通过随机标识摘要定位，会话身份键为 `issuer + sub`。 [初始迁移](../../migrations/0001_schema.sql) · [会话迁移](../../migrations/0002_identity_sessions.sql) · [绑定迁移](../../migrations/0003_gitea_bindings.sql) · [资源授权迁移](../../migrations/0004_gitea_resource_grants.sql) · [项目迁移](../../migrations/0005_projects.sql) · [事件迁移](../../migrations/0006_gitea_events.sql)
@@ -20,6 +24,8 @@
 自有表不外键引用 Gitea 数据库。上游重命名或转移后，只要原稳定 ID 对当前用户仍可读，工作台就使用新名称。删除或失权时标为不可读，同名的新仓库需要显式关联。
 
 ## 核心对象
+
+下列为目标领域模型，持久化范围以[迁移](../../migrations/)为准。0001—0006 覆盖工程、身份、项目和事件基础，[0007](../../migrations/0007_gitea_unbind.sql) 补充解绑，0008—0010 见[写入回执](#issue-写入回执)。构建、清单、发布、部署及其审计属于后续阶段。M4、M5 核对 AuditEvent 能否从用户与授权追到请求和实际副作用，M6 恢复后再核对同一链路。
 
 | 对象 | 关键字段 / 约束 |
 | --- | --- |

@@ -13,8 +13,8 @@ maintenance: normative
 ```yaml
 ---
 maintenance: living
-status: open
-statusNote: 等待上游契约确认（仅 partial / blocked 时必填）
+status: partial
+statusNote: 已完成独立验证，尚缺同版连续验收。
 ---
 ```
 
@@ -27,9 +27,11 @@ statusNote: 等待上游契约确认（仅 partial / blocked 时必填）
 | `statusNote` | 对当前状态的简短补充说明 | 非空单行文本 | `status` 为 `partial` 或 `blocked` 时必填；无补充则省略整行，不可留空字符串 |
 | `authority` | 这份文档能否作为本仓开发依据？ | 缺省或 `reference` | 缺省即本仓权威；仅外来材料、个人笔记或外部调研标 `reference`（仅参考，不据此排期或改代码） |
 
-- **判定顺序**：目录级参考/归档分区（如 `reference/`、`third-party/`、`archive/`、`deprecated/`）优先于单文件字段。外来参考材料如需升级为正式规范，必须按本规范完成内容改造后再移出，禁止只删 `authority` 的“假提级”。
+- **判定顺序**：目录级参考/归档分区（如本仓 `references/`、`reference/`、`third-party/`、`archive/`、`deprecated/`）优先于单文件字段。外来参考材料如需升级为正式规范，必须按本规范完成内容改造后再移出，禁止只删 `authority` 的“假提级”。
 - **豁免文件**：`AGENTS.md`、`CLAUDE.md`、`README.md`、`CHANGELOG.md`、`SKILL.md`、第三方原件与自动生成产物不加上述 frontmatter。
-- **机械校验**：仓库检查脚本对所有包含 frontmatter 的文档校验受控枚举值与 `statusNote` 约束，确保机器与人工口径一致。
+- **机械校验**：仓库检查脚本校验 `docs/` 内可识别字段的受控枚举值与 `statusNote` 约束。无前置区的存量文件保留，新增及实质改写时另核对必填字段与豁免。
+
+文档级 `status` 只概括该方案的生命周期。多任务清单和索引按职责声明 `maintenance`，逐项执行状态只在[任务表](planning/tasks.md)维护。验证范围看[验收标准](planning/acceptance.md)与对应证据，不能从 `done` 推断产品已发布。
 
 ## 2. 三类文档入口与职责分离
 
@@ -43,9 +45,11 @@ statusNote: 等待上游契约确认（仅 partial / blocked 时必填）
 
 | 分级 | 触发条件 | 必需同步动作 |
 | --- | --- | --- |
-| **A 级** | 改变架构分层、公开契约、安全/隐私边界、数据格式或他人按文档做事的方式 | 同批更新对应专题正文与 `docs/status/current.md` |
-| **B 级** | 推进既有计划进度、完成阶段验收或切换活跃阻塞 | 仅更新 `docs/status/current.md`（必要时补周志或记录） |
-| **C 级** | 纯内部实现微调、局部修缺陷、不影响既有文档口径 | 仅写清晰的 Conventional Commit，不制造冗余文档改动 |
+| **A 级** | 改变架构分层、公开契约、安全/隐私边界、数据格式或他人按文档做事的方式 | 同批更新对应专题正文与 `docs/status/current.md`，按 B 级同步受影响的进度和证据 |
+| **B 级** | 推进既有计划进度、完成阶段验收或切换活跃阻塞 | 任务状态变更写入 [tasks](planning/tasks.md)，当前重点、阻塞与下一步变更写入 [current](status/current.md)。实际验收结果归 records，涉及阶段、关系、阻塞或证据时同批同步[架构与进度图](governance/documentation.md#架构与进度图同步) |
+| **C 级** | 纯内部实现微调、局部修缺陷、不影响既有文档口径 | 无需重复改文档。获准提交时用 Conventional Commit 说明变化 |
+
+例如，同版验收后分别记录 ISSUE-01 与 UI-01 的证据和缺口，按实际结论更新任务、当前重点与图。标准未变时保留原条款。纯内部重构若没有改变现有说明，按 C 级处理。
 
 ## 4. 纯导航索引、`deprecated/` 留档与方案写法
 

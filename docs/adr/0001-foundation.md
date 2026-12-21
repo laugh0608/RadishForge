@@ -1,4 +1,10 @@
+---
+maintenance: frozen
+---
+
 # ADR 0001：独立 Gitea 底座与 Go / React 工作台
+
+> 2026-12-21 导读。“实施待开始”记录决策时点。现行范围见[产品规划](../product-plan.md)，实施进度见[当前状态](../status/current.md)。自有内容已采用 [RadishForge Source-Available License 1.0](../../LICENSE)，[上游及分发核查](../governance/upstream-and-licensing.md#许可)另计。
 
 - 日期：2026-10-29
 - 状态：方向已确认，实施待开始
