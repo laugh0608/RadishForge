@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -40,7 +41,11 @@ func TestGiteaWebhookRejectsBeforePersistence(t *testing.T) {
 		status int
 		change func(*http.Request)
 	}{
-		{"invalid signature before JSON", "{", 401, func(r *http.Request) { r.Header.Del("X-Gitea-Signature") }},
+		{"missing signature before JSON", "{", 401, func(r *http.Request) { r.Header.Del("X-Gitea-Signature") }},
+		{"body changed after signing", fixturePush(49, "refs/heads/main"), 401, func(r *http.Request) {
+			// Keep a valid payload of the same length. Signature verification must precede repository checks.
+			r.Body = io.NopCloser(strings.NewReader(fixturePush(50, "refs/heads/main")))
+		}},
 		{"valid signature invalid JSON", "{", 400, nil},
 		{"duplicated signature", fixturePush(49, "refs/heads/main"), 401, func(r *http.Request) {
 			r.Header.Add("X-Gitea-Signature", r.Header.Get("X-Gitea-Signature"))
@@ -50,6 +55,9 @@ func TestGiteaWebhookRejectsBeforePersistence(t *testing.T) {
 		}},
 		{"oversized body", strings.Repeat("a", maxEventBody+1), 413, nil},
 		{"missing delivery", fixturePush(49, "refs/heads/main"), 400, func(r *http.Request) { r.Header.Del("X-Gitea-Delivery") }},
+		{"duplicate delivery headers", fixturePush(49, "refs/heads/main"), 400, func(r *http.Request) {
+			r.Header.Add("X-Gitea-Delivery", fixtureDelivery)
+		}},
 		{"wrong repository", fixturePush(99, "refs/heads/main"), 403, nil},
 		{"other branch", fixturePush(49, "refs/heads/topic"), 204, nil},
 		{"unsupported event", fixturePush(49, "refs/heads/main"), 422, func(r *http.Request) { r.Header.Set("X-Gitea-Event", "issues") }},

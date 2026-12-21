@@ -17,12 +17,18 @@ import (
 	"golang.org/x/oauth2"
 )
 
-func postgresQueue(t *testing.T) (store, *pgxpool.Pool) {
+// Check the fixture before t.Run so an offline run reports the whole test as skipped.
+func requireEventDatabase(t *testing.T) string {
 	t.Helper()
 	path := os.Getenv("RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE")
 	if path == "" {
 		t.Skip("isolated and migrated rf_events_test PostgreSQL fixture is required")
 	}
+	return path
+}
+
+func postgresQueue(t *testing.T, path string) (store, *pgxpool.Pool) {
+	t.Helper()
 	ownerPath := os.Getenv("RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE")
 	if ownerPath == "" {
 		t.Fatal("migration role URL file is required for bounded time injection and cleanup")
@@ -66,7 +72,7 @@ func postgresQueue(t *testing.T) (store, *pgxpool.Pool) {
 }
 
 func TestEventQueuePostgres(t *testing.T) {
-	queue, owner := postgresQueue(t)
+	queue, owner := postgresQueue(t, requireEventDatabase(t))
 	ctx, target := t.Context(), queue.source
 	replaced := queue
 	replaced.source.origin = "https://other.example.test"
@@ -216,9 +222,10 @@ UPDATE radishforge.event_jobs SET available_at = clock_timestamp() WHERE id = $1
 }
 
 func TestRescanAtAttemptLimitPostgres(t *testing.T) {
+	path := requireEventDatabase(t)
 	for _, failure := range []string{"upstream_http_404", "lease_expired"} {
 		t.Run(failure, func(t *testing.T) {
-			queue, owner := postgresQueue(t)
+			queue, owner := postgresQueue(t, path)
 			ctx := t.Context()
 			expire := func(j job) {
 				t.Helper()
@@ -260,6 +267,13 @@ WHERE instance_id = $1 AND id = $2 AND phase = 'running'`, queue.source.instance
 			if duplicate, err := queue.accept(ctx, fixtureDelivery, digest[:]); err != nil || !duplicate {
 				t.Fatalf("replay during recovery: duplicate=%t %v", duplicate, err)
 			}
+			recovering, err := queue.status(ctx)
+			if err != nil || len(recovering.Jobs) != 2 || recovering.ObservedSHA != nil ||
+				recovering.LastFailure == nil || *recovering.LastFailure != failure ||
+				recovering.Jobs[0].Phase != "running" || recovering.Jobs[0].LeaseUntil == nil ||
+				recovering.Jobs[1].Phase != "failed" || recovering.Jobs[1].FinishedAt == nil {
+				t.Fatalf("missing failure or active lease during recovery: %+v %v", recovering, err)
+			}
 			current := observation{sha: strings.Repeat("b", 40)}
 			if err := queue.complete(ctx, next, current); err != nil {
 				t.Fatal(err)
@@ -270,9 +284,11 @@ WHERE instance_id = $1 AND id = $2 AND phase = 'running'`, queue.source.instance
 				t.Fatalf("unexpected recovery: %+v %v", status, err)
 			}
 			fresh, failed := status.Jobs[0], status.Jobs[1]
-			if fresh.Phase != "succeeded" || fresh.Attempts != 1 ||
+			if fresh.Phase != "succeeded" || fresh.Attempts != 1 || fresh.LeaseUntil != nil ||
+				fresh.ID != recovering.Jobs[0].ID || failed.ID != recovering.Jobs[1].ID ||
 				failed.Phase != "failed" || failed.Attempts != maxAttempts ||
-				failed.FinishedAt == nil || failed.LeaseUntil != nil || failed.LastFailure == nil || *failed.LastFailure != failure {
+				failed.FinishedAt == nil || !failed.FinishedAt.Equal(*recovering.Jobs[1].FinishedAt) ||
+				failed.LeaseUntil != nil || failed.LastFailure == nil || *failed.LastFailure != failure {
 				t.Fatalf("unexpected job history: %+v", status.Jobs)
 			}
 			if extra, err := queue.claim(ctx); err != nil || extra.id != 0 {
