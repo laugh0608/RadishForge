@@ -70,12 +70,14 @@ Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 
 
 ## 创建时预设分类
 
-在组件 Issue 列表的创建表单展开“预设分类”。标签、负责人各可选至多 50 项，里程碑可选一项。预设与筛选条件分开保存。目录暂不可用时仍可只提交标题和正文。已选项失效时保留输入，移除失效项或重新读取后才可提交。 [创建表单](../../apps/web/src/RepositoryIssueCreation.tsx) · [分类控件](../../apps/web/src/IssueCreationPresets.tsx)
+在组件 Issue 列表的创建区展开“预设分类”。标签、负责人各可选至多 50 项，里程碑可选一项。预设与筛选条件分开保存。目录暂不可用时仍可只提交标题和正文。已选项失效时保留输入，移除失效项或重新读取后才可提交。 [创建表单](../../apps/web/src/RepositoryIssueCreation.tsx) · [分类控件](../../apps/web/src/IssueCreationPresets.tsx)
 
 - 创建接口接受可选的 `label_ids`、`assignee_ids` 与 `milestone_id`。ID 为规范正十进制 int64 字符串。已传数组必须非空且无重复 ID，三类预设均不接受 null。服务使用当前操作者的独立写授权重新核对仓库目录与角色，按整数 ID 发送标签和里程碑，按稳定 ID 解析负责人当前登录名。名称含逗号的标签可以按 ID 创建预设。 [契约](../../api/paths/issues.json) · [授权边界](identity-access.md#issue-写授权)
 - 无法确认个人仓库写入角色、候选已失效或前检不可用时，返回 `rejected` 回执及 `preset_error`，不向 Gitea 提交。用户可以修正后用新请求提交，或主动清空预设。服务不会自行改成纯文本创建。
 - 一次创建只发一次上游 POST。回读确认仓库、编号、作者、标题与正文后，`created` 表示 Issue 已创建。只对请求中指定的分类比较完整 ID 集合或里程碑 ID，`presets` 分别返回 `applied`、`different` 或 `unconfirmed`。明确的空值表示没有关联，字段缺失或格式异常表示无法确认。已确认创建时清空已提交的表单，分类差异在已有 Issue 详情中处理。回执反映核对当时的观测，查看最新状态需重新读取详情。
 - 未确认时保留当前页面的输入并禁止新建。按原 UUID 查询，有可靠编号时只读回查，缺少编号时人工核对。等待核对时不因另一标签页的新请求改查最近一条。 [回执模型](domain-model.md#issue-写入回执) · [服务端预设](../../internal/identity/issue_presets.go) · [预设实测](../records/2026-12-15-m2-issue-presets.md)
+
+标题和正文共用原生表单，提交按钮通过 `form` 属性关联。预设选择框在表单外，按 Enter 选择分类时不会触发创建。标题 Enter 可以提交，正文 Enter 只换行。待核对期间禁用提交，已知编号只在已有 Issue 上补分类。[键鼠复核](../records/2026-12-21-m2-issue-keyboard.md)
 
 ## 编辑 Issue 标题与正文
 

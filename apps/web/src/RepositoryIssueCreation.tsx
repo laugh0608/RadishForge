@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { acknowledgeProjectIssueCreation, createProjectIssue, getLatestProjectIssueCreation, getProjectIssueCreation } from './api/generated';
 import { hasUnavailablePreset, IssueCreationPresets, PresetOutcome } from './IssueCreationPresets';
@@ -31,6 +31,7 @@ export function RepositoryIssueCreation({ projectID, componentID, visible, showF
   openIssue: (number: string) => void;
   refreshList: () => void;
 }) {
+  const formID = useId();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [presets, setPresets] = useState<Presets>({});
@@ -66,14 +67,17 @@ export function RepositoryIssueCreation({ projectID, componentID, visible, showF
     <section className="issue-creation" aria-labelledby="issue-create">
       <h5 className="issue-title" id="issue-create">创建 Issue</h5>
       {showForm && receipt ? (
-        <form className="issue-form" onSubmit={submit}>
-          <label>标题<input value={title} onChange={(event) => setTitle(event.target.value)}
-            readOnly={busy || pending || Boolean(uncertain)} required maxLength={255} /></label>
-          <label>正文<textarea value={body} onChange={(event) => setBody(event.target.value)}
-            readOnly={busy || pending || Boolean(uncertain)} maxLength={32768} rows={4} /></label>
+        <div className="issue-form">
+          <form id={formID} onSubmit={submit}>
+            <label>标题<input value={title} onChange={(event) => setTitle(event.target.value)}
+              readOnly={busy || pending || Boolean(uncertain)} required maxLength={255} /></label>
+            <label>正文<textarea value={body} onChange={(event) => setBody(event.target.value)}
+              readOnly={busy || pending || Boolean(uncertain)} maxLength={32768} rows={4} /></label>
+          </form>
+          {/* Keep native select keystrokes outside the form's implicit submission path. */}
           <IssueCreationPresets options={options} draft={presets} onChange={setPresets} disabled={busy || pending || Boolean(uncertain)} />
-          <div><button type="submit" disabled={frozen || unavailable || !title.trim()}>提交 Issue</button></div>
-        </form>
+          <div><button type="submit" form={formID} disabled={frozen || unavailable || !title.trim()}>提交 Issue</button></div>
+        </div>
       ) : null}
       <p role="status">
         {busy ? '正在处理 Issue 创建请求。'

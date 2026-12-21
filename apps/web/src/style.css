@@ -219,6 +219,7 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 .issue-title { font-size: 1.05rem; margin-block: 16px 0; }
 .issue-creation { margin-block-start: 18px; border-top: 1px solid #ece8f2; }
 .issue-form { display: grid; gap: 10px; margin-block-start: 10px; max-width: 40rem; }
+.issue-form > form { display: grid; gap: inherit; min-width: 0; }
 .issue-form label { display: grid; gap: 4px; min-width: 0; font-size: 0.9rem; }
 .issue-form textarea { resize: vertical; }
 .issue-presets { min-width: 0; border-radius: 10px; padding: 12px; background: #f8f6fc; }
@@ -259,7 +260,7 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
   font: inherit;
 }
 .issue-selection select:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
-.issue-selection button:disabled { color: #756b83; cursor: not-allowed; background: #f6f5f9; }
+.issue-selection button:disabled, .issue-form button:disabled { color: #756b83; cursor: not-allowed; background: #f6f5f9; }
 
 .issue-filters {
   display: grid;

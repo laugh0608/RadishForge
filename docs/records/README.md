@@ -13,6 +13,7 @@
 
 ## M2 工作台与 Issue
 
+- 2026-12-21 [M2-02 键鼠交互验收与预设误提交修复](2026-12-21-m2-issue-keyboard.md)
 - 2026-12-21 [M2-02 同版连续验收、失权修复与阶段复评](2026-12-21-m2-issue-continuity.md)
 
 - 2026-12-15 [创建预设](2026-12-15-m2-issue-presets.md) · [组合筛选](2026-12-15-m2-issue-filters.md) · [里程碑](2026-12-15-m2-issue-milestones.md) · [负责人](2026-12-15-m2-issue-assignees.md) · [仓库标签](2026-12-15-m2-issue-labels.md)
