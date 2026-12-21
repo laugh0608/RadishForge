@@ -21,6 +21,7 @@ REQUIRED = (
     '.github/rulesets/master-protection-ci.json',
     'docs/governance/repository-governance.md', 'docs/governance/rulesets.md',
     'docs/governance/collaboration.md', 'docs/governance/documentation.md',
+    'docs/STANDARDS.md',
     'docs/adr/0002-repository-governance.md', 'docs/status/current.md',
     'docs/planning/tasks.md', 'docs/planning/acceptance.md',
     'docs/architecture/architecture-map.html', 'docs/planning/topics.md',
@@ -38,6 +39,11 @@ COMMIT = re.compile(r'^(feat|fix|docs|refactor|test|chore|ci|build|perf|revert)'
 CLAUDE_POINTER = '# Claude Code Entry\n\nSee @AGENTS.md\n'
 MAX_AGENT_LINES = 300
 MAX_AGENT_BYTES = 20480
+VALID_FRONTMATTER_MAINTENANCE = frozenset({'frozen', 'living', 'normative'})
+VALID_FRONTMATTER_STATUS = frozenset({'open', 'partial', 'done', 'blocked', 'closed'})
+FRONTMATTER_STATUS_REQUIRING_NOTE = frozenset({'partial', 'blocked'})
+VALID_FRONTMATTER_AUTHORITY = frozenset({'reference'})
+FRONTMATTER_KEY_LINE = re.compile(r'^([A-Za-z][A-Za-z0-9_-]*):(.*)$')
 
 
 def git(root, *args):
@@ -181,6 +187,65 @@ def architecture_map_errors(root, texts):
     return []
 
 
+def parse_doc_frontmatter(content):
+    if not content.startswith('---\n'):
+        return None
+    lines = content.split('\n')
+    closing_index = None
+    for index in range(1, len(lines)):
+        if lines[index] == '---':
+            closing_index = index
+            break
+    if closing_index is None:
+        return None
+    fields = {}
+    for line in lines[1:closing_index]:
+        match = FRONTMATTER_KEY_LINE.match(line)
+        if not match:
+            continue
+        key = match.group(1)
+        raw_value = match.group(2).strip()
+        is_quoted = len(raw_value) >= 2 and (
+            (raw_value[0] == '"' and raw_value[-1] == '"')
+            or (raw_value[0] == "'" and raw_value[-1] == "'")
+        )
+        if is_quoted:
+            value = raw_value[1:-1].strip()
+        elif raw_value == '~' or raw_value.lower() == 'null':
+            value = ''
+        else:
+            value = raw_value
+        fields[key] = value
+    return fields
+
+
+def doc_frontmatter_errors(texts):
+    errors = []
+    for name, content in sorted(texts.items()):
+        path = Path(name)
+        if path.parts[:1] != ('docs',) or path.suffix.lower() != '.md':
+            continue
+        fields = parse_doc_frontmatter(content)
+        if fields is None:
+            continue
+        if 'maintenance' in fields and fields['maintenance'] not in VALID_FRONTMATTER_MAINTENANCE:
+            errors.append(f"{name}: invalid frontmatter maintenance: {fields['maintenance']!r}")
+        if 'status' in fields:
+            status = fields['status']
+            if status not in VALID_FRONTMATTER_STATUS:
+                errors.append(f'{name}: invalid frontmatter status: {status!r}')
+            elif status in FRONTMATTER_STATUS_REQUIRING_NOTE and not fields.get('statusNote'):
+                errors.append(f'{name}: frontmatter status {status!r} requires a non-empty statusNote')
+        if 'statusNote' in fields:
+            if 'status' not in fields:
+                errors.append(f'{name}: frontmatter statusNote requires status')
+            if not fields['statusNote']:
+                errors.append(f'{name}: frontmatter statusNote must be non-empty')
+        if 'authority' in fields and fields['authority'] not in VALID_FRONTMATTER_AUTHORITY:
+            errors.append(f"{name}: invalid frontmatter authority: {fields['authority']!r}")
+    return errors
+
+
 def check(root, base_ref=None):
     root = root.resolve()
     errors = [f'Missing required file: {name}' for name in REQUIRED if not (root / name).is_file()]
@@ -235,6 +300,7 @@ def check(root, base_ref=None):
         errors.append('CLAUDE.md must match the standard 3-line pointer to AGENTS.md')
     errors.extend(policy_errors(root))
     errors.extend(architecture_map_errors(root, texts))
+    errors.extend(doc_frontmatter_errors(texts))
     if has_git:
         for args in (('diff', '--check'), ('diff', '--cached', '--check')):
             result = git(root, *args)

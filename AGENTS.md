@@ -27,6 +27,7 @@
 | Git、PR、Rulesets 与 CI | [仓库治理](docs/governance/repository-governance.md)、[Rulesets](docs/governance/rulesets.md)、[本地检查](scripts/README.md) |
 | 安全报告与协作行为 | [安全策略](SECURITY.md)、[行为约定](CODE_OF_CONDUCT.md) |
 | 文档分层与入口维护 | [文档治理](docs/governance/documentation.md) |
+| 文档编写标准、元数据与 A/B/C 同步 | [文档编写标准](docs/STANDARDS.md) |
 | 上游、许可、版本 | [上游](docs/governance/upstream-and-licensing.md)、[版本](docs/governance/versioning.md) |
 | 任务与验收 | [任务](docs/planning/tasks.md)、[验收](docs/planning/acceptance.md) |
 

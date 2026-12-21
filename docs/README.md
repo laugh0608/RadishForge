@@ -24,6 +24,7 @@
 - [本地治理检查](../scripts/README.md)
 - [安全报告](../SECURITY.md)与[协作行为](../CODE_OF_CONDUCT.md)
 - [文档治理](governance/documentation.md)：三级规划职责、专题最小内容、单一状态来源与分期验收口径。
+- [文档编写标准与规范](STANDARDS.md)
 - [上游与许可](governance/upstream-and-licensing.md)
 - [产品版本与发行标识](governance/versioning.md)
 

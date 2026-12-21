@@ -95,6 +95,33 @@ class GovernanceFailures(unittest.TestCase):
         (self.root / 'bad.json').write_text('{broken}\n')
         self.assertTrue(any('invalid JSON' in e for e in self.errors()))
 
+    def test_doc_frontmatter_and_standards_required(self):
+        sample = self.root / 'docs/frontmatter-sample.md'
+        for content in (
+            '---\nmaintenance: living\nstatus: partial\nstatusNote: waiting upstream\nauthority: reference\n---\n\n# Sample\n',
+            '---\nlayout: home\ntitle: Demo\n---\n\n# VitePress style\n',
+            '# Plain doc\n',
+        ):
+            with self.subTest(valid=content.splitlines()[0]):
+                sample.write_text(content, encoding='utf-8')
+                self.assertEqual(self.errors(), [])
+
+        for content, expected in (
+            ('---\nmaintenance: draft\n---\n', 'invalid frontmatter maintenance'),
+            ('---\nstatus: wip\n---\n', 'invalid frontmatter status'),
+            ('---\nstatus: partial\n---\n', 'requires a non-empty statusNote'),
+            ('---\nstatus: blocked\nstatusNote: ""\n---\n', 'requires a non-empty statusNote'),
+            ('---\nstatusNote: orphan note\n---\n', 'statusNote requires status'),
+            ('---\nauthority: canonical\n---\n', 'invalid frontmatter authority'),
+        ):
+            with self.subTest(expected=expected):
+                sample.write_text(content, encoding='utf-8')
+                self.assertTrue(any(expected in error for error in self.errors()))
+
+        sample.unlink()
+        (self.root / 'docs/STANDARDS.md').unlink()
+        self.assertTrue(any('Missing required file: docs/STANDARDS.md' in e for e in self.errors()))
+
     def test_git_range_without_git_is_failure(self):
         errors, _ = CHECK.check(self.root, 'HEAD~1')
         self.assertTrue(any('--base-ref requires' in e for e in errors))
