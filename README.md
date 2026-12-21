@@ -4,7 +4,7 @@
 
 RadishForge 以独立 Gitea 为底座，通过公开接口连接 Go 服务和 TypeScript / React 工作台。首版目标是从 Git、Issue、PR 一路追踪到 Actions、镜像、Release 和环境部署。Forgejo 留作后续独立适配。
 
-当前可运行登录与账号绑定、个人项目、仓库浏览、Issue 工作台和单仓库分支对账。下一步是 [M1-04 事件与对账验收复核](docs/status/current.md#下一步)。构建与发布链路已有部分上游实测，产品交付范围见[任务清单](docs/planning/tasks.md)。
+当前可运行登录与账号绑定、个人项目、仓库浏览、Issue 工作台和单仓库分支对账。[M1-04 事件与对账](docs/status/current.md#m1-04-接续事项)已修复末次失败时丢失重查请求的问题，待复验恢复期间的队列状态。构建与发布链路已有部分上游实测，产品交付范围见[任务清单](docs/planning/tasks.md)。
 
 ## 已确认方向
 

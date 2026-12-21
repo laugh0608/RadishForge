@@ -22,6 +22,7 @@
 
 ## M1 工程基础与身份
 
+- 2026-12-21 [M1-04 分支对账与故障恢复复核](2026-12-21-m1-event-review.md)
 - 2026-12-07 [资源只读授权](2026-12-07-m1-gitea-resource-read.md) · [显式解绑](2026-12-07-m1-gitea-unbind.md) · [个人项目与仓库浏览](2026-12-07-m1-project-repositories.md) · [事件与对账](2026-12-07-m1-gitea-event-reconciliation.md)
 - 2026-11-30 [OIDC 会话](2026-11-30-m1-oidc-session.md) · [Gitea 账号绑定](2026-11-30-m1-gitea-binding.md)
 - 2026-11-30 [Go HTTP 服务](2026-11-30-m1-http-foundation.md) · [PostgreSQL 与独立迁移](2026-11-30-m1-postgres-migrations.md) · [React 工作台与 BASE-02 集成](2026-11-30-m1-web-foundation.md)

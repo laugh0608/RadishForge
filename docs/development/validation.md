@@ -29,7 +29,11 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 项目定向测试使用已迁移的隔离 `rf_projects_test`，通过 `RADISHFORGE_PROJECTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_PROJECTS_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，执行 `go test -count=1 -run TestProjectsPostgres -v ./internal/projects`。定向测试验证跨身份拒绝、名称唯一、数值 ID 分页及稳定仓库 ID。真实 Gitea 的普通协作者另验重命名、转移、删除、失权、代码及主要工作台交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md)
 
-事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -race -count=1 -v ./internal/events`。使用故障夹具验证错误签名、投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。租约和重试计时可在夹具库注入，真实对账另按 Gitea 普通账号权限和实际周期验证。 [EVENT-01](../planning/acceptance.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
+事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -mod=readonly -race -count=1 -v ./internal/events`。未配置测试库时，只有请求检查与本地 TLS 替身测试可作离线证据。
+
+- `TestEventQueuePostgres` 核对投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。
+- `TestRescanAtAttemptLimitPostgres` 的 `upstream_http_404` 和 `lease_expired` 均须实际运行。核对末次尝试期间的新投递只触发一次重查，恢复时可同时查到旧失败和新租约，恢复后原失败记录不变。
+- 夹具库可注入租约和重试计时。真实对账另按 Gitea 普通账号权限和实际周期验证。[EVENT-01 复核](../records/2026-12-21-m1-event-review.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
 
 ## Issue 验证
 

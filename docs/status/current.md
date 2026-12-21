@@ -4,15 +4,15 @@ maintenance: living
 
 # 当前状态
 
-**下一项建议复核 [M1-04 事件与对账](#m1-04-接续事项)。** M2-01 与 [M2-02](#m2-02-接续事项) 已按各自交付范围完成。个人私库 Issue 路径已取得同版自动化与代理模拟键鼠证据。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
+**[M1-04 事件与对账](#m1-04-接续事项)已修复末次失败时丢失重查请求的问题，待在隔离库核对恢复过程。** M2-01 与 [M2-02](#m2-02-接续事项) 已按各自交付范围完成。个人私库 Issue 路径已取得同版自动化与代理模拟键鼠证据。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
 
-- **功能基线**　[PR #3](https://github.com/laugh0608/RadishForge/pull/3) 回流后，Issue 功能至 `3196b89`，`fd19239` 修复失权后详情残留并记录同版验收。最新复验候选为 `fd19239` 加预设误提交修复，Web 构建 `index-BA23Zy9I.js`。上述变更均不在该 PR 的托管检查范围内。[键鼠复核](../records/2026-12-21-m2-issue-keyboard.md) · [架构与进度图](../architecture/architecture-map.html)
-- **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有证据。[缓存和后台失权](#m1-02-接续事项)仍待验收。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要单独排期。M1-04 整体待按 EVENT-01 复核。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 7 日回顾](../records/2026-12-07-day-review.md)
+- **功能基线**　[PR #3](https://github.com/laugh0608/RadishForge/pull/3) 回流后，`fd19239` 修复 Issue 失权后详情残留，`5174974` 修复预设误提交，Web 构建 `index-BA23Zy9I.js`。`0069439` 修复对账队列，`9b1dafa` 补充事件回归测试。上述变更均不在该 PR 的托管检查范围内。[键鼠复核](../records/2026-12-21-m2-issue-keyboard.md) · [事件复核](../records/2026-12-21-m1-event-review.md) · [架构与进度图](../architecture/architecture-map.html)
+- **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有分项证据。[缓存和后台失权](#m1-02-接续事项)仍待验收。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要单独排期。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 7 日回顾](../records/2026-12-07-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
 
-1. **按 EVENT-01 复核 M1-04。** 先对照[现有单分支证据](#m1-04-接续事项)与当前实现，找出真实缺口，再决定补测与修复范围。
+1. **补验 M1-04 恢复期间的队列状态。** 获准使用隔离 PostgreSQL 后，按[接续事项](#m1-04-接续事项)核对新增断言及实际跳过项，再评审单分支 EVENT-01。
 2. **按独立条件补 GitHub 普通角色并评审 M0 出口**：独立身份及目标仓库获准后核对普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。[角色条件](../records/2026-11-17-m0-rest-evidence-review.md)
 3. **发布准备期集中做 Linux / Windows 宿主兼容**：功能完善、准备正式发布并转入长期维护时，再接续 amd64 `setup-node` 有界日志取证与跨平台复测。[下批建议](../planning/m0-validation.md#下批建议) · [托管 x64 实测](../records/2026-12-07-m0-x64-log-readback-run.md)
 
@@ -20,7 +20,9 @@ maintenance: living
 
 ### M1-04 接续事项
 
-[单仓库分支对账](../records/2026-12-07-m1-gitea-event-reconciliation.md)已有重复、租约、重启、补漏和撤权停止的分项证据。先按[验收矩阵 EVENT-01](../planning/acceptance.md)核对验签与持久化顺序、重复和乱序、漏投对账、处理中崩溃、终态保护、失败队列与租约诊断。区分离线测试、数据库故障注入和真实上游证据。工作流消费者与权限仍按各自阶段核验。
+[12 月 7 日实测](../records/2026-12-07-m1-gitea-event-reconciliation.md)覆盖漏投补查和失权停止。[12 月 21 日复核](../records/2026-12-21-m1-event-review.md)确认数据库提交前不应答、重复投递不增排、乱序通知以当前分支为准、处理中断后按租约接管。第四次尝试期间收到新通知，随后读取失败或租约耗尽，这两种情况已在隔离库验证，未与真实 Gitea 联合复测。
+
+上次隔离环境已清理。下次仅需已迁移的 `rf_events_test`，按[验证入口](../development/validation.md)运行事件测试。确认两组 PostgreSQL 用例均实际执行，核对 `9b1dafa` 新增断言。重查期间应能同时看到旧任务的失败记录与新任务的租约，重查成功后旧任务的完成时间保持不变。工作流消费者和权限仍按各自阶段核验。
 
 ### M2-02 接续事项
 
