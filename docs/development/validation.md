@@ -29,7 +29,9 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 项目定向测试使用已迁移的隔离 `rf_projects_test`，通过 `RADISHFORGE_PROJECTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_PROJECTS_TEST_MIGRATOR_URL_FILE` 提供受限 API 与夹具所有者的连接文件，执行 `go test -count=1 -run TestProjectsPostgres -v ./internal/projects`。定向测试验证跨身份拒绝、名称唯一、数值 ID 分页及稳定仓库 ID。真实 Gitea 的普通协作者另验重命名、转移、删除、失权、代码及主要工作台交互。 [项目验证](../records/2026-12-07-m1-project-repositories.md)
 
-事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -mod=readonly -race -count=1 -v ./internal/events`。未配置测试库时，只有请求检查与本地 TLS 替身测试可作离线证据。
+### 事件与对账
+
+事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -mod=readonly -race -count=1 -v ./internal/events`。未指定服务角色文件时，两组数据库测试均标记为 `SKIP`。已指定服务角色却缺少夹具所有者文件时，测试会失败。仅凭包级 `PASS` 无法判断数据库用例是否执行。[测试代码](../../internal/events/store_test.go)
 
 - `TestEventQueuePostgres` 核对投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。
 - `TestRescanAtAttemptLimitPostgres` 的 `upstream_http_404` 和 `lease_expired` 均须实际运行。核对末次尝试期间的新投递只触发一次重查，恢复时可同时查到旧失败和新租约，恢复后原失败记录不变。
@@ -39,7 +41,7 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 分项检查后，按[同版连续路径](../status/current.md#m2-02-接续事项)固定候选、迁移、Web 构建、上游和合成身份。在同一 Issue 上复核写入、筛选与恢复，分别评审 ISSUE-01 和 UI-01。[12 月 21 日实测](../records/2026-12-21-m2-issue-continuity.md)分列真实上游、故障注入和浏览器自动化。[同日键鼠复核](../records/2026-12-21-m2-issue-keyboard.md)另列代理按画面模拟用户操作的范围。下列分项实测用于设计复验。
 
-在仓库根目录用项目约定的 Node.js 运行 `node --test apps/web/tests/issueReadState.test.mjs`。这组[离线状态回归](../../apps/web/tests/issueReadState.test.mjs)检查读取被拒、重新授权、断网、迟到回调、会话失效和目标变化。浏览器另验子区块拒绝后隐藏详情、普通断网后草稿仍在、编辑期间避免重读竞争，以及跨详情保留同一创建请求。
+在仓库根目录用项目约定的 Node.js 单独运行 `node --test apps/web/tests/issueReadState.test.mjs`。`npm run build` 不执行这组[离线状态回归](../../apps/web/tests/issueReadState.test.mjs)。它检查读取被拒、成功重读、422 时凭有效目录修正筛选、断网、迟到回调、会话失效和目标变化。真实撤权与恢复权限另用普通协作者验证。浏览器还要核对单个面板读取被拒后隐藏详情、普通断网后草稿仍在、保存期间暂停重读，以及跨详情保留同一创建请求。
 
 创建预设的键盘回归要先填有效标题与多行正文，在标签、负责人、里程碑三个选择框分别选值并按 Enter。核对草稿、已选项和焦点，工作台及上游的创建请求均应为零。另用独立样例验证标题 Enter、提交按钮 Enter、Space 和鼠标单击各创建一次。正文 Enter 只换行。已发送或结果未知时，操作禁用按钮不能触发新请求。
 

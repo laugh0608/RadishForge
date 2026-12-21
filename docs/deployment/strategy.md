@@ -112,7 +112,10 @@ radishforge events status
 radishforge events reconcile
 ```
 
-`status` 读取已登记来源、最近成功观测、最近检查错误、下次周期和最近任务。仅向可使用部署配置的操作员提供。看到旧 SHA 且存在近期错误时，以最近成功时间判断陈旧程度。`reconcile` 仅请求一次新的后台只读查询，成功回执表示已入队或已并入待处理工作。之后用 `status` 查看实际结果。
+`reconcile` 仅请求一次后台只读查询，成功回执表示已入队或并入待处理工作。可使用部署配置的操作员通过 `status` 查看同一数据库快照中的来源和最近 10 项任务，按任务 ID 倒序排列。[查询实现](../../internal/events/store.go) · [任务模型](../architecture/domain-model.md#分支对账任务)
+
+- 先看来源的 `observed_sha`、`observed_at` 和 `last_failure`。查询失败时会保留上次成功值，`last_checked_at` 不能代替成功观测时间。
+- 再看任务的 `id`、`phase`、`attempts` 和 `lease_until`。普通租约接管沿用原 ID。若末次失败时已有新请求，旧任务保留 `failed`、`finished_at` 和失败原因，另一个 ID 承担重查。以新任务的结果和来源观测判断恢复，历史中的失败记录可以继续存在。
 
 ## 参考与适配
 
