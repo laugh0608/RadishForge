@@ -150,16 +150,21 @@ WHERE id IN (
 func (s store) claim(ctx context.Context) (job, error) {
 	var claimed job
 	err := s.transaction(ctx, func(tx pgx.Tx) error {
-		expired, err := tx.Exec(ctx, `
-UPDATE radishforge.event_jobs
+		var rescan bool
+		err := tx.QueryRow(ctx, `
+WITH exhausted AS (
+    SELECT id, rescan FROM radishforge.event_jobs
+    WHERE instance_id = $1 AND phase = 'running' AND lease_until <= clock_timestamp() AND attempts >= $2
+)
+UPDATE radishforge.event_jobs AS j
 SET phase = 'failed', finished_at = clock_timestamp(), lease_until = NULL, rescan = false, last_failure = 'lease_expired'
-WHERE instance_id = $1 AND phase = 'running' AND lease_until <= clock_timestamp() AND attempts >= $2`,
-			s.source.instance, maxAttempts)
-		if err != nil {
+FROM exhausted WHERE j.id = exhausted.id
+RETURNING exhausted.rescan`, s.source.instance, maxAttempts).Scan(&rescan)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if expired.RowsAffected() != 0 {
-			if err := s.record(ctx, tx, observation{failure: "lease_expired"}); err != nil {
+		if err == nil {
+			if err := s.record(ctx, tx, observation{failure: "lease_expired"}, rescan); err != nil {
 				return err
 			}
 		}
@@ -220,18 +225,23 @@ WHERE id = $1 AND lease_until > clock_timestamp()`, j.id, phase, attempts, resul
 		if result.failure == "" && rescan {
 			return nil
 		}
-		return s.record(ctx, tx, result)
+		return s.record(ctx, tx, result, phase == "failed" && rescan)
 	})
 }
 
-func (s store) record(ctx context.Context, tx pgx.Tx, result observation) error {
+func (s store) record(ctx context.Context, tx pgx.Tx, result observation, pendingRescan bool) error {
 	_, err := tx.Exec(ctx, `
 UPDATE radishforge.event_sources
 SET last_checked_at = clock_timestamp(), last_failure = NULLIF($2, ''),
     observed_sha = CASE WHEN $2 = '' THEN $3 ELSE observed_sha END,
     observed_at = CASE WHEN $2 = '' THEN clock_timestamp() ELSE observed_at END
 WHERE instance_id = $1`, s.source.instance, result.failure, result.sha)
-	return err
+	if err != nil || !pendingRescan {
+		return err
+	}
+	// The last attempt ended before it could cover a newer request. Keep
+	// its failure history and give the merged requests one fresh job.
+	return s.enqueue(ctx, tx, false)
 }
 
 type Status struct {

@@ -1,6 +1,7 @@
 package events
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -11,11 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/laugh0608/RadishForge/internal/database"
 	"golang.org/x/oauth2"
 )
 
-func TestEventQueuePostgres(t *testing.T) {
+func postgresQueue(t *testing.T) (store, *pgxpool.Pool) {
+	t.Helper()
 	path := os.Getenv("RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE")
 	if path == "" {
 		t.Skip("isolated and migrated rf_events_test PostgreSQL fixture is required")
@@ -30,13 +33,13 @@ func TestEventQueuePostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	t.Setenv(database.URLFileEnv, ownerPath)
 	owner, err := database.Open(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer owner.Close()
+	t.Cleanup(owner.Close)
 	if pool.Config().ConnConfig.Database != "rf_events_test" || owner.Config().ConnConfig.Database != "rf_events_test" {
 		t.Fatal("both test roles must target rf_events_test")
 	}
@@ -46,17 +49,25 @@ func TestEventQueuePostgres(t *testing.T) {
 	if err := queue.register(ctx); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
 		for _, statement := range []string{
 			"DELETE FROM radishforge.event_inbox WHERE instance_id = $1",
 			"DELETE FROM radishforge.event_jobs WHERE instance_id = $1",
 			"DELETE FROM radishforge.event_sources WHERE instance_id = $1",
 		} {
-			if _, err := owner.Exec(ctx, statement, target.instance); err != nil {
+			if _, err := owner.Exec(cleanup, statement, target.instance); err != nil {
 				t.Errorf("fixture cleanup: %v", err)
 			}
 		}
-	}()
+	})
+	return queue, owner
+}
+
+func TestEventQueuePostgres(t *testing.T) {
+	queue, owner := postgresQueue(t)
+	ctx, target := t.Context(), queue.source
 	replaced := queue
 	replaced.source.origin = "https://other.example.test"
 	if err := replaced.register(ctx); !errors.Is(err, errSourceChanged) {
@@ -66,7 +77,7 @@ func TestEventQueuePostgres(t *testing.T) {
 	service := &Service{store: queue, signingKey: key}
 	router := http.NewServeMux()
 	service.Register(router)
-	path = "/api/v1/webhooks/gitea/" + target.instance
+	path := "/api/v1/webhooks/gitea/" + target.instance
 	body := fixturePush(49, "refs/heads/main")
 	type reply struct {
 		code int
@@ -87,8 +98,12 @@ func TestEventQueuePostgres(t *testing.T) {
 		if res.code != http.StatusAccepted {
 			t.Fatalf("durable receipt failed: %d %s", res.code, res.body)
 		}
-		if strings.Contains(res.body, `"accepted"`) {
+		switch strings.TrimSpace(res.body) {
+		case `{"status":"accepted"}`:
 			accepted++
+		case `{"status":"duplicate"}`:
+		default:
+			t.Fatalf("unexpected delivery response: %s", res.body)
 		}
 	}
 	if accepted != 1 {
@@ -197,5 +212,72 @@ UPDATE radishforge.event_jobs SET available_at = clock_timestamp() WHERE id = $1
 	if err != nil || len(failed.Jobs) != 3 || failed.Jobs[0].Phase != "failed" ||
 		failed.LastFailure == nil || *failed.LastFailure != "lease_expired" {
 		t.Fatalf("exhausted lease should be visible in failed history: %+v %v", failed, err)
+	}
+}
+
+func TestRescanAtAttemptLimitPostgres(t *testing.T) {
+	for _, failure := range []string{"upstream_http_404", "lease_expired"} {
+		t.Run(failure, func(t *testing.T) {
+			queue, owner := postgresQueue(t)
+			ctx := t.Context()
+			expire := func(j job) {
+				t.Helper()
+				tag, err := owner.Exec(ctx, `
+UPDATE radishforge.event_jobs SET lease_until = clock_timestamp() - interval '1 second'
+WHERE instance_id = $1 AND id = $2 AND phase = 'running'`, queue.source.instance, j.id)
+				if err != nil || tag.RowsAffected() != 1 {
+					t.Fatalf("expire job: %v (%v)", tag, err)
+				}
+			}
+			// Hold the last lease with the periodic scan still an hour away.
+			var last job
+			for attempt := 1; attempt <= maxAttempts; attempt++ {
+				j, err := queue.claim(ctx)
+				if err != nil || j.id == 0 || (attempt > 1 && j.id != last.id) {
+					t.Fatalf("claim %d: %+v %v", attempt, j, err)
+				}
+				last = j
+				if attempt < maxAttempts {
+					expire(j)
+				}
+			}
+			digest := sha256.Sum256([]byte(fixturePush(49, "refs/heads/main")))
+			if duplicate, err := queue.accept(ctx, fixtureDelivery, digest[:]); err != nil || duplicate {
+				t.Fatalf("new delivery during last attempt: duplicate=%t %v", duplicate, err)
+			}
+			if failure == "lease_expired" {
+				expire(last)
+			} else if err := queue.complete(ctx, last, observation{failure: failure}); err != nil {
+				t.Fatal(err)
+			}
+			next, err := queue.claim(ctx)
+			if err != nil || next.id <= last.id || next.version != 1 {
+				t.Fatalf("missing fresh job for acknowledged delivery: %+v %v", next, err)
+			}
+			if err := queue.complete(ctx, last, observation{sha: strings.Repeat("a", 40)}); !errors.Is(err, errLeaseChanged) {
+				t.Fatalf("expired result was not rejected: %v", err)
+			}
+			if duplicate, err := queue.accept(ctx, fixtureDelivery, digest[:]); err != nil || !duplicate {
+				t.Fatalf("replay during recovery: duplicate=%t %v", duplicate, err)
+			}
+			current := observation{sha: strings.Repeat("b", 40)}
+			if err := queue.complete(ctx, next, current); err != nil {
+				t.Fatal(err)
+			}
+			status, err := queue.status(ctx)
+			if err != nil || len(status.Jobs) != 2 || status.LastFailure != nil ||
+				status.ObservedSHA == nil || *status.ObservedSHA != current.sha {
+				t.Fatalf("unexpected recovery: %+v %v", status, err)
+			}
+			fresh, failed := status.Jobs[0], status.Jobs[1]
+			if fresh.Phase != "succeeded" || fresh.Attempts != 1 ||
+				failed.Phase != "failed" || failed.Attempts != maxAttempts ||
+				failed.FinishedAt == nil || failed.LeaseUntil != nil || failed.LastFailure == nil || *failed.LastFailure != failure {
+				t.Fatalf("unexpected job history: %+v", status.Jobs)
+			}
+			if extra, err := queue.claim(ctx); err != nil || extra.id != 0 {
+				t.Fatalf("duplicate scheduled more work: %+v %v", extra, err)
+			}
+		})
 	}
 }
