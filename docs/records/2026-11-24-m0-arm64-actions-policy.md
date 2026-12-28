@@ -2,7 +2,7 @@
 
 ## 验收口径
 
-在专用 UTM arm64 来宾上使用 Gitea 28.2.0、Runner 5.2.4 和合成私有仓库 `owner/private-source`。普通写者派发，独立读者回查 Issue、run、attempt、job 和日志。原始 `m0-policy.yml` 的 SHA-256 是 `1692c74b21e64759d6abb9b8baf1dd2a3e8455daee678910ebc5fb3d899d9570`。显式写入对照与原件共用提交和仓库。 [原始工作流](../../tests/contracts/m0/compat/m0-policy.yml) · [操作单](../../tests/contracts/m0/compat/runner-runbook.md#arm64-权限环境与并发)
+在专用 UTM arm64 来宾上使用 Gitea 28.2.0、Runner 5.2.4 和合成私有仓库 `owner/private-source`。普通写者派发，独立读者回查 Issue、run、attempt、job 和日志。原始 `m0-policy.yml` 的 SHA-256 是 `1692c74b21e64759d6abb9b8baf1dd2a3e8455daee678910ebc5fb3d899d9570`。显式写入对照与原件共用提交和仓库。 [原始工作流](../../tests/contracts/gitea-upstream/compat/policy.yml) · [操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#arm64-权限环境与并发)
 
 ## 受保护环境
 

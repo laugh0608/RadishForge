@@ -28,6 +28,6 @@ Gitea 28.2.0 在新建的私有个人仓库上继承了所有者收紧后的权�
 
 ## 环境与清理
 
-使用独立 UTM arm64 VM、固定 Debian 镜像及既有 Gitea / PostgreSQL arm64 子 manifest，4 vCPU、6 GiB 内存、12 GiB 根虚盘。管理 SSH 仅转发宿主回环，目录共享关闭。TLS 预检首次因任务 CA 缺少密钥用途扩展而拒绝连接，补签本批证书链后，严格 TLS 校验通过，随后才创建合成账号和仓库。[镜像与隔离条件](../../tests/contracts/m0/compat/runner-runbook.md#arm64-首条私有工作流)
+使用独立 UTM arm64 VM、固定 Debian 镜像及既有 Gitea / PostgreSQL arm64 子 manifest，4 vCPU、6 GiB 内存、12 GiB 根虚盘。管理 SSH 仅转发宿主回环，目录共享关闭。TLS 预检首次因任务 CA 缺少密钥用途扩展而拒绝连接，补签本批证书链后，严格 TLS 校验通过，随后才创建合成账号和仓库。[镜像与隔离条件](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#arm64-首条私有工作流)
 
 清理时来宾运行容器为 0，Debian 镜像和来宾网卡接收量合计约 0.69 GiB。已核对 UUID 删除本批 VM 及临时虚盘、seed、密钥，UTM 清单恢复原有五台停止的 VM，宿主端口 28422 可重新绑定。

@@ -10,7 +10,7 @@
 | `b921c99` | 专用 arm64 VM 验证固定 Issue 列表模板的获准派发、改动模板与改动 `runs-on`。11 个负例经独立读者观察均为零新增 run / job。首次 CA 挂载失败保留，同一 SHA 补齐只读挂载后派发成功。 [准入实测](2026-11-30-m0-arm64-template-admission.md) |
 | `3e06afe` | 按所有者决定实测 `environment` 单字段变体。模板写入、创建分支、手动派发均被拒绝，零新增 run / job。首版采纳固定模板的「需适配」路径，产品入口的明确拒绝仍归 M3 验收。 [单字段实测](2026-11-30-m0-arm64-environment-denial.md) · [首版范围](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
 | `954069f` | 区分 OrbStack 协议组合、专用 UTM arm64 工作流组合与发行候选，静态核对五个 amd64 子 manifest / config。原样镜像工作流的 Docker daemon 边界仍待评审。 [首批支持组合](2026-11-30-m0-first-support-combination.md) |
-| `a0a4608` | 补齐原生 Linux amd64 首次工具链实测的输入、预检、隔离、停止与清理流程。实际运行需要获准的独享目标。 [操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) |
+| `a0a4608` | 补齐原生 Linux amd64 首次工具链实测的输入、预检、隔离、停止与清理流程。实际运行需要获准的独享目标。 [操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#原生-amd64-首条工作流) |
 | `9f78402` | 完成 GitHub 托管 x64 候选的文档与测试仓只读评审。平台和仓库条件已记录，真实派发未执行。 [托管候选评审](2026-11-30-m0-exit-review.md#原生-amd64-执行位置评审) |
 | `2fc2914` | 建立 Go HTTP 入口、环回默认监听和 `GET /api/v1/health` 存活契约，核对 OpenAPI 与运行入口。 [HTTP 基础](2026-11-30-m1-http-foundation.md) |
 | `d931f40` | 接入自有 PostgreSQL、显式 `migrate apply / verify` 和只读 `GET /api/v1/ready`。隔离环境覆盖迁移重复执行、并发、回滚、校验和与只读 API 角色。 [迁移实测](2026-11-30-m1-postgres-migrations.md) |

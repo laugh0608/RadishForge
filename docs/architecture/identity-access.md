@@ -46,7 +46,7 @@ OIDC 登录成功只建立工作台身份。访问私有仓库之前，用户还
 
 ### Gitea 受控授权组合
 
-[ADR 0003](../adr/0003-gitea-authorization-profiles.md)记录受控组合与生命周期决定，[JSON](../../tests/contracts/m0/gitea-auth-profile.json)承载 M0 OAuth 单一配置。11 月 1 日的[授权组合验证](../records/2026-11-01-m0-auth-profile-validation.md)覆盖最初三种用途；11 月 4 日的[Release 切片](../records/2026-11-04-m0-release-validation.md)增加第四种独立用途，原三种组合保持不变。四种用途分别注册 confidential client，以授权码 + PKCE S256、精确 callback 和首次用户同意执行；不同用途不共用凭据。
+[ADR 0003](../adr/0003-gitea-authorization-profiles.md)记录受控组合与生命周期决定，[JSON](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)承载 M0 OAuth 单一配置。11 月 1 日的[授权组合验证](../records/2026-11-01-m0-auth-profile-validation.md)覆盖最初三种用途；11 月 4 日的[Release 切片](../records/2026-11-04-m0-release-validation.md)增加第四种独立用途，原三种组合保持不变。四种用途分别注册 confidential client，以授权码 + PKCE S256、精确 callback 和首次用户同意执行；不同用途不共用凭据。
 
 | 用途 | 本批能力与限制 |
 | --- | --- |
@@ -100,7 +100,7 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 包与仓库关联仅保存关联记录，包可见性按所有者和当前组织权限判定。首版以私有组织作为制品隔离边界。需要项目间严格隔离时，分别验证不同组织或独立 Registry 的直接拉取权限。 [包权限核查](../records/2026-11-09-m0-package-access-mechanisms.md)
 
-2026-11-04 的[OCI 切片](../records/2026-11-04-m0-oci-validation.md)使用独立的[Registry 契约](../../tests/contracts/m0/gitea-registry-profile.json)：普通用户 `read:package` / `write:package` PAT 经固定同源 `/v2/token` 交换 Registry Bearer，不复用 OAuth 凭据。私有组织非成员及只有仓库协作权的用户直接拉取被拒绝；组织成员的读取基线与 team package 写权限分别判断，缺少 package 单元不等于没有读取权。公开个人包关联私有仓库仍可读，Registry 的 pull 请求参数也不能收窄 write PAT，不能承诺逐仓库包隔离或仅凭 query 得到只读凭据。
+2026-11-04 的[OCI 切片](../records/2026-11-04-m0-oci-validation.md)使用独立的[Registry 契约](../../tests/contracts/gitea-upstream/gitea-registry-profile.json)：普通用户 `read:package` / `write:package` PAT 经固定同源 `/v2/token` 交换 Registry Bearer，不复用 OAuth 凭据。私有组织非成员及只有仓库协作权的用户直接拉取被拒绝；组织成员的读取基线与 team package 写权限分别判断，缺少 package 单元不等于没有读取权。公开个人包关联私有仓库仍可读，Registry 的 pull 请求参数也不能收窄 write PAT，不能承诺逐仓库包隔离或仅凭 query 得到只读凭据。
 
 团队降权、移出私有组织和禁用账号已对旧 Registry Token 的相应操作生效。**G27** 单独核对删除 PAT 的影响。删除 PAT 后，原 PAT 交换返回 401。固定版 JWT 校验不回查来源 PAT，原 Registry JWT 仍可读取、开启上传，并换发可用的后继令牌。后继令牌保留原用户和 scope，声明的到期时间更晚。真实到期和连续换发未验证。 [ADR 0006 核查补充](../adr/0006-oci-authorization-and-digest-retention.md#2026-11-09-包可见性与-registry-scope-核查) · [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md)
 

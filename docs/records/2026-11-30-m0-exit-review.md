@@ -17,7 +17,7 @@
 
 复核固定版 `28.2.0` 与截至本次核对的稳定版 `28.4.0`。两份 OpenAPI 都有 342 个路径，没有环境或部署配置路径。两版都提供 `/actions/runs/{run}/approve`，该接口处理已经等待批准的运行。仅从该接口和 `NeedApproval` 无法推导环境审批，固定源码中的准入判断面向 fork PR，官方对照明确 `jobs.<job_id>.environment` 会被忽略。`28.4.0` 的 OpenAPI SHA-256 为 `61988d442f767a5846ffacb9510eca549345c65cee92bcfe7da721a167f2862e`。此次仅核对该版本的公开契约与源码，真实行为证据仍来自已测 `28.2.0`。 [28.4.0 发行](https://github.com/go-gitea/gitea/releases/tag/v28.4.0) · [固定 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/0b5dfdeeeaadf6350314246c5936b53cce38170c/templates/swagger/v1-openapi3.generated.json) · [审批触发条件](https://github.com/go-gitea/gitea/blob/0b5dfdeeeaadf6350314246c5936b53cce38170c/services/actions/notifier_helper.go#L527-L534) · [官方对照](https://docs.gitea.com/usage/actions/comparison/#jobsjob_idenvironment)
 
-选中的固定模板以已审阅字节、受保护的引用和发现目录、固定仓库级 Runner 与只读入口为执行边界。先补一次 `environment` 单字段变体的有界负例。预期普通写者无法将变体引入可派发引用，原生派发该引用被拒，独立读者确认零新增 run / job。产品兼容入口在 M3 还须以可辨识的错误报告不支持该环境语义，并验证未派发。 [固定 Runner 配置](../../tests/contracts/m0/compat/arm64-readgate-runner.yaml) · [明确拒绝操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生环境审批字段的拒绝对照)
+选中的固定模板以已审阅字节、受保护的引用和发现目录、固定仓库级 Runner 与只读入口为执行边界。先补一次 `environment` 单字段变体的有界负例。预期普通写者无法将变体引入可派发引用，原生派发该引用被拒，独立读者确认零新增 run / job。产品兼容入口在 M3 还须以可辨识的错误报告不支持该环境语义，并验证未派发。 [固定 Runner 配置](../../tests/contracts/gitea-upstream/compat/arm64-readgate-runner.yaml) · [明确拒绝操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#原生环境审批字段的拒绝对照)
 
 GitHub 环境审批若作为对照另行运行，应先核实目标仓库的可见性、计划和 Required reviewers 实际可用，再以合成 canary 取证批准前等待、拒绝后零执行和批准后才可访问。GitHub 官方文档指出 Free、Pro、Team 的 Required reviewers 只适用于公开仓库。此项与已选首版拒绝路径、GitHub 普通角色 REST 对照及 RadishForge 生产部署授权分别验收。 [GitHub 环境配置](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
@@ -25,7 +25,7 @@ GitHub 环境审批若作为对照另行运行，应先核实目标仓库的可�
 
 ## 原生 amd64 执行位置评审
 
-以 `a0a4608` 为基线，本机无可用的独享原生 amd64 环境。GitHub 官方给私有仓库的标准 `ubuntu-24.04` 标注 x64、2 vCPU、8 GB 内存、14 GB SSD，每个 job 分配新的 VM。官方镜像清单列有 Docker Engine 和 Compose。可以在一个 VM 内临时运行固定的 Gitea、PostgreSQL 和仓库级 Runner，并仅由合成普通写者在该 Gitea 中派发一次原样工具链。实际宿主架构、Docker daemon、数据盘余量和网络隔离仍须在当次运行开始时读回。GitHub 托管镜像版本随平台更新，实测时记录当次镜像。 [托管 Runner 规格](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Ubuntu 24.04 镜像清单](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) · [原生首批操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流)
+以 `a0a4608` 为基线，本机无可用的独享原生 amd64 环境。GitHub 官方给私有仓库的标准 `ubuntu-24.04` 标注 x64、2 vCPU、8 GB 内存、14 GB SSD，每个 job 分配新的 VM。官方镜像清单列有 Docker Engine 和 Compose。可以在一个 VM 内临时运行固定的 Gitea、PostgreSQL 和仓库级 Runner，并仅由合成普通写者在该 Gitea 中派发一次原样工具链。实际宿主架构、Docker daemon、数据盘余量和网络隔离仍须在当次运行开始时读回。GitHub 托管镜像版本随平台更新，实测时记录当次镜像。 [托管 Runner 规格](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Ubuntu 24.04 镜像清单](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) · [原生首批操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#原生-amd64-首条工作流)
 
 用固定 REST `2026-03-10` 只读复查 `laugh0608/RadishForge-Test`。仓库 ID `1451320859`，个人私有仓库，默认分支 `main`，Actions 关闭。工作流与历史运行各为 0，两个现存分支的完整树中均无 `.github/workflows/` 文件。协作者仍只有所有者一人。两条既有分支的提交与前次记录相同，GitHub 普通角色实测仍缺独立账号。 [前次角色读回](2026-11-17-m0-rest-evidence-review.md#个人仓库普通写者复查)
 

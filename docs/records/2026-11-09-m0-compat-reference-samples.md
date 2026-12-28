@@ -1,6 +1,6 @@
 # 2026-11-09 M0-S04 首批兼容样例静态准备
 
-以 `dev` 的 `dce1be7` 为基线。交付四份原始工作流、REST 请求与 gh 调用、版本来源、平台准入、正负例和逐端读回条件。样例存放于现有 M0 契约目录。 [首批对照样例](../../tests/contracts/m0/compat/README.md)
+以 `dev` 的 `dce1be7` 为基线。交付四份原始工作流、REST 请求与 gh 调用、版本来源、平台准入、正负例和逐端读回条件。样例存放于现有 M0 契约目录。 [首批对照样例](../../tests/contracts/gitea-upstream/compat/README.md)
 
 GitHub 官方仍列出 REST `2026-03-10` 和 `2022-11-28`，旧版支持到 2028-03-10。选用本机已存在的 gh `v2.96.0`，用官方 Tag 引用核对到完整提交，并本地读取版本和帮助。六个 Action 读取官方正式发行、解析 Tag 至 commit，再从固定 commit 读取 `action.yml`。六个元数据均声明 `node24`。Buildx 同样从官方发行固定到 `v0.38.2`。具体 Tag、SHA 和固定元数据链接随样例保存。 [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions) · [gh 发行](https://github.com/cli/cli/releases/tag/v2.96.0)
 

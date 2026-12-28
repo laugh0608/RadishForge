@@ -35,7 +35,7 @@
 - [专题与子专题索引](planning/topics.md)
 - [M0 底座可行性子专题计划](planning/m0-validation.md)
 - [M0-S01 候选组合与隔离验证方案](planning/m0-s01-baseline.md)
-- [M0 本机上游配置与操作](../tests/contracts/m0/README.md)
+- [M0 本机上游配置与操作](../tests/contracts/gitea-upstream/README.md)
 - [阶段任务](planning/tasks.md)
 - [验收矩阵](planning/acceptance.md)
 

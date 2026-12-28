@@ -88,7 +88,7 @@
 - `master` 仅经 PR 合入（允许 merge / rebase，禁用 squash），合入后须先回流 `dev`。
 - 遵循 Conventional Commits，使用当前用户 Git 身份（不附 AI 署名）；自有文本编码/换行（UTF-8 无 BOM / LF / 末尾换行）、链接、根入口预算与本地 Rulesets 模板状态由 `python3 scripts/check-repo.py` 校验（远端 Rulesets 生效状态以实测为准），单文件篇幅与代码规范见[原则](docs/development/principles.md)。
 - 模块、上下游、阶段或验收证据变化时同批更新[架构与进度图](docs/architecture/architecture-map.html)，每周收工按[同步约定](docs/governance/documentation.md#架构与进度图同步)复核。
-- 单文件源码与文档体量由共享门禁 `.radish-size/check.sh`（`.radish-size/policy.tsv`）在 Git 钩子与 CI 强制约束（行数、UTF-8 字节数、最长单行与非空行平均字节数四维硬上限；存量超标文件只许缩小或持平，禁止压成长行规避）。
+- 单文件源码与文档体量由共享门禁 `.radish-size/check.sh`（`.radish-size/policy.tsv`）在 Git 钩子与 CI 强制约束（行数、UTF-8 字节数、最长单行与非空行平均字节数四维硬上限；存量超标文件只许缩小或持平，禁止压成长行规避）；目录结构与命名约定由 `.radish-layout/check.sh`（`.radish-layout/policy.tsv`）同步校验。
 
 ```bash
 python3 scripts/check-repo.py                        # 仓库治理、链接与架构图检查

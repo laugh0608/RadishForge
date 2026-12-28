@@ -8,7 +8,7 @@
 
 ## 夹具与回执
 
-用[确定性夹具](../../tests/contracts/m0/compat/rest-runbook.md#确定性源码夹具)验证空远端后一次原子推送，API 独立读回以下三个引用，`object.type` 均为 `commit`。
+用[确定性夹具](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#确定性源码夹具)验证空远端后一次原子推送，API 独立读回以下三个引用，`object.type` 均为 `commit`。
 
 | 引用 | SHA |
 | --- | --- |
@@ -32,4 +32,4 @@ Release 的 `tag_name` 与 Git 引用分别读回。正文清除及草稿关联�
 
 ## 留存与补证
 
-私有测试仓库、三个引用、三个 Issue、开放 PR 和已发布的合成 Release 保留作参考。临时裸仓、运行脚本和脱敏执行流水在归档后清理。普通读者和写者、凭据 scope、已认证外部用户、撤权负例，以及同源夹具在固定版 Gitea 的运行仍待验证。Runner 和 Actions 继续暂停，COMP-01 的兼容状态保持待验证。 [双端取证手册](../../tests/contracts/m0/compat/rest-runbook.md) · [M0-S04 接续事项](../planning/m0-validation.md#接续事项)
+私有测试仓库、三个引用、三个 Issue、开放 PR 和已发布的合成 Release 保留作参考。临时裸仓、运行脚本和脱敏执行流水在归档后清理。普通读者和写者、凭据 scope、已认证外部用户、撤权负例，以及同源夹具在固定版 Gitea 的运行仍待验证。Runner 和 Actions 继续暂停，COMP-01 的兼容状态保持待验证。 [双端取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md) · [M0-S04 接续事项](../planning/m0-validation.md#接续事项)

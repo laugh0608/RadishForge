@@ -1,6 +1,6 @@
 # 2026-11-09 M0-S04 GitHub 所有者只读 PAT
 
-用私有测试仓库 `laugh0608/RadishForge-Test`（ID `1451320859`）和 GitHub REST `2026-03-10` 执行。本次身份为仓库所有者，独立 fine-grained PAT 的私有仓库选择仅含本测试仓库，`Contents`、`Issues` 和 `Metadata` 设为只读，有效期 7 天。所有者在本机终端的隐藏提示输入凭据。 [执行入口](../../tests/contracts/m0/compat/rest-runbook.md#github-单账号凭据对照)
+用私有测试仓库 `laugh0608/RadishForge-Test`（ID `1451320859`）和 GitHub REST `2026-03-10` 执行。本次身份为仓库所有者，独立 fine-grained PAT 的私有仓库选择仅含本测试仓库，`Contents`、`Issues` 和 `Metadata` 设为只读，有效期 7 天。所有者在本机终端的隐藏提示输入凭据。 [执行入口](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#github-单账号凭据对照)
 
 2026-11-09 21:02:20 CST 开始运行，基线提交为 `d6bd77a`。当时未提交的 `scripts/m0_github_scope.py` SHA-256 为 `434a43f009fb72e24b329ee54f781680d9e7914f27ff076a3ecbca1953f77202`。本地脱敏结果 `m0-scope-b38fbceb6aeb.json` SHA-256 为 `3b3281b4ddf2735084db4f7242e91260f74620917d2b7b53556e0078dc723b35`，文件权限为 0600。
 

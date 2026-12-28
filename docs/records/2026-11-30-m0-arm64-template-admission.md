@@ -1,6 +1,6 @@
 # 2026-11-30 M0 arm64 受控模板准入实测
 
-M0-04 的三组准入对照均达到本批预期。范围为 Gitea 28.2.0、Runner 5.2.4、一个合成私有仓库及单一私有 Issue 列表模板的原生手动派发。仅所有者管理仓库级 Runner，普通写者有 Code 和 Actions 写权限，独立读者回查 Git 引用、运行、job 和日志。采用固定入口、已有镜像 Digest 与任务 CA。 [操作单](../../tests/contracts/m0/compat/runner-runbook.md#受控模板的调度前准入) · [脱敏逐请求与回读](2026-11-30-m0-arm64-template-admission-results.json)
+M0-04 的三组准入对照均达到本批预期。范围为 Gitea 28.2.0、Runner 5.2.4、一个合成私有仓库及单一私有 Issue 列表模板的原生手动派发。仅所有者管理仓库级 Runner，普通写者有 Code 和 Actions 写权限，独立读者回查 Git 引用、运行、job 和日志。采用固定入口、已有镜像 Digest 与任务 CA。 [操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#受控模板的调度前准入) · [脱敏逐请求与回读](2026-11-30-m0-arm64-template-admission-results.json)
 
 ## 环境与保护读回
 

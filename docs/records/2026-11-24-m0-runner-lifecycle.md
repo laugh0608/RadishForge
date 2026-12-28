@@ -1,6 +1,6 @@
 # 2026-11-24 M0 arm64 Runner 触发与生命周期
 
-本批从本地 `2151b93` 新建独立 UTM VM。合成私有仓库为 `owner/private-source`，写者有仓库 write 权限，读者有 read 权限。两次 Git push、三次手动派发产生五个 run，同一 run 重跑后共有六个 job。下表的 run、attempt 和 job ID 属于本批 Gitea 实例。上一批实例的 run 1 单独存档。 [脱敏 API、日志摘要与时序](2026-11-24-m0-runner-lifecycle-results.json) · [首条私有工具链工作流](2026-11-24-m0-runner-arm64.md) · [生命周期夹具](../../tests/contracts/m0/compat/m0-runner-lifecycle.yml)
+本批从本地 `2151b93` 新建独立 UTM VM。合成私有仓库为 `owner/private-source`，写者有仓库 write 权限，读者有 read 权限。两次 Git push、三次手动派发产生五个 run，同一 run 重跑后共有六个 job。下表的 run、attempt 和 job ID 属于本批 Gitea 实例。上一批实例的 run 1 单独存档。 [脱敏 API、日志摘要与时序](2026-11-24-m0-runner-lifecycle-results.json) · [首条私有工具链工作流](2026-11-24-m0-runner-arm64.md) · [生命周期夹具](../../tests/contracts/gitea-upstream/compat/runner-lifecycle.yml)
 
 | 场景 | 真实 ref 与提交 SHA | run / attempt / job | 上游读回 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@
 
 ## 环境、复核与清理
 
-- 新 VM 为 `RadishForge-M0-arm64-WUkALi`，UUID `E8B0203E-C280-44D0-8CE0-7E74EE6E5523`。UTM 回读 aarch64、硬件虚拟化、UEFI、4 vCPU、6 GiB、两个 VirtIO 盘、共享关闭，来宾根盘 12 GiB。Debian 和四个 arm64 镜像按[操作单](../../tests/contracts/m0/compat/runner-runbook.md)核验。本批 Gitea 28.2.0、PostgreSQL 18.6、Runner 5.2.4，来宾 Engine 26.1.5+dfsg1。下载的 Debian 镜像为 431,816,704 字节，清理前来宾网卡累计接收 929,313,957 字节，两项合计约 1.27 GiB。
+- 新 VM 为 `RadishForge-M0-arm64-WUkALi`，UUID `E8B0203E-C280-44D0-8CE0-7E74EE6E5523`。UTM 回读 aarch64、硬件虚拟化、UEFI、4 vCPU、6 GiB、两个 VirtIO 盘、共享关闭，来宾根盘 12 GiB。Debian 和四个 arm64 镜像按[操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md)核验。本批 Gitea 28.2.0、PostgreSQL 18.6、Runner 5.2.4，来宾 Engine 26.1.5+dfsg1。下载的 Debian 镜像为 431,816,704 字节，清理前来宾网卡累计接收 929,313,957 字节，两项合计约 1.27 GiB。
 - 仓库级 Runner 容量 1，对照仓库可用 Runner 为 0。job 网络为 internal，仅连 VM 内服务。取消及失联前均在真实 job 容器内核对 aarch64 和 Docker socket 缺失，容器非 privileged。唯一 bind mount 为只读 CA，另外两个可写卷由 job 使用。
 - 普通读者在结束前按每个 attempt 和 job 再取日志，六份均为 HTTP 200，摘要与各自取证时一致。仓库外账号按相同路径查询 run、attempt、日志均为 404。导出 JSON 的 SHA-256 为 `ec340e2e413f231d8de5f1078cfa2431508b54f3a3c05b9601a63f5184bb2e2e`。
 - 专用 Runner 注销返回 204，列表 0 条、原 ID 详情 404。来宾运行容器为 0。按 UUID 和名称核对停机后移除本批 VM、临时磁盘、seed 和任务密钥。UTM 清单回到原有五台停止 VM，宿主回环端口 `28422` 已通过绑定复查。

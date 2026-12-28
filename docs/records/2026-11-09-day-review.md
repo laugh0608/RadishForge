@@ -21,8 +21,8 @@
 
 ## 代码与文档复核
 
-- `m0_contracts.py` 的 `rest` 分支要求受控环境，校验 Gitea Actions 状态，复用原有授权用途。 `m0_rest.py` 用 Git 夹具摘要和三个 refs 约束导入，按独立角色比较 Issue / PR 集合、撤权和 Release。Issue 评论使用单次有界 GET，Issue / PR 集合仍逐页检查。契约入口与探针一致，工具索引补上了该模式。 [工具索引](../../scripts/README.md) · [本机 REST 入口](../../tests/contracts/m0/README.md#m0-s04-同源-rest-对照)
-- `m0_github_scope.py` 固定 GitHub 私有测试目标，区分默认权限负例与三种只读模式。确认删除由操作者完成，`--check-revoked` 的结果依赖操作者输入同一值。工具索引和验证专题明确了这个独立入口及结果范围。 [GitHub 取证手册](../../tests/contracts/m0/compat/rest-runbook.md#github-单账号凭据对照) · [验证分层](../development/validation.md)
+- `m0_contracts.py` 的 `rest` 分支要求受控环境，校验 Gitea Actions 状态，复用原有授权用途。 `m0_rest.py` 用 Git 夹具摘要和三个 refs 约束导入，按独立角色比较 Issue / PR 集合、撤权和 Release。Issue 评论使用单次有界 GET，Issue / PR 集合仍逐页检查。契约入口与探针一致，工具索引补上了该模式。 [工具索引](../../scripts/README.md) · [本机 REST 入口](../../tests/contracts/gitea-upstream/README.md#m0-s04-同源-rest-对照)
+- `m0_github_scope.py` 固定 GitHub 私有测试目标，区分默认权限负例与三种只读模式。确认删除由操作者完成，`--check-revoked` 的结果依赖操作者输入同一值。工具索引和验证专题明确了这个独立入口及结果范围。 [GitHub 取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#github-单账号凭据对照) · [验证分层](../development/validation.md)
 - 路线图与兼容样例原有“REST 待验证”措辞已更新，分别呈现 GitHub 所有者及匿名、只读 PAT、Gitea 普通角色和仍待验的 GitHub 普通角色。四份 YAML 的提交引用与样例表一致，工作流仍保存在契约目录。接续事项给出两项 OCI 取舍、分支验收和等待取舍期间可独立准备的 G24 / G25 对照。 [路线图](../planning/roadmap.md) · [兼容专题](../architecture/github-compatibility.md) · [接续事项](../planning/m0-validation.md#接续事项)
 
 ## 验证与交接

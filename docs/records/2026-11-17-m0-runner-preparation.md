@@ -1,6 +1,6 @@
 # 2026-11-17 M0 基础 Runner 准备
 
-按 Asia/Shanghai 记录。所有者同意推进首轮基础 Runner 准备，以[操作单](../../tests/contracts/m0/compat/runner-runbook.md)记录 M0-01、M0-03、M0-04 的执行输入、证据及停止条件。
+按 Asia/Shanghai 记录。所有者同意推进首轮基础 Runner 准备，以[操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md)记录 M0-01、M0-03、M0-04 的执行输入、证据及停止条件。
 
 - 只读执行 `uname -srm`、`docker context ls`、`docker --context orbstack info` 和 `docker --context orbstack compose version --short`。本机 Darwin / arm64，当前 `orbstack` daemon 为 Linux aarch64、Engine 29.8.2、Compose 5.5.0。仓库无已确认的 amd64 宿主记录。其他 context 保持未连接，待所有者提供可用宿主及归属。
 - 读取 Gitea 28.2.0 提交的公开 OpenAPI、Actions 配置及 Runner 5.2.4 固定示例。已确认原生派发的 `return_run_details` 位于 query，以及 run、attempt、job 和日志的公开回读入口。证书、配置、响应语义和权限留待真实链路读回。 [固定 OpenAPI](https://raw.githubusercontent.com/go-gitea/gitea/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1/templates/swagger/v1-openapi3.generated.json) · [固定 Runner 配置](https://gitea.com/gitea/runner/src/commit/ffd80101a317d6c3ef922dfb4856b629b3d60064/internal/pkg/config/config.example.yaml)

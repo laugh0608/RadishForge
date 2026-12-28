@@ -4,7 +4,7 @@
 
 ## 环境与夹具
 
-基线为 `10b58b7327039da3a821de7ecf0ba56808352161`。本机 OrbStack 批次 `rf-m0-local-f9d3820f` 使用 Linux arm64、Engine 29.8.2、Compose 5.5.0、既有回环 18443 / 19443 和 `prepare --auth-profile`。两套 Gitea 回读 Actions 关闭。Python 3.9.6 探针使用任务 CA 和独立无 Cookie 客户端，换发测试只发一个 Bearer 请求。 [M0 本机入口](../../tests/contracts/m0/README.md)
+基线为 `10b58b7327039da3a821de7ecf0ba56808352161`。本机 OrbStack 批次 `rf-m0-local-f9d3820f` 使用 Linux arm64、Engine 29.8.2、Compose 5.5.0、既有回环 18443 / 19443 和 `prepare --auth-profile`。两套 Gitea 回读 Actions 关闭。Python 3.9.6 探针使用任务 CA 和独立无 Cookie 客户端，换发测试只发一个 Bearer 请求。 [M0 本机入口](../../tests/contracts/gitea-upstream/README.md)
 
 | 镜像 | 固定 Digest |
 | --- | --- |

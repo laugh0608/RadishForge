@@ -14,15 +14,15 @@ statusNote: 分环境复现组合已有实测，正式支持范围待 M0 出口�
 
 | 用途 | 复现组合与证据范围 |
 | --- | --- |
-| 上游身份与协议 | OrbStack `linux/arm64`，Engine `29.8.2` / Compose `5.5.0`，Gitea `28.2.0-rootless`、PostgreSQL `18.6-bookworm`。固定镜像 index 与受控 OAuth 配置，覆盖已归档的普通用户、身份、Issue、Release、OCI 切片。 [本机契约入口](../../tests/contracts/m0/README.md) |
-| 工作流与制品 | UTM `4.7.5`、Debian 13 `20261123-2671`、`linux/arm64`、Engine `26.1.5+dfsg1` / API `1.45`、同版 Gitea 与 PostgreSQL、基础 Runner `5.2.4`、固定 arm64 job 镜像。单镜像组合使用独立 rootless BuildKit `0.35.1`。首版受控手动派发固定模板、只读入口和仓库级 Runner，原生 `environment` 审批依赖按明确拒绝处理。 [Runner 与镜像](../../tests/contracts/m0/compat/runner-runbook.md) · [首版兼容边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
-| M0 工作流工具链 | [原样例](../../tests/contracts/m0/compat/m0-toolchain.yml)在 UTM arm64 job 中验证了 Go `1.27.3`、Node `24.22.2` 和 npm `11.19.1`。 [工具链实测](../records/2026-11-24-m0-runner-arm64.md) |
-| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对，首批四个镜像已在托管 x64 实测。Gitea 原样工具链中检出和 `setup-go` 成功，`setup-node` 失败并跳过最终断言。日志超限，具体原因待发布准备期补证与复测。镜像原件的 Docker daemon 访问边界单独审查。 [输入与顺序](../../tests/contracts/m0/compat/runner-runbook.md#固定输入与待回填项) · [托管实测](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| 上游身份与协议 | OrbStack `linux/arm64`，Engine `29.8.2` / Compose `5.5.0`，Gitea `28.2.0-rootless`、PostgreSQL `18.6-bookworm`。固定镜像 index 与受控 OAuth 配置，覆盖已归档的普通用户、身份、Issue、Release、OCI 切片。 [本机契约入口](../../tests/contracts/gitea-upstream/README.md) |
+| 工作流与制品 | UTM `4.7.5`、Debian 13 `20261123-2671`、`linux/arm64`、Engine `26.1.5+dfsg1` / API `1.45`、同版 Gitea 与 PostgreSQL、基础 Runner `5.2.4`、固定 arm64 job 镜像。单镜像组合使用独立 rootless BuildKit `0.35.1`。首版受控手动派发固定模板、只读入口和仓库级 Runner，原生 `environment` 审批依赖按明确拒绝处理。 [Runner 与镜像](../../tests/contracts/gitea-upstream/compat/runner-runbook.md) · [首版兼容边界](../architecture/github-compatibility.md#首版受控模板与环境审批边界) |
+| M0 工作流工具链 | [原样例](../../tests/contracts/gitea-upstream/compat/toolchain.yml)在 UTM arm64 job 中验证了 Go `1.27.3`、Node `24.22.2` 和 npm `11.19.1`。 [工具链实测](../records/2026-11-24-m0-runner-arm64.md) |
+| 原生 amd64 对照 | 五个镜像的 amd64 子 manifest 与 config 已静态核对，首批四个镜像已在托管 x64 实测。Gitea 原样工具链中检出和 `setup-go` 成功，`setup-node` 失败并跳过最终断言。日志超限，具体原因待发布准备期补证与复测。镜像原件的 Docker daemon 访问边界单独审查。 [输入与顺序](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#固定输入与待回填项) · [托管实测](../records/2026-12-07-m0-x64-log-readback-run.md) |
 | 发行目标候选 | 保留 Linux x86_64、Engine `29.9.2` / Compose `5.6.1` 的规划参考。正式支持使用明确选定并实测的版本，安装、升级及恢复按 M6 验收。 [部署策略](../deployment/strategy.md) |
 
 **产品工程工具链单独维护。** [go.mod](../../go.mod) 指定 Go `1.26.0`，[Web 清单](../../apps/web/package.json) 要求 Node `>=24.16.0`，npm 依赖由[锁文件](../../apps/web/package-lock.json)固定。[PR Checks](../../.github/workflows/pr-checks.yml) 使用 Go `1.26.x` 和 Node `24.16.0`。M0 样例版本只用于兼容对照。
 
-GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/m0/compat/README.md)
+GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/gitea-upstream/compat/README.md)
 
 ## 候选选择
 
@@ -70,19 +70,19 @@ Runner 5.x 文档要求 Gitea 1.21+、Git 2.34.1+，JavaScript Action 的 Node �
 
 2026-11-10 确认先做基础运行、再接续制品。当天暂停的是 Runner 执行，身份 / API 专用 Compose 及脚本始终要求关闭 Actions。工作流须使用独立操作单和当次授权。
 
-2026-11-24 的 BASE-01 功能取证使用专用 UTM arm64 VM。12 月 7 日的原生 amd64 对照使用托管 x64 环境，工具链未通过。两条路径各自固定平台子 manifest 和 daemon。 [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md) · [arm64 操作单](../../tests/contracts/m0/compat/runner-runbook.md#arm64-首条私有工作流) · [托管 x64 失败记录](../records/2026-12-07-m0-x64-log-readback-run.md)
+2026-11-24 的 BASE-01 功能取证使用专用 UTM arm64 VM。12 月 7 日的原生 amd64 对照使用托管 x64 环境，工具链未通过。两条路径各自固定平台子 manifest 和 daemon。 [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md) · [arm64 操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#arm64-首条私有工作流) · [托管 x64 失败记录](../records/2026-12-07-m0-x64-log-readback-run.md)
 
 **基础运行的必要前提：**
 
-- 正式工作流对照沿[已固定样例](../../tests/contracts/m0/compat/README.md)的 Linux amd64 目标，先确认实际执行位置与资源。本机已有协议证据为 arm64，不外推 amd64；资源不可得时作一次明确的平台决定，不自动启动 VM、模拟或建设双平台矩阵。
+- 正式工作流对照沿[已固定样例](../../tests/contracts/gitea-upstream/compat/README.md)的 Linux amd64 目标，先确认实际执行位置与资源。本机已有协议证据为 arm64，不外推 amd64；资源不可得时作一次明确的平台决定，不自动启动 VM、模拟或建设双平台矩阵。
 - 固定 Runner、job 镜像及对应平台 Digest、Git、Action 所用 Node 和 commit；需要构建时再固定 BuildKit / Buildx 与实际 Engine。控制端 Node 不代替 job 运行时，候选表不代替实际输入回读。
 - 明确 Runner 注册范围、daemon / socket 权限、挂载、网络、合成输入与清理归属。平台不挂 Docker socket；同一 daemon 下不同 Compose 项目不证明管理权限隔离。若实际权限会触及其他项目资源，先确定可接受的隔离执行方式，不默许扩大访问。
 - 只执行已审阅的合成工作流；基础批不含 Registry 写凭据或生产秘密，不执行不可信代码。权限、environment、concurrency 和 fork 的负例仅使用无实际权限的 canary；隔离尚未证明时不放入真实秘密。
 - 准备精确操作、资源 / 时间上限、失败停止、未知结果对账和清理方案，取得具体授权后执行；计划确认不代替本次运行授权。
 
-**基础批交付。** 记录注册、私有检出、工具链、push / Tag / 手动触发与唯一 run / attempt 关联、日志、失败、取消 / 重跑及失联观察。使用不含推送步骤的受控样例时记录与原件的差异，结果仅覆盖已运行的样例。OCI 和 GitHub 普通角色另行取证。 [操作单](../../tests/contracts/m0/compat/runner-runbook.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md)
+**基础批交付。** 记录注册、私有检出、工具链、push / Tag / 手动触发与唯一 run / attempt 关联、日志、失败、取消 / 重跑及失联观察。使用不含推送步骤的受控样例时记录与原件的差异，结果仅覆盖已运行的样例。OCI 和 GitHub 普通角色另行取证。 [操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md)
 
-**制品接续：** 基础批通过后，固定获准的测试 Registry 路径、私有命名空间、独立读写测试凭据与清理 / 撤权方式，再接一个微型镜像及 Release。核对 SHA → run / attempt → Digest，以独立读凭据拉取原制品。独立的发布包权限、留存及恢复证据可先按 [OCI 操作单](../../tests/contracts/m0/compat/oci-retention-runbook.md)取得。2026-11-24 已在专用 arm64 VM 用 BuildKit v0.35.1 验证上述组合。Registry 或运行候选改变时复验受影响链路。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
+**制品接续：** 基础批通过后，固定获准的测试 Registry 路径、私有命名空间、独立读写测试凭据与清理 / 撤权方式，再接一个微型镜像及 Release。核对 SHA → run / attempt → Digest，以独立读凭据拉取原制品。独立的发布包权限、留存及恢复证据可先按 [OCI 操作单](../../tests/contracts/gitea-upstream/compat/oci-retention-runbook.md)取得。2026-11-24 已在专用 arm64 VM 用 BuildKit v0.35.1 验证上述组合。Registry 或运行候选改变时复验受影响链路。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
 
 最终是否晋级按[M0 出口](acceptance.md#m0-exit)评审；具体运行前仍核对当时输入、可用环境和授权。
 
@@ -94,11 +94,11 @@ Runner 5.x 文档要求 Gitea 1.21+、Git 2.34.1+，JavaScript Action 的 Node �
 
 验证方案选择第二个独立 Gitea 实例作为标准 OIDC 测试发行方，复用同一镜像但使用独立 issuer、库、账号和密钥；资源 Gitea 另注册用户 OAuth 客户端。另用资源 Gitea 的 OIDC 端点构成第二 issuer，同邮箱样例只用于确认身份键不合并。该方案不增加 Radish 运行依赖，也不证明其他 IdP 实现兼容。
 
-已验证的四种 OAuth 完整组合以[授权 JSON](../../tests/contracts/m0/gitea-auth-profile.json)为单一来源：原登录 / 资源三种用途及后续独立 Release 用途，决定见[ADR 0003](../adr/0003-gitea-authorization-profiles.md)和[ADR 0005](../adr/0005-release-authorization-and-reconciliation.md)。OCI 的 package PAT / Registry Bearer 沿用[独立契约](../../tests/contracts/m0/gitea-registry-profile.json)与[ADR 0006](../adr/0006-oci-authorization-and-digest-retention.md)，不扩充 OAuth scope。不能仅凭单个 scope 名称推定权限；只用隔离账号进行“仅 OIDC / 未知 scope”负例，保留意外扩大权限的原始结果，不能将未知 scope 回退视为成功。协议测试客户端不能代替工作台绑定 / 会话实现，产品验收按 IAM-01 / IAM-02 单独核对。
+已验证的四种 OAuth 完整组合以[授权 JSON](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)为单一来源：原登录 / 资源三种用途及后续独立 Release 用途，决定见[ADR 0003](../adr/0003-gitea-authorization-profiles.md)和[ADR 0005](../adr/0005-release-authorization-and-reconciliation.md)。OCI 的 package PAT / Registry Bearer 沿用[独立契约](../../tests/contracts/gitea-upstream/gitea-registry-profile.json)与[ADR 0006](../adr/0006-oci-authorization-and-digest-retention.md)，不扩充 OAuth scope。不能仅凭单个 scope 名称推定权限；只用隔离账号进行“仅 OIDC / 未知 scope”负例，保留意外扩大权限的原始结果，不能将未知 scope 回退视为成功。协议测试客户端不能代替工作台绑定 / 会话实现，产品验收按 IAM-01 / IAM-02 单独核对。
 
 ## 本机隔离配置
 
-正式配置在 [compose.yaml](../../tests/contracts/m0/compose.yaml)，操作入口为 [m0_local.py](../../scripts/m0_local.py)，真实上游协议探针为 [m0_contracts.py](../../scripts/m0_contracts.py)。它们是 M0 验证工具，不是自有业务服务；不引入第三方 Python 依赖、产品工程或密码库。使用说明见[契约验证入口](../../tests/contracts/m0/README.md)。
+正式配置在 [compose.yaml](../../tests/contracts/gitea-upstream/compose.yaml)，操作入口为 [local.py](../../scripts/upstream-contracts/local.py)，真实上游协议探针为 [contracts.py](../../scripts/upstream-contracts/contracts.py)。它们是 M0 验证工具，不是自有业务服务；不引入第三方 Python 依赖、产品工程或密码库。使用说明见[契约验证入口](../../tests/contracts/gitea-upstream/README.md)。
 
 | 项目 | 本批设置 |
 | --- | --- |
@@ -124,17 +124,17 @@ PostgreSQL 18 镜像卷挂在 `/var/lib/postgresql`，使用上游空卷初始�
 下列命令只适用于隔离的身份 / API 验证。先只读确认 daemon 归属、实际版本 / 架构、任务名称与端口。下载、启动和真实取证前按[协作约定](../governance/collaboration.md)说明资源影响并取得当次授权。历史运行授权不延续。
 
 ```bash
-python3 scripts/m0_local.py prepare --context orbstack --auth-profile
-python3 scripts/m0_local.py pull
-python3 scripts/m0_local.py up
-python3 -u -B scripts/m0_contracts.py --mode profiles
-python3 scripts/m0_local.py status
-python3 scripts/m0_local.py cleanup
+python3 scripts/upstream-contracts/local.py prepare --context orbstack --auth-profile
+python3 scripts/upstream-contracts/local.py pull
+python3 scripts/upstream-contracts/local.py up
+python3 -u -B scripts/upstream-contracts/contracts.py --mode profiles
+python3 scripts/upstream-contracts/local.py status
+python3 scripts/upstream-contracts/local.py cleanup
 ```
 
 `prepare` 先拒绝既有运行目录或非 arm64 daemon，探测端口后生成归属、CA 和私密配置，执行 `compose config --quiet`。`pull` 只拉三个平台服务所需的两个固定镜像；`up` 拒绝复用已有任务容器 / 卷，先初始化专用卷，再启动并用受信任 TLS 的 `/api/healthz` 和容器 CLI 精确版本检查就绪。
 
-scope 收敛已使用[单一授权配置](../../tests/contracts/m0/gitea-auth-profile.json)与默认 `profiles` 模式，`--auth-profile` 为新实例设置短 Token、refresh rotation 和 `DISABLE_QUERY_AUTH_TOKEN = true`，旧配置对照须另加 `--legacy-query-auth`。原始差异通过显式 `--mode discovery` 保留；具体命令、已验证与未通过范围见[授权组合记录](../records/2026-11-01-m0-auth-profile-validation.md)，不能以受控组合结果替代原始上游兼容结论。
+scope 收敛已使用[单一授权配置](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)与默认 `profiles` 模式，`--auth-profile` 为新实例设置短 Token、refresh rotation 和 `DISABLE_QUERY_AUTH_TOKEN = true`，旧配置对照须另加 `--legacy-query-auth`。原始差异通过显式 `--mode discovery` 保留；具体命令、已验证与未通过范围见[授权组合记录](../records/2026-11-01-m0-auth-profile-validation.md)，不能以受控组合结果替代原始上游兼容结论。
 
 协议探针只访问登记的两个本机 origin，拦截 loopback OAuth 回调，无需额外回调服务器；通过公开 API 和原生登录 / 同意页表单验证协议，不依赖底座数据库或内部 Go 包。授权码、cookie、密码、Token 均不打印；写操作失败 / 未知时保留进度并拒绝直接整批重跑，先对账或确认本批合成数据后建立新批次。
 

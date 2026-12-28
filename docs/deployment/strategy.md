@@ -6,7 +6,7 @@ statusNote: 已有开发环境配置，发行安装、升级与恢复待验。
 
 # 部署、升级与恢复
 
-状态：产品部署规划；已有[M0 本机契约验证 Compose](../../tests/contracts/m0/README.md)及操作工具，真实上游测试资源按批次清理。尚无产品 Dockerfile、发行镜像、安装 / 部署实例；不能把验证配置当成发行配置。
+状态：产品部署规划；已有[M0 本机契约验证 Compose](../../tests/contracts/gitea-upstream/README.md)及操作工具，真实上游测试资源按批次清理。尚无产品 Dockerfile、发行镜像、安装 / 部署实例；不能把验证配置当成发行配置。
 
 ## 当前工程配置
 
@@ -46,7 +46,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE radishforge.gitea_binding_flows TO
 GRANT SELECT, INSERT, DELETE ON TABLE radishforge.identity_bindings TO radishforge_api;
 ```
 
-在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/m0/gitea-auth-profile.json)
+在登记的 Gitea 28.2.0 实例启用 OAuth 和 RS256，显式设置并回读 `DISABLE_QUERY_AUTH_TOKEN = true`。注册绑定专用 confidential client，要求用户同意，并登记工作台的绑定回调。客户端秘密与可选的私有发行方 CA 通过受限文件提供，绑定回调同样从访问日志剔除查询参数。 [绑定配置](../architecture/identity-access.md#显式-gitea-账号绑定) · [上游授权配置](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)
 
 ### 启用 Gitea 资源只读授权
 

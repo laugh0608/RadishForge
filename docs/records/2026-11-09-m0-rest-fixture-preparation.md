@@ -1,6 +1,6 @@
 # 2026-11-09 M0-S04 双端 REST 夹具准备
 
-基线为 `dev` 的 `9f2b734`。本批为仓库、Issue 和 Release 首轮双端取证准备同源 Git 夹具、普通用户角色矩阵、只读准入和后续写入及读回顺序。工作流样例继续存放在契约目录。 [REST 取证手册](../../tests/contracts/m0/compat/rest-runbook.md)
+基线为 `dev` 的 `9f2b734`。本批为仓库、Issue 和 Release 首轮双端取证准备同源 Git 夹具、普通用户角色矩阵、只读准入和后续写入及读回顺序。工作流样例继续存放在契约目录。 [REST 取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md)
 
 将同一 `rest-source.fi` 分别导入两个本任务的本地 SHA-1 裸仓。两仓通过 `git fsck --strict --no-reflogs`，`git show-ref` 结果逐字节相同。主分支和预置 Release Tag 均为 `37aa3d3ca05aa645e8d970a233b95fcebf35452c`，PR 分支为 `3527c7d63bebdc0eb5df3405dc23020950df2816`，其唯一父提交为主分支。主分支只包含合成 `fixture.txt`。本地夹具无远端配置。手册的本地命令在第三个目录复现同一结果，附件摘要一致，重复执行拒绝覆盖。只读请求的 Shell 块通过语法检查。治理检查和 63 项本地测试通过。
 

@@ -12,7 +12,7 @@
 
 现有本机环境缺少首批工作流要求的原生 Linux amd64 执行目标和任务独享的 Docker daemon。另建 Compose 项目仍共享该 daemon 的管理权限。基础 Runner 挂起，本批无 Runner 下载、注册或工作流派发。正式仓库的 GitHub PR CI 属于治理验收。
 
-恢复时先取得可用的原生 Linux amd64 执行位置及专属 daemon，确认归属、context、资源、执行窗口和清理责任。在该目标回读平台及固定镜像，按操作单核对仓库级注册、挂载与网络隔离、运行命令和本批授权，再由普通写者派发固定私有样例。操作单候选预算为 4 vCPU、6 GiB 内存、12 GiB 空闲磁盘、2 GiB 外部下载及 90 分钟。 [分步恢复条件](../planning/m0-s01-baseline.md#runner-resumption) · [基础操作单](../../tests/contracts/m0/compat/runner-runbook.md)
+恢复时先取得可用的原生 Linux amd64 执行位置及专属 daemon，确认归属、context、资源、执行窗口和清理责任。在该目标回读平台及固定镜像，按操作单核对仓库级注册、挂载与网络隔离、运行命令和本批授权，再由普通写者派发固定私有样例。操作单候选预算为 4 vCPU、6 GiB 内存、12 GiB 空闲磁盘、2 GiB 外部下载及 90 分钟。 [分步恢复条件](../planning/m0-s01-baseline.md#runner-resumption) · [基础操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md)
 
 ## G23 目标提交缺失
 

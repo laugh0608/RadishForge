@@ -44,7 +44,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 
 | 阻塞对象 | 必要条件 / 解除方式 |
 | --- | --- |
-| 发布准备期的原生 amd64 工作流对照 | 托管 x64 已观测受限内层 job，检出和 `setup-go` 成功，`setup-node` 失败。仓库外三项读取均为 `404`；独立读者的完整日志超限。按失败步骤补有界日志证据后再复测。镜像原件的 Docker daemon 权限另行评审。 [首批操作单](../../tests/contracts/m0/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| 发布准备期的原生 amd64 工作流对照 | 托管 x64 已观测受限内层 job，检出和 `setup-go` 成功，`setup-node` 失败。仓库外三项读取均为 `404`；独立读者的完整日志超限。按失败步骤补有界日志证据后再复测。镜像原件的 Docker daemon 权限另行评审。 [首批操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
 | 制品方案冻结 | G24—G26 已有独立机制短测，G27 已有原 PAT 拒绝与 Bearer 换发证据。arm64 用于验证单镜像组合。首版支持和剩余权限仍须评审，机制短测不能替代产品验收 |
 | 相应兼容承诺 | 须补齐独立 GitHub 普通角色、参考环境能力与双端行为对照。缺证项保持待验证，无需阻塞本地基础 Runner。从首批承诺中排除须明确确认 |
 | M0 晋级 | 最小真实链路成立，关键权限不存在未处置的可绕过路径，来源关联可信；未决底座补丁 / 新基础设施依赖有明确决定，全部[出口条件](acceptance.md#m0-exit)满足 |
@@ -88,7 +88,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 - 对应：M0-02；IAM-01、IAM-02 的上游协议与授权证据。
 - 依赖：M0-S01 已固定可复现候选，隔离实例 / IdP / 账号及具体操作已获授权。
 - 设计依据：[身份与访问](../architecture/identity-access.md)。
-- [授权配置](../../tests/contracts/m0/gitea-auth-profile.json)固定四种 OAuth 用途。登录与资源读写按 [ADR 0003](../adr/0003-gitea-authorization-profiles.md)的白名单验证，独立的 `release_write` 见 [ADR 0005](../adr/0005-release-authorization-and-reconciliation.md)。[原始 scope 差异](../records/2026-11-01-m0-auth-profile-validation.md)单独保留。
+- [授权配置](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)固定四种 OAuth 用途。登录与资源读写按 [ADR 0003](../adr/0003-gitea-authorization-profiles.md)的白名单验证，独立的 `release_write` 见 [ADR 0005](../adr/0005-release-authorization-and-reconciliation.md)。[原始 scope 差异](../records/2026-11-01-m0-auth-profile-validation.md)单独保留。
 
 **场景与输入。** 用户通过标准 IdP 认证，再以自己的 Gitea OAuth 授权访问私有资源。使用至少两个普通用户、隔离组织 / 私有仓库及撤权前后状态；管理员仅用于配置，不作为访问能力的唯一证据。Radish 可作为候选 IdP，但不能成为自部署硬依赖。
 
@@ -147,7 +147,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 - 依赖：M0-S02、M0-S03 的真实结果；样例清单可提前静态整理。
 - 设计依据：[GitHub 兼容策略及原有矩阵](../architecture/github-compatibility.md)。
 
-**输入与方案。** [固定样例](../../tests/contracts/m0/compat/README.md)包括四份工作流原件、六个 Action 提交、REST 与指定客户端对照。对照范围包括检出、Go / Node 工具链、单镜像构建推送、仓库、Issue、Actions、Release 及附件。缓存与通用 artifacts 后置。原件、受控适配和产品入口分别取证。
+**输入与方案。** [固定样例](../../tests/contracts/gitea-upstream/compat/README.md)包括四份工作流原件、六个 Action 提交、REST 与指定客户端对照。对照范围包括检出、Go / Node 工具链、单镜像构建推送、仓库、Issue、Actions、Release 及附件。缓存与通用 artifacts 后置。原件、受控适配和产品入口分别取证。
 
 [原生差异基线](../architecture/github-compatibility.md#m0-现有差异基线)保留 G01—G27 的原始结果。按[差异分组](../architecture/github-compatibility.md#closeout-disposition)复核 Actions、单用户撤销、草稿权限与空字段、包所有者及留存与撤销承诺。
 
@@ -174,14 +174,14 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 | M0-G06 | 原生单用户撤销及[重启持久性](../records/2026-11-17-m0-oauth-restart-validation.md)已有实测，固定版公开自动撤销缺口保留。已区分产品侧停用、原生 UI 与自动化支持边界 | 按 [单用户 grant 撤销补证条件](#单用户-grant-撤销补证条件)分层验收。若首版必须自动远端撤销，先确认公开方案，再进行隔离取证 |
 | M0-G19 / G20 | 有 Release 单元写权限的用户持只读凭据按 Tag 可读草稿，降权或撤权后被拒。REST PATCH 空正文保留原值，原生页面可清空 | [草稿权限与字段清除](#release-草稿权限与字段清除补证条件)按产品入口复验。对象存储直链按启用配置另验 |
 | M0-G24 / G25 | 已定位包所有者权限、仓库 link 和 Registry 签发规则。逐仓库隔离、请求 scope 收窄缺口保留 | 已[验证](../records/2026-11-17-m0-oci-retention-validation.md)跨组织数据权限与独立读 PAT；后续产品按对象和用途控制 |
-| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 补独立普通角色的正向读写、越权及撤权。指定客户端与双端行为按[首批样例](../../tests/contracts/m0/compat/README.md)及 [REST 取证手册](../../tests/contracts/m0/compat/rest-runbook.md)复验 |
+| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 补独立普通角色的正向读写、越权及撤权。指定客户端与双端行为按[首批样例](../../tests/contracts/gitea-upstream/compat/README.md)及 [REST 取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md)复验 |
 
 ### 下批建议
 
 本节只列 M0 外部补证。产品侧顺序见[当前安排](../status/current.md#下一步)，两条路径按[路线图](roadmap.md#外部取证等待期间的开发)分开推进。
 
-1. **GitHub 普通角色。** [此前预检](../records/2026-11-17-m0-rest-evidence-review.md)仅见所有者。暂不注册机器账号。取得独立测试身份和[获准目标](../../tests/contracts/m0/compat/rest-runbook.md#普通角色取证的目标选择)后，可并行验证普通写者读写、越权及移除协作者后的拒绝，结果交 M0 出口评审。
-2. **发布准备期先在本地验证有界日志读取。** 以普通读者读取最后一次内层 job 的输出格式为目标，准备按流取证。分别限定总读取量、保留的错误段和请求时间，只归档脱敏的 `setup-node` 错误及必要上下文。触及预算时标记截断，保留已取得的 run / attempt / job 终态。用合成响应验证超限、断流及在读取预算内取得失败片段。 [日志取证补丁](../../tests/contracts/m0/compat/runner-runbook.md#托管-x64-日志取证草稿)
+1. **GitHub 普通角色。** [此前预检](../records/2026-11-17-m0-rest-evidence-review.md)仅见所有者。暂不注册机器账号。取得独立测试身份和[获准目标](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)后，可并行验证普通写者读写、越权及移除协作者后的拒绝，结果交 M0 出口评审。
+2. **发布准备期先在本地验证有界日志读取。** 以普通读者读取最后一次内层 job 的输出格式为目标，准备按流取证。分别限定总读取量、保留的错误段和请求时间，只归档脱敏的 `setup-node` 错误及必要上下文。触及预算时标记截断，保留已取得的 run / attempt / job 终态。用合成响应验证超限、断流及在读取预算内取得失败片段。 [日志取证补丁](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#托管-x64-日志取证草稿)
 3. **发布准备期在获准的单次运行中定位根因。** 沿用固定 amd64 镜像、原样工具链 YAML、Action 提交及独立角色。先保留失败证据，再按实际原因修正并安排后续复测。通过条件仍是原样例成功、Go / Node / npm 版本与源码标记一致，以及原有权限拒绝成立。 [最新托管证据](../records/2026-12-07-m0-x64-log-readback-run.md)
 
 ### 单用户 grant 撤销补证条件
@@ -213,7 +213,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 
 1. **G24 · 所有者与关联。** 在公开个人名下及私有组织内准备合成镜像，对照关联前、关联后与解除关联后的同一 Digest 直拉，单独回读所有者可见性、关联记录、成员和 team 角色。用普通写者、只有代码权限的成员、仅仓库协作者、非成员和匿名请求验证差异。需要承诺组织之间或同组织内逐仓库隔离时，另设两个命名空间或两个仓库验证直连，拒绝场景核对未返回 Manifest 或 Blob 字节。对 `limited`、受限账号、严格登录等超出原批条件的能力按启用配置补测。
 2. **G25 · 签发与数据权限。** 用同一普通写者的独立 `read:package` 和 `write:package` PAT 对照 pull 与 pull,push 请求，记录脱敏 JWT scope、相同目标的读、开启上传和清理结果。再用同一个 JWT 访问另一允许命名空间和另一拒绝命名空间，区分实际对象权限与请求中的镜像名。scope 或 service 变体只在原生隔离用例中直接发送。受控客户端应在发送凭据前拒绝非固定 origin、service 或目标，读用途始终使用独立读 PAT。
-3. **G26 · 保留与恢复。** 按 [OCI 操作单](../../tests/contracts/m0/compat/oci-retention-runbook.md)验收独立发布引用、真实清理、普通写者无发布包破坏权限，以及管理员例外删除后按原字节恢复。涉及 Index 时，完整验收扩及子 Manifest 及其 Blob。M3-02 / ART-01 验证防误删、缺失阻断和原字节恢复。M4 校验清单全部引用。M5-02 / DEP-02 验证当前引用持续保留，上一可回退版本从成功切换的 UTC 时点起保留 30 天。连续切换不能缩短已有窗口，多环境取最晚期限，例外删除须可追溯。
+3. **G26 · 保留与恢复。** 按 [OCI 操作单](../../tests/contracts/gitea-upstream/compat/oci-retention-runbook.md)验收独立发布引用、真实清理、普通写者无发布包破坏权限，以及管理员例外删除后按原字节恢复。涉及 Index 时，完整验收扩及子 Manifest 及其 Blob。M3-02 / ART-01 验证防误删、缺失阻断和原字节恢复。M4 校验清单全部引用。M5-02 / DEP-02 验证当前引用持续保留，上一可回退版本从成功切换的 UTC 时点起保留 30 天。连续切换不能缩短已有窗口，多环境取最晚期限，例外删除须可追溯。
 4. **G27 · 本地停用与原 PAT 交换拒绝。** 已有原 PAT 删除后交换 401、已复制 Bearer 与后继仍可读取和开启上传的证据。M3-02 / ART-01 联动 IAM-02，验证停用后拒绝新操作和排队作业、清除缓存、迟到回调不能恢复授权。在途写入先对账。固定版本或授权机制变化时重验受影响路径。 [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md)
 
 保留原始差异和回执。未知写入只读对账，发现未覆盖路径继续保留缺口。以上取证按既有 BASE-01 / ART-01 与 M0-04 的差异证据入档。

@@ -6,7 +6,7 @@
 
 本机为 macOS / arm64，当前 Docker context 是已运行的 `orbstack`，daemon 为 Linux arm64 / Engine 29.8.2，内核 `7.2.12-orbstack-00394-gbecdd6130068`；Compose 5.5.0，Python 3.14.5，OpenSSL 4.0.3。探测时 daemon 可见 10 CPU、约 15.7 GiB 内存，没有运行容器或 Compose 项目，但有其他项目镜像、20 个卷和构建缓存，全部保留。
 
-已撤销原方案中“当前必须另建专用 Linux VM、先落实外部 HTTPS 主机”的前置。本轮显式 context、本机回环端口、任务 CA、随机 Compose 项目 / 独立卷足以承载受控协议测试；不将 Compose 资源分组宣传为同一 daemon 管理权限的强隔离。正式方案见[本机基线](../planning/m0-s01-baseline.md)，实际入口见[契约说明](../../tests/contracts/m0/README.md)。
+已撤销原方案中“当前必须另建专用 Linux VM、先落实外部 HTTPS 主机”的前置。本轮显式 context、本机回环端口、任务 CA、随机 Compose 项目 / 独立卷足以承载受控协议测试；不将 Compose 资源分组宣传为同一 daemon 管理权限的强隔离。正式方案见[本机基线](../planning/m0-s01-baseline.md)，实际入口见[契约说明](../../tests/contracts/gitea-upstream/README.md)。
 
 发行候选 Engine 29.9.2 / Compose 5.6.1 保留为后续目标，本机实际版本分别记录；没有为匹配文档而升级 OrbStack / Docker / Compose，也不从 arm64 结果推断 amd64 可用。自有 Go / React 业务工程仍未创建。
 

@@ -16,7 +16,7 @@ maintenance: frozen
 
 ## 决定
 
-1. 以[授权组合 JSON](../../tests/contracts/m0/gitea-auth-profile.json)为 M0 单一配置来源，区分 `identity`、`resource_read`、`issue_write` 三种用途。每种用途固定完整 scope 集合、issuer、独立客户端；拒绝未知用途、未知 / 额外 / 重复 / 空 scope、缺失限制项、跨用途组合和错误 issuer，不从子集或空值回退到默认 OIDC scope。
+1. 以[授权组合 JSON](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)为 M0 单一配置来源，区分 `identity`、`resource_read`、`issue_write` 三种用途。每种用途固定完整 scope 集合、issuer、独立客户端；拒绝未知用途、未知 / 额外 / 重复 / 空 scope、缺失限制项、跨用途组合和错误 issuer，不从子集或空值回退到默认 OIDC scope。
 2. 登录组合保留 `public-only` 并显式加入 `read:user`；资源组合按已验证的用户 / 仓库 / Issue 路由组申请权限。完整字符串从 JSON 读取，不能把两个组合求并集或把资源 Token 当作登录绑定证明。
 3. 服务端客户端按 confidential client 注册，使用授权码 + PKCE S256；保留用户首次同意，不跳过 secondary authorization。回读登记的类型、回调和同意设置，核对 Token introspection 的实际 scope 以及当前用户 ID。Client secret 只在后端 / 测试进程内存使用，不进入浏览器、命令参数或正式报告。
 4. 配置 `INVALIDATE_REFRESH_TOKENS=true` 并验证轮换 / 重放拒绝。JSON 中的 30 秒 access token、1 小时 refresh token 和关闭默认应用仅用于本轮隔离测试，不能作为生产 TTL 或既有共享实例的升级操作。

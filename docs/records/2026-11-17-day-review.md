@@ -21,7 +21,7 @@
 
 ## 代码与文档复核
 
-- 核对 `m0_contracts.py` 的四个新增模式，以及 OCI 定向脚本的独立执行入口。工具索引补齐 `release-publication`，契约手册补上超时按原 Tag 名回读的要求。 [工具索引](../../scripts/README.md) · [发布与超时入口](../../tests/contracts/m0/README.md#g22-release-发布与超时回读)
+- 核对 `m0_contracts.py` 的四个新增模式，以及 OCI 定向脚本的独立执行入口。工具索引补齐 `release-publication`，契约手册补上超时按原 Tag 名回读的要求。 [工具索引](../../scripts/README.md) · [发布与超时入口](../../tests/contracts/gitea-upstream/README.md#g22-release-发布与超时回读)
 - `m0_release_org.py` 和 `m0_rest.py` 共用 `m0_releases.py` 的发布校验。后续实测使用个人仓库的定向入口，组织 team 与双端 REST 的结果仍对应各自归档批次。交付专题更新 G19 / G20 的既有证据及 G22 / G23 的前检和对账边界。 [交付链路](../architecture/delivery-flow.md#release-最小执行切片)
 - `m0_oci_retention.py` 的真实清理及原字节恢复按短测记录，产品保留窗口仍按 ADR 0006 验收。`m0_consent_restart.py` 的重启核验限本批资源 Gitea；晚到授权结果的防护仍归 M1。 [OCI 首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions) · [M1 防护验收](2026-11-17-m0-oauth-revocation-timing-review.md#m1-防护验收)
 

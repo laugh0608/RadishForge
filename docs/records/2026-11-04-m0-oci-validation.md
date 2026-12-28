@@ -16,7 +16,7 @@ regctl 配置显式关闭 Docker 凭据 / 证书导入，仅信任本批 Registr
 
 普通 Alice 创建 `m0-private-org`，回读 visibility=private；Bob 的 team 仅 `repo.packages:write`，Carol 的 team 仅 `repo.code:read`，均通过 team / membership API 回读。Dave 是私有组织仓库的外部只读协作者，Basic 读仓库 200、组织成员查询 404。管理员只准备账号和改变合成账号禁用状态，不用于访问包。
 
-原四种 OAuth 组合的文件内容逐字未变；新增独立 [Registry 契约配置](../../tests/contracts/m0/gitea-registry-profile.json)，PAT 仅 `read:package` / `write:package`。普通账号 Basic 仅用于创建 PAT / 管理夹具，Registry 数据请求使用该 PAT 换得的 Bearer。挑战固定 realm / service / namespace；有效 Release OAuth Bearer 与非 package PAT 交换均拒绝。Token metadata 声明 86400 秒，与固定源码一致，但没有本地独立验 HMAC 或真实等待 24 小时。
+原四种 OAuth 组合的文件内容逐字未变；新增独立 [Registry 契约配置](../../tests/contracts/gitea-upstream/gitea-registry-profile.json)，PAT 仅 `read:package` / `write:package`。普通账号 Basic 仅用于创建 PAT / 管理夹具，Registry 数据请求使用该 PAT 换得的 Bearer。挑战固定 realm / service / namespace；有效 Release OAuth Bearer 与非 package PAT 交换均拒绝。Token metadata 声明 86400 秒，与固定源码一致，但没有本地独立验 HMAC 或真实等待 24 小时。
 
 ## 批次与修正
 

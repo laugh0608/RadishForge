@@ -69,7 +69,7 @@ PR 使用[模板](../../.github/PULL_REQUEST_TEMPLATE.md)，说明最终问题�
 
 [PR Checks](../../.github/workflows/pr-checks.yml) 在指向 dev / master 的 PR 和手动触发时运行。独立的 dev push 不触发。GitHub 托管 Ubuntu 24.04 上的四项检查分工如下。
 
-- `Repository Governance` 检出 PR 源分支的 HEAD，检查该树的文档与治理规则，并从共同祖先核对提交标题与差异空白。[资产检查](../../.radish-assets/check.sh)另用 PR 的 base SHA 和 head SHA，排除 base 及资产规则采用基线已包含的提交。手动运行只执行所选提交的仓库检查。
+- `Repository Governance` 检出 PR 源分支的 HEAD，检查该树的文档与治理规则，并从共同祖先核对提交标题与差异空白。[资产检查](../../.radish-assets/check.sh)、[体量检查](../../.radish-size/check.sh)与[目录结构检查](../../.radish-layout/check.sh)另按各自基线核对 PR 范围，目录结构检查同时执行全仓 `--audit`。手动运行执行所选提交的仓库与目录结构检查。
 - `Python Tests` 在候选树上检查治理、钩子、OpenAPI 本地引用和离线探针逻辑。
 - `Go Tests` 使用 Go 1.26 和只读模块模式运行 Go 测试。
 - `Web Build` 从锁文件安装，重新生成 OpenAPI 客户端，执行类型检查和 Vite 构建。

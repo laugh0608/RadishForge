@@ -4,7 +4,7 @@ maintenance: normative
 
 # 验证分层
 
-当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/m0/README.md)。PR CI 聚合治理检查、Python 测试、`go test -mod=readonly ./...` 及 Web 构建。未配置测试数据库的集成用例、真实上游探针与浏览器验收须单列证据。
+当前已有文档与治理检查器、回归测试、[PR CI](../../.github/workflows/pr-checks.yml) 和 [M0 本机真实上游探针](../../tests/contracts/gitea-upstream/README.md)。PR CI 聚合治理检查、Python 测试、`go test -mod=readonly ./...` 及 Web 构建。未配置测试数据库的集成用例、真实上游探针与浏览器验收须单列证据。
 
 | 层级 | 范围 | 证据 |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Mock 用于确定性失败注入，但不证明真实底座协议；构建通过
 
 ## M0 探针与回查
 
-[本机契约探针](../../tests/contracts/m0/README.md)退出 0 表示当次用例未发现差异，1 表示执行中断，2 表示流程完成但存在差异。其他探针按各自说明解释。受控配置通过后仍保留原始差异。证据去除查询参数、请求体、Cookie 和 Token，私密运行数据与记录分开，清理后读回确认。
+[本机契约探针](../../tests/contracts/gitea-upstream/README.md)退出 0 表示当次用例未发现差异，1 表示执行中断，2 表示流程完成但存在差异。其他探针按各自说明解释。受控配置通过后仍保留原始差异。证据去除查询参数、请求体、Cookie 和 Token，私密运行数据与记录分开，清理后读回确认。
 
 | 范围 | 必须分辨的结果与复验入口 |
 | --- | --- |

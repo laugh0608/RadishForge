@@ -1,6 +1,6 @@
 # 2026-11-17 M0 OCI 权限、清理与恢复实测
 
-按 Asia/Shanghai 记录。所有者明确授权在 OrbStack 拉取固定镜像、运行本机隔离服务、实测 G24—G26 并清理。沿用[操作单](../../tests/contracts/m0/compat/oci-retention-runbook.md)，运行[定向探针](../../scripts/m0_oci_retention.py)。各批脱敏请求、摘要、退出码与清理读回见[结果 JSON](2026-11-17-m0-oci-retention-results.json)。
+按 Asia/Shanghai 记录。所有者明确授权在 OrbStack 拉取固定镜像、运行本机隔离服务、实测 G24—G26 并清理。沿用[操作单](../../tests/contracts/gitea-upstream/compat/oci-retention-runbook.md)，运行[定向探针](../../scripts/upstream-contracts/oci_retention.py)。各批脱敏请求、摘要、退出码与清理读回见[结果 JSON](2026-11-17-m0-oci-retention-results.json)。
 
 ## 环境与批次
 

@@ -29,7 +29,7 @@
 | 保留 27 条差异引用；上游行为与本地控制没有等价关系 | tasks 保持 M0-01—04 进行中；原兼容矩阵仍待验证，验收标准未放宽，原始记录不改写 |
 | 下一步应先处理关键缺口，今晚停止环境执行 | 在 M0-S04 原章节写入有输入、缺失证据、交付与完成标准的[接续事项](../planning/m0-validation.md#接续事项)，current / tasks / 路线图引用同一计划；更新 OCI 提交事实和收工边界 |
 
-[工作台与 Issue](../architecture/workbench-and-issues.md)、[交付链路](../architecture/delivery-flow.md)、[验证分层](../development/validation.md)、[契约命令](../../tests/contracts/m0/README.md)、ADR 0003 / 0004 / 0006 与[验收矩阵](../planning/acceptance.md)经对照仍准确描述实现层级与未覆盖面，无需为文档收尾改写。产品架构、依赖、许可证、目标版本组合和阶段门槛没有变化。
+[工作台与 Issue](../architecture/workbench-and-issues.md)、[交付链路](../architecture/delivery-flow.md)、[验证分层](../development/validation.md)、[契约命令](../../tests/contracts/gitea-upstream/README.md)、ADR 0003 / 0004 / 0006 与[验收矩阵](../planning/acceptance.md)经对照仍准确描述实现层级与未覆盖面，无需为文档收尾改写。产品架构、依赖、许可证、目标版本组合和阶段门槛没有变化。
 
 ## 验证事实与未完成项
 

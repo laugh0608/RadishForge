@@ -1,6 +1,6 @@
 # 2026-11-09 M0-S04 G19 草稿降权与撤权实测
 
-基线为 `5e6e39c34a3e46ddc75d2cc1ae6c3df0199bdd9e`。本机 OrbStack `orbstack` 批次 `rf-m0-local-45c704e8` 使用已缓存的 Gitea 28.2.0-rootless / PostgreSQL 18.6-bookworm、Linux arm64、Engine 29.8.2 / Compose 5.5.0。沿用固定镜像 Digest 和 `prepare --auth-profile`，回环 18443 / 19443，两套实例回读 Actions 关闭。API 使用 Python 3.9.6 与任务 CA，资源请求只携带对应 Bearer，无浏览器 Cookie。 [M0 本机入口](../../tests/contracts/m0/README.md) · [G19 源码核查](2026-11-09-m0-release-public-mechanisms.md#m0-g19--草稿权限)
+基线为 `5e6e39c34a3e46ddc75d2cc1ae6c3df0199bdd9e`。本机 OrbStack `orbstack` 批次 `rf-m0-local-45c704e8` 使用已缓存的 Gitea 28.2.0-rootless / PostgreSQL 18.6-bookworm、Linux arm64、Engine 29.8.2 / Compose 5.5.0。沿用固定镜像 Digest 和 `prepare --auth-profile`，回环 18443 / 19443，两套实例回读 Actions 关闭。API 使用 Python 3.9.6 与任务 CA，资源请求只携带对应 Bearer，无浏览器 Cookie。 [M0 本机入口](../../tests/contracts/gitea-upstream/README.md) · [G19 源码核查](2026-11-09-m0-release-public-mechanisms.md#m0-g19--草稿权限)
 
 管理员仅准备三个合成普通账号。Alice 创建个人私有仓库 `alice/private-fixture`（ID `1`），Bob 为普通协作者，Carol 为外部对照。Alice 持独立 `resource_read` 与 `release_write` 凭据。Bob 用同样两个用途分别授权，在基线前刷新一次后，按 `write → read → none` 切换角色并逐次回读。角色切换期间两枚 access token 均沿用原值，三个阶段的 introspection 均为 active，在线账号始终为 Bob，scope 保持原值。
 

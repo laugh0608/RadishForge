@@ -17,7 +17,7 @@ import (
 )
 
 func TestGiteaBindingProfileMatchesM0(t *testing.T) {
-	data, err := os.ReadFile("../../tests/contracts/m0/gitea-auth-profile.json")
+	data, err := os.ReadFile("../../tests/contracts/gitea-upstream/gitea-auth-profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}

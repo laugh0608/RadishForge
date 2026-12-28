@@ -1,12 +1,12 @@
 # 2026-11-09 M0-S04 固定版 Gitea REST 对照
 
-本批以 `10d451144f650f15916915ff8f6661cff15b5454` 为基线。用同一 Git 对象、Issue / PR 标记和 11 字节附件，对照已保存的 GitHub REST `2026-03-10` 参考结果。GitHub 侧证据覆盖仓库所有者和匿名请求。Gitea 侧由实例管理员建合成账号，普通所有者安装夹具、配置角色和创建 PR，仓库读取及 Issue / Release 用例使用实际普通角色。 [GitHub 参考](2026-11-09-m0-github-rest-reference.md) · [执行手册](../../tests/contracts/m0/compat/rest-runbook.md)
+本批以 `10d451144f650f15916915ff8f6661cff15b5454` 为基线。用同一 Git 对象、Issue / PR 标记和 11 字节附件，对照已保存的 GitHub REST `2026-03-10` 参考结果。GitHub 侧证据覆盖仓库所有者和匿名请求。Gitea 侧由实例管理员建合成账号，普通所有者安装夹具、配置角色和创建 PR，仓库读取及 Issue / Release 用例使用实际普通角色。 [GitHub 参考](2026-11-09-m0-github-rest-reference.md) · [执行手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md)
 
 ## 批次与复现
 
 使用 OrbStack `orbstack`、Engine 29.8.2、Compose 5.5.0、Linux arm64、Python 3.9.6 和 Git 2.54.0。固定 Gitea 28.2.0-rootless 镜像 Digest 为 `sha256:94807314454f6525994a3b76286ba12bc7e7f8cd14f61d9e67431767f8103306`，PostgreSQL 18.6-bookworm 为 `sha256:5c4783a8cc3f0074912164f94dfa1be4e043438f0f707cf968d7af9a0d31a2c8`。用已缓存镜像建立三个服务，总内存限额 2.75 GiB，仅回环 18443 / 19443，HTTP 和 Git 都显式信任本批 CA。资源和 IdP 实例均回读 Actions 关闭。
 
-按[契约入口](../../tests/contracts/m0/README.md#m0-s04-同源-rest-对照)运行 `prepare --auth-profile`、`up` 和 `m0_contracts.py --mode rest`。最终批次 `rf-m0-local-8d4e4f9a`，取证时间 20:27:39–20:27:43 CST，记录 175 条 HTTP 轨迹和 14 个命名结果。探针流程完成，G19 / G20 保留两条差异，退出 2。源码和夹具摘要为：
+按[契约入口](../../tests/contracts/gitea-upstream/README.md#m0-s04-同源-rest-对照)运行 `prepare --auth-profile`、`up` 和 `m0_contracts.py --mode rest`。最终批次 `rf-m0-local-8d4e4f9a`，取证时间 20:27:39–20:27:43 CST，记录 175 条 HTTP 轨迹和 14 个命名结果。探针流程完成，G19 / G20 保留两条差异，退出 2。源码和夹具摘要为：
 
 | 文件 | SHA-256 |
 | --- | --- |

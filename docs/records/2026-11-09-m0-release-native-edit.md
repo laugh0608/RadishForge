@@ -1,6 +1,6 @@
 # 2026-11-09 M0-S04 G20 原生草稿编辑实测
 
-基线为 `aa8556facedfb6bee7e16ecea5c24df0e99b8a6d`。在本机 OrbStack 批次 `rf-m0-local-aa4c3b65` 使用已缓存的 Gitea 28.2.0-rootless 和 PostgreSQL 18.6-bookworm。镜像 Digest、Compose 资源限制及回环端口沿用既有 M0 配置，两个 Gitea 实例均回读 Actions 关闭。API 使用 Python 3.9.6 与任务 CA。原生页面使用缓存的 Playwright CLI 0.1.22、Playwright 1.64.0-alpha-1790635538000 和 Chrome 156.0.8078.80，浏览器信任只配置本批服务证书的 SPKI，`ignoreHTTPSErrors=false`。 [本机验证入口](../../tests/contracts/m0/README.md)
+基线为 `aa8556facedfb6bee7e16ecea5c24df0e99b8a6d`。在本机 OrbStack 批次 `rf-m0-local-aa4c3b65` 使用已缓存的 Gitea 28.2.0-rootless 和 PostgreSQL 18.6-bookworm。镜像 Digest、Compose 资源限制及回环端口沿用既有 M0 配置，两个 Gitea 实例均回读 Actions 关闭。API 使用 Python 3.9.6 与任务 CA。原生页面使用缓存的 Playwright CLI 0.1.22、Playwright 1.64.0-alpha-1790635538000 和 Chrome 156.0.8078.80，浏览器信任只配置本批服务证书的 SPKI，`ignoreHTTPSErrors=false`。 [本机验证入口](../../tests/contracts/gitea-upstream/README.md)
 
 管理员仅准备合成账号。Alice 建立私有仓库 `alice/private-fixture`，赋予普通用户 Bob 仓库 `write` 权限，并通过协作者权限接口回读。Bob 持独立 `release_write` 授权创建 Tag、草稿和合成附件。网页用 Bob 的隔离会话，API 回读使用同一普通用户的独立 OAuth Bearer。浏览器登录由本地脚本读取临时密码，CLI 只载入本批会话。CLI 的代码执行环境无法从文件动态导入密码读取模块，因此改用同一缓存的 Playwright 登录浏览器生成会话，后续表单动作使用 CLI。
 

@@ -16,7 +16,7 @@ Gitea 28.2.0 的 Registry 使用独立 `/v2/token` 和 package Bearer，不能�
 
 ## 决定
 
-1. **包凭据与 OAuth 分开。** 四种既有 OAuth 组合不变，M0 Registry 配置单一来源为 [gitea-registry-profile.json](../../tests/contracts/m0/gitea-registry-profile.json)。正常包用途仅创建 `read:package` 或 `write:package` PAT，通过固定同源 `/v2/token` 交换 Registry Token；不申请 `all` / admin、不用账户密码直连 Registry 数据接口、不把 Release OAuth Bearer 当作 Registry Token。另有故意错误用途的 PAT 作负例，不进入正常组合。PAT 创建及实际 scope 回读与用户对象权限分别核对。
+1. **包凭据与 OAuth 分开。** 四种既有 OAuth 组合不变，M0 Registry 配置单一来源为 [gitea-registry-profile.json](../../tests/contracts/gitea-upstream/gitea-registry-profile.json)。正常包用途仅创建 `read:package` 或 `write:package` PAT，通过固定同源 `/v2/token` 交换 Registry Token；不申请 `all` / admin、不用账户密码直连 Registry 数据接口、不把 Release OAuth Bearer 当作 Registry Token。另有故意错误用途的 PAT 作负例，不进入正常组合。PAT 创建及实际 scope 回读与用户对象权限分别核对。
 2. **挑战参数不代替授权。** 严格核对 HTTPS realm、service、origin 与目标 namespace，拒绝未知 challenge / Location，不向任意地址发送秘密。实际读写边界依赖 PAT scope 和当前对象权限，不能把 Registry 的 pull 请求参数宣传为已签发只读 Token；本批 write PAT 即使请求 pull，仍可开启上传。
 3. **隐私按 package 所有者建模。** 私有组织对非成员、匿名和仅有仓库协作权的用户拒绝直接拉取；组织成员即使只有代码单元权限，也可能具有包读取基线，不能将 `repo.packages` 缺失解释为禁止读取。公开个人名下的包不因关联私有仓库而私有。受控制品流程必须核实实际所有者 / 组织可见性和直接 Registry 权限，不以 link、UI 隐藏或仓库权限替代；尚不承诺逐仓库隔离包权限。
 4. **分别记录权限撤销与凭据撤销。** 团队写权限降级、移出私有组织及禁用账号已阻止旧 Registry Token 的相应操作。删除 PAT 后，原 PAT 交换被拒绝，原 JWT 仍能读取和开启上传，并能换发具备同等已测能力的后继。每枚 JWT 声明 86400 秒，后继的声明到期时间从新签发时刻计算。后续产品本地撤销必须停止依赖操作并丢弃缓存凭据。真实到期和首版单凭据撤销要求仍待收口。 [G27 换发实测](../records/2026-11-09-m0-registry-bearer-reissue.md)

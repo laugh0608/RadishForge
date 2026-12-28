@@ -8,7 +8,7 @@ Runner 5.3.0、5.4.0、5.4.1、6.0.0、6.0.1 的发行说明同样未标出对�
 
 ## 固定模板的只读入口
 
-本批用独立工作流检验一个较小的承诺：指定 job 能读取一个合成私有仓库的 Issue 列表，其写请求停在入口。模板访问 `https://read.m0.test:3000/m0/issue-list`，入口仅允许这个精确地址的 GET，固定 Gitea 上游、方法、仓库和资源路径。读取沿用请求者的 job Token，入口校验上游 TLS，仅转交授权头，忽略客户端请求体。写者从独立网络使用自己的仓库权限做正向对照。[工作流](../../tests/contracts/m0/compat/m0-readgate-arm64.yml) · [入口配置](../../tests/contracts/m0/compat/arm64-readgate.conf)
+本批用独立工作流检验一个较小的承诺：指定 job 能读取一个合成私有仓库的 Issue 列表，其写请求停在入口。模板访问 `https://read.m0.test:3000/m0/issue-list`，入口仅允许这个精确地址的 GET，固定 Gitea 上游、方法、仓库和资源路径。读取沿用请求者的 job Token，入口校验上游 TLS，仅转交授权头，忽略客户端请求体。写者从独立网络使用自己的仓库权限做正向对照。[工作流](../../tests/contracts/gitea-upstream/compat/readgate-arm64.yml) · [入口配置](../../tests/contracts/gitea-upstream/compat/arm64-readgate.conf)
 
 Runner 控制连接与 job 分网，Gitea 和 PostgreSQL 另有数据库网。三张网均为 VM 内部网络。job 网到来宾的入站规则只接受入口地址的 TCP 3000，来自该网的转发被丢弃。入口日志只保存时刻、方法、本地与上游状态码。
 

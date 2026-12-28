@@ -21,8 +21,8 @@
 ## 代码与文档复核
 
 - 对照 PR 工作流、治理检查器和已归档的远端读回，在 Rulesets 专题补上实际生效的规则与来源，在本地检查说明与 DOC-01 统一两份根协作文件全文一致的要求。 [Rulesets](../governance/rulesets.md) · [工具索引](../../scripts/README.md) · [DOC-01](../planning/acceptance.md)
-- 按 G23 的入档提交复算探针记录的 14 份源码及配置摘要，全部匹配。对照共享 Release 附件上传与下载实现，在契约手册补上合成 JSON 文件名、客户端 HTTPS 来源和路径校验。 [请求与源码摘要](2026-11-24-m0-release-missing-target-results.json) · [附件契约](../../tests/contracts/m0/README.md#release-契约与附件)
-- 复算工具链、生命周期、arm64 镜像、权限原件、只读模板五份 YAML 和只读入口配置的 SHA-256，均与对应运行记录一致。构建与发布位置的独立读回记录具有相同 Manifest Digest，镜像内源码 SHA 与 Release 的 SHA 一致。在工具索引补上离线镜像校验器的输入和核对范围。 [Runner 操作单](../../tests/contracts/m0/compat/runner-runbook.md) · [镜像读回记录](2026-11-24-m0-arm64-image-release-results.json)
+- 按 G23 的入档提交复算探针记录的 14 份源码及配置摘要，全部匹配。对照共享 Release 附件上传与下载实现，在契约手册补上合成 JSON 文件名、客户端 HTTPS 来源和路径校验。 [请求与源码摘要](2026-11-24-m0-release-missing-target-results.json) · [附件契约](../../tests/contracts/gitea-upstream/README.md#release-契约与附件)
+- 复算工具链、生命周期、arm64 镜像、权限原件、只读模板五份 YAML 和只读入口配置的 SHA-256，均与对应运行记录一致。构建与发布位置的独立读回记录具有相同 Manifest Digest，镜像内源码 SHA 与 Release 的 SHA 一致。在工具索引补上离线镜像校验器的输入和核对范围。 [Runner 操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md) · [镜像读回记录](2026-11-24-m0-arm64-image-release-results.json)
 
 ## 收工与接续
 

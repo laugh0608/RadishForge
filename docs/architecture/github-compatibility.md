@@ -18,7 +18,7 @@ maintenance: normative
 
 每条记录包含：GitHub 文档 / REST API version、Gitea 和 Runner 精确版本、Action 仓库及 commit、运行平台、原始样例、改动 diff、预期 / 实际、证据、限制与负责人。状态限定为：待验证、直接兼容、需配置、需适配、不支持。只有原始行为验证通过才能标“直接兼容”；仅替换 endpoint / Token 的情况标“需配置”。
 
-M0 固定[首批对照样例](../../tests/contracts/m0/compat/README.md)和差异基线，M3 验收产品兼容范围。四份原始工作流固定六个 Action 提交，执行输入与通过条件随样例保存。
+M0 固定[首批对照样例](../../tests/contracts/gitea-upstream/compat/README.md)和差异基线，M3 验收产品兼容范围。四份原始工作流固定六个 Action 提交，执行输入与通过条件随样例保存。
 
 - **REST 与客户端**。2026-11-09 核对的 [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions)为 `2026-03-10` 与 `2022-11-28`。首批使用前者和 GitHub CLI `v2.96.0`，旧版保留独立 profile。仓库、Issue 和 Release 已取得 [GitHub 所有者与匿名参考](../records/2026-11-09-m0-github-rest-reference.md)、[所有者只读 PAT 写入及删除后拒绝](../records/2026-11-09-m0-github-owner-pat.md)与 [Gitea 同源普通角色对照](../records/2026-11-09-m0-gitea-rest-comparison.md)。GitHub 独立普通角色读写与撤权仍缺证据。
 - **运行与日志**。Gitea 专用 arm64 VM 的[生命周期夹具](../records/2026-11-24-m0-runner-lifecycle.md)中，分支和 Tag 各触发一个 run。轻量 Tag 的 run 省略 `head_branch`，按 Git ref、工作流 `path`、SHA 与日志核对。取消后重跑沿用同一 run，按 attempt 和 job ID 可分别读取原取消日志与新成功日志。顶层 `repository_id` 实测为 0，须用嵌套仓库 ID、全名及作用域路径核对归属。
@@ -30,10 +30,10 @@ M0 固定[首批对照样例](../../tests/contracts/m0/compat/README.md)和差�
 
 | 原件 | Gitea 28.2.0 / Runner 5.2.4 · Linux arm64 | COMP-01 尚缺的证据 |
 | --- | --- | --- |
-| `m0-toolchain.yml` | 原件通过私有 checkout、Go / Node / npm 版本断言和 marker 核对。Runner 标签绑定固定 arm64 job 镜像。 [运行记录](../records/2026-11-24-m0-runner-arm64.md) | 托管原生 amd64 中，Gitea 内层检出和 `setup-go` 成功，`setup-node` 失败，版本断言跳过。需补齐错误日志与原件成功结果，GitHub 参考端的原件运行亦待验证。 [托管 x64 日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
-| `m0-image.yml` | 已验证 Git 检出、rootless BuildKit、按 Digest 晋级和独立读者下载。arm64 夹具用 Git / buildctl 替换原件的 Action 步骤。 [夹具与原件的差别](../records/2026-11-24-m0-arm64-image-release.md) | 原件使用 `docker-container`，先明确独立 Docker daemon 接入边界，再在原生目标取证 checkout、login、setup-buildx 和 build-push，双端核对 Digest 与源码。 [组合核对](../records/2026-11-30-m0-first-support-combination.md#收口顺序) |
-| `m0-policy.yml` | job 权限验收失败。已核实仓库权限上限的继承与持久性，[关闭仓库 Actions 可拒绝手动派发](../records/2026-11-24-m0-actions-settings.md)。另一个固定模板通过[只读列表入口](../records/2026-11-24-m0-arm64-readgate.md)取得拒绝和零新增证据，首版已采纳该模板适配范围。固定版原生不支持环境审批。同组第二次派发自动取消活动 job 并成功结束。 [逐项结果](../records/2026-11-24-m0-arm64-actions-policy.md) | 原生 amd64、GitHub 普通身份和具备所选审批规则的参考环境 |
-| `m0-fork.yml` | 待验证。同仓 PR 与受控 fork PR 需要成对核对事件、审批设置及合成 canary 的可见性。 | 两端的私有仓库、获准的独立贡献者及配对 PR 记录 |
+| `toolchain.yml` | 原件通过私有 checkout、Go / Node / npm 版本断言和 marker 核对。Runner 标签绑定固定 arm64 job 镜像。 [运行记录](../records/2026-11-24-m0-runner-arm64.md) | 托管原生 amd64 中，Gitea 内层检出和 `setup-go` 成功，`setup-node` 失败，版本断言跳过。需补齐错误日志与原件成功结果，GitHub 参考端的原件运行亦待验证。 [托管 x64 日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
+| `image.yml` | 已验证 Git 检出、rootless BuildKit、按 Digest 晋级和独立读者下载。arm64 夹具用 Git / buildctl 替换原件的 Action 步骤。 [夹具与原件的差别](../records/2026-11-24-m0-arm64-image-release.md) | 原件使用 `docker-container`，先明确独立 Docker daemon 接入边界，再在原生目标取证 checkout、login、setup-buildx 和 build-push，双端核对 Digest 与源码。 [组合核对](../records/2026-11-30-m0-first-support-combination.md#收口顺序) |
+| `policy.yml` | job 权限验收失败。已核实仓库权限上限的继承与持久性，[关闭仓库 Actions 可拒绝手动派发](../records/2026-11-24-m0-actions-settings.md)。另一个固定模板通过[只读列表入口](../records/2026-11-24-m0-arm64-readgate.md)取得拒绝和零新增证据，首版已采纳该模板适配范围。固定版原生不支持环境审批。同组第二次派发自动取消活动 job 并成功结束。 [逐项结果](../records/2026-11-24-m0-arm64-actions-policy.md) | 原生 amd64、GitHub 普通身份和具备所选审批规则的参考环境 |
+| `fork.yml` | 待验证。同仓 PR 与受控 fork PR 需要成对核对事件、审批设置及合成 canary 的可见性。 | 两端的私有仓库、获准的独立贡献者及配对 PR 记录 |
 
 ### 首版受控模板与环境审批边界
 
@@ -43,7 +43,7 @@ M0 固定[首批对照样例](../../tests/contracts/m0/compat/README.md)和差�
 
 ### 按能力验收
 
-“入选”指进入[原始样例对照](../../tests/contracts/m0/compat/README.md#工作流样例)，通过条件限固定的输入、角色、版本和平台。M3-03 / COMP-01 记录逐项行为与改动，COMP-02 对选中路径的关键权限负例单独验收。
+“入选”指进入[原始样例对照](../../tests/contracts/gitea-upstream/compat/README.md#工作流样例)，通过条件限固定的输入、角色、版本和平台。M3-03 / COMP-01 记录逐项行为与改动，COMP-02 对选中路径的关键权限负例单独验收。
 
 | 能力 | 首批范围 | 证据与待验项 |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ M0 固定[首批对照样例](../../tests/contracts/m0/compat/README.md)和差�
 | 镜像构建 | 入选 `docker/login-action`、`setup-buildx-action` 与 `build-push-action` | 原件待验。arm64 替代夹具仅证明该组合下的构建、源码与 Digest 读回 |
 | 权限、审批和并发 | 入选 `permissions`、`environment`、`concurrency` 及 fork PR 的 Token 与秘密隔离 | 只读 job 的权限验收断言失败，同组取消有 arm64 证据，fork 仍待成对验证。原生环境审批不支持 |
 | 受控模板 | 需适配，仅限[单一私有 Issue 列表](#首版受控模板与环境审批边界) | arm64 手动派发已有准入证据。产品对不支持的审批依赖须明确拒绝并验证零上游派发 |
-| Release 附件与 Actions 日志 | 入选[独立 REST 样例](../../tests/contracts/m0/compat/README.md#rest-与客户端样例)，归 M3-04 / COMP-03 | 分别核对附件字节、日志下载权限与跳转目标。客户端调用和双端拒绝仍须对照 |
+| Release 附件与 Actions 日志 | 入选[独立 REST 样例](../../tests/contracts/gitea-upstream/compat/README.md#rest-与客户端样例)，归 M3-04 / COMP-03 | 分别核对附件字节、日志下载权限与跳转目标。客户端调用和双端拒绝仍须对照 |
 | 缓存、通用制品与复用 | 首批未选中，后置 cache、`upload-artifact` / `download-artifact`、复用工作流 | 后续独立验证版本协议、下载权限、保留期和输入 / 秘密传递。附件或日志下载不能证明通用制品协议可用 |
 | 扩展检出与身份 | 首批未选中，后置 submodule、LFS 与工作负载 OIDC | 后续另验检出权限、id-token 请求、issuer / audience / subject 与目标云信任 |
 

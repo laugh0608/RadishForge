@@ -45,6 +45,9 @@ esac
         sizes = self.work / '.radish-size/check.sh'
         sizes.parent.mkdir()
         sizes.write_text('test "$1" = --pre-push || exit 2\ncat\nexit "${MOCK_SIZE_RC:-0}"\n')
+        layouts = self.work / '.radish-layout/check.sh'
+        layouts.parent.mkdir()
+        layouts.write_text('test "$1" = --pre-push || exit 2\ncat\nexit "${MOCK_LAYOUT_RC:-0}"\n')
 
     def commit_message(self, content):
         message = self.work / 'message'
@@ -112,6 +115,7 @@ esac
         result = self.pre_push(refs)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('尚未包含最新', result.stderr)
-        self.assertEqual(result.stdout, refs + refs)
+        self.assertEqual(result.stdout, refs + refs + refs)
         self.assertEqual(self.pre_push('', MOCK_ASSET_RC='3').returncode, 3)
         self.assertEqual(self.pre_push('', MOCK_SIZE_RC='4').returncode, 4)
+        self.assertEqual(self.pre_push('', MOCK_LAYOUT_RC='5').returncode, 5)

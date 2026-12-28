@@ -10,8 +10,8 @@
 
 ## 已落地的配置与边界
 
-- [gitea-auth-profile.json](../../tests/contracts/m0/gitea-auth-profile.json)是 M0 单一配置来源：`identity`、`resource_read`、`issue_write` 三种完整组合、各自 issuer 和 confidential client / 精确 callback / 不跳过首次同意设置。
-- [m0_scope.py](../../scripts/m0_scope.py)先校验用途、issuer 和完整集合，再允许应用注册 / 授权 / 刷新。默认 OIDC、未知 scope、all、缺 public-only、额外 admin、只读换写入、错误 issuer、空 scope 的八种用例均在联网前拒绝；另有纯本地重复 / 格式和权限组测试。
+- [gitea-auth-profile.json](../../tests/contracts/gitea-upstream/gitea-auth-profile.json)是 M0 单一配置来源：`identity`、`resource_read`、`issue_write` 三种完整组合、各自 issuer 和 confidential client / 精确 callback / 不跳过首次同意设置。
+- [m0_scope.py](../../scripts/upstream-contracts/scope.py)先校验用途、issuer 和完整集合，再允许应用注册 / 授权 / 刷新。默认 OIDC、未知 scope、all、缺 public-only、额外 admin、只读换写入、错误 issuer、空 scope 的八种用例均在联网前拒绝；另有纯本地重复 / 格式和权限组测试。
 - 实际登记设置通过公开 API 回读；实际 scope 通过带客户端认证的 introspection 核对，不能仅凭请求字符串宣称已限制。新凭据还须是有效 metadata，并经 `/api/v1/user` 读取有效账号且 ID 与 subject 一致。刷新不接受增加 scope，资源权限始终由真实上游用户决定。
 - 本批对新隔离实例显式开启 refresh 单次使用，access token 30 秒 / refresh token 1 小时、关闭默认应用。短 TTL 仅用于等待真实过期；无系统时钟修改，没有将其设为产品默认值。
 - API 传输已改为无 cookie，只携带每次指定的 Basic / Bearer；原生登录 / 同意步骤有独立 CookieJar。避免管理员 / 普通用户或浏览器会话干扰 API 权限结果；最终整批已按该方式重跑。
