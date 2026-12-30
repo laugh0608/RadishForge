@@ -111,7 +111,7 @@ func (reader repositoryReader) issueList(ctx context.Context, repo upstreamRepos
 	if err != nil {
 		return IssuePage{}, err
 	}
-	return IssuePage{Repository: reader.view(current), Items: items, HasMore: hasMore}, reader.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, reader, IssuePage{Repository: reader.view(current), Items: items, HasMore: hasMore})
 }
 
 func (s *RepositorySession) ReadIssue(ctx context.Context, instance string, id, number int64) (IssueDetail, error) {
@@ -169,7 +169,7 @@ func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamReposito
 	if result.EditRevision != "" {
 		result.ContentVersion = strconv.FormatInt(*issue.ContentVersion, 10)
 	}
-	return result, r.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, r, result)
 }
 
 func (r repositoryReader) issueURL(repo upstreamRepository, number int64) string {
@@ -189,9 +189,6 @@ func (s *RepositorySession) openIssueRepository(ctx context.Context, instance st
 }
 
 func (r repositoryReader) readIssueJSON(ctx context.Context, repo upstreamRepository, suffix string, result any) error {
-	if err := r.checkCurrent(ctx); err != nil {
-		return err
-	}
 	err := r.get(ctx, "/api/v1/repos/"+repo.FullName+"/issues"+suffix, result)
 	if errors.Is(err, giteaHTTPDenial(http.StatusForbidden)) {
 		return ErrRepositoryUnavailable

@@ -60,7 +60,7 @@ func (r repositoryReader) issueMilestones(ctx context.Context, repo upstreamRepo
 	if _, err := r.confirmRepository(ctx, repo); err != nil {
 		return IssueMilestones{}, err
 	}
-	return view, r.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, r, view)
 }
 
 // Only an explicit null proves that there is no current milestone.

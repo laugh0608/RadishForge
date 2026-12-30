@@ -59,7 +59,7 @@ func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamReposito
 	if _, err := r.confirmRepository(ctx, repo); err != nil {
 		return IssueLabels{}, err
 	}
-	return view, r.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, r, view)
 }
 
 func (i upstreamIssue) labelView(catalog map[int64]string) (IssueLabels, error) {

@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { readProjectRepository } from './api/generated';
-import type { ProjectItem, ProjectRepositoryCode } from './api/generated';
+import type { ProjectItem } from './api/generated';
+import { finishCodeRead, initialQuery, startCodeRead } from './repositoryReadState';
+import type { CodeQuery, CodeRead, CodeResult } from './repositoryReadState';
 
 const views = {
   files: '文件',
   branches: '分支',
   tags: 'Tag',
   commits: '提交',
-} as const;
-
-type View = keyof typeof views;
-type Query = { view: View; path: string; ref: string; page: number };
-type Result = { data: ProjectRepositoryCode } | { error: number };
-
-const initialQuery: Query = { view: 'files', path: '', ref: '', page: 1 };
+} satisfies Record<CodeQuery['view'], string>;
 
 function codeError(code: number) {
   if (code === 401) return '工作台会话已失效，请重新登录。';
@@ -24,29 +20,28 @@ function codeError(code: number) {
 }
 
 export function RepositoryBrowser({ projectID, component }: { projectID: string; component: ProjectItem }) {
-  const [query, setQuery] = useState<Query>(initialQuery);
-  const [result, setResult] = useState<Result | null>(null);
-  const [recheck, setRecheck] = useState(0);
+  const [{ query, result }, setRead] = useState<CodeRead>(() => startCodeRead(initialQuery));
 
   useEffect(() => {
+    if (result) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
     const ref = query.view === 'files' || query.view === 'commits' ? query.ref || undefined : undefined;
+    function finish(outcome: CodeResult) {
+      if (!controller.signal.aborted) setRead(current => finishCodeRead(current, query, outcome));
+    }
     void readProjectRepository({
       baseUrl: window.location.origin, redirect: 'error', signal,
       path: { project_id: projectID, component_id: component.id },
       query: { view: query.view, path: query.path || undefined, ref, page: query.page },
     }).then(({ data, response }) => {
-      if (!controller.signal.aborted) setResult(data ? { data } : { error: response?.status ?? 503 });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ error: 503 });
-    });
+      finish(data ? { data } : { error: response?.status ?? 503 });
+    }).catch(() => finish({ error: 503 }));
     return () => controller.abort();
-  }, [component.id, projectID, query, recheck]);
+  }, [component.id, projectID, query, result]);
 
-  function navigate(next: Query) {
-    setResult(null);
-    setQuery(next);
+  function navigate(next: CodeQuery) {
+    setRead(startCodeRead(next));
   }
 
   const data = result && 'data' in result ? result.data : null;
@@ -62,19 +57,19 @@ export function RepositoryBrowser({ projectID, component }: { projectID: string;
         </p>
       ) : null}
       <div className="workbench-controls" role="group" aria-label="仓库视图">
-        {(Object.keys(views) as View[]).map((view) => (
+        {(Object.keys(views) as CodeQuery['view'][]).map((view) => (
           <button key={view} type="button" aria-pressed={view === query.view}
             onClick={() => navigate({ ...query, view, path: '', page: 1 })}>{views[view]}</button>
         ))}
-        <button type="button" onClick={() => { setResult(null); setRecheck((value) => value + 1); }}>重新检查仓库</button>
+        <button type="button" onClick={() => navigate(query)}>重新检查仓库</button>
       </div>
-      {query.ref ? (
+      {data && query.ref ? (
         <div className="revision-selection">
           <span>修订 <code>{query.ref}</code></span>
           <button type="button" onClick={() => navigate({ ...initialQuery, view: query.view })}>回到默认分支</button>
         </div>
       ) : null}
-      {query.path ? (
+      {data && query.path ? (
         <div className="revision-selection">
           <span>{query.path}</span>
           <button type="button" onClick={() => navigate({ ...query, path: parent })}>返回上级</button>

@@ -71,8 +71,7 @@ func (s *RepositorySession) openReader(ctx context.Context) (repositoryReader, e
 	if err != nil {
 		return repositoryReader{}, err
 	}
-	reader := repositoryReader{session: s, access: access, revision: revision}
-	return reader, reader.checkCurrent(ctx)
+	return repositoryReader{session: s, access: access, revision: revision}, nil
 }
 
 func (r repositoryReader) checkCurrent(ctx context.Context) error {
@@ -87,7 +86,22 @@ func (r repositoryReader) checkCurrent(ctx context.Context) error {
 	return err
 }
 
+// If a grant changed during the last GET, discard the assembled result before
+// it can reach a caller, including internal callers outside the HTTP handlers.
+func verifiedRepositoryResult[T any](ctx context.Context, r repositoryReader, result T) (T, error) {
+	if err := r.checkCurrent(ctx); err != nil {
+		var zero T
+		return zero, err
+	}
+	return result, nil
+}
+
 func (r repositoryReader) get(ctx context.Context, path string, result any) error {
+	// A previous upstream call may have outlived this grant. Check even for
+	// follow-up requests such as resolving the repository ID a second time.
+	if err := r.checkCurrent(ctx); err != nil {
+		return err
+	}
 	err := r.session.grants.authorization.upstream.readJSON(ctx, http.MethodGet, path, nil, r.access, result)
 	if errors.Is(err, giteaHTTPDenial(http.StatusUnauthorized)) {
 		return r.invalidateGrant(ctx, err)
@@ -188,7 +202,7 @@ func (s *RepositorySession) LookupRepository(ctx context.Context, owner, name st
 	if !strings.EqualFold(repo.FullName, owner+"/"+name) {
 		return Repository{}, ErrRepositoryUnavailable
 	}
-	return reader.view(repo), reader.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, reader, reader.view(repo))
 }
 
 func WriteRepositoryError(w http.ResponseWriter, err error) {

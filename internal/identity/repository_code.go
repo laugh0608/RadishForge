@@ -79,7 +79,7 @@ func (s *RepositorySession) ReadCode(ctx context.Context, instance string, id in
 			return CodeResult{}, err
 		}
 	}
-	return view, reader.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, reader, view)
 }
 
 func (q CodeQuery) valid() bool {
@@ -115,9 +115,6 @@ func validCodePath(path string) bool {
 }
 
 func (r repositoryReader) readCode(ctx context.Context, repo upstreamRepository, q CodeQuery, result *CodeResult) error {
-	if err := r.checkCurrent(ctx); err != nil {
-		return err
-	}
 	path := "/api/v1/repos/" + repo.FullName
 	var err error
 	if q.View == "files" {

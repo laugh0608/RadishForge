@@ -54,6 +54,7 @@ func TestIssueListFilters(t *testing.T) {
 		{"malformed labels", errProviderUnavailable, 0},
 		{"access revoked", ErrRepositoryUnavailable, 1},
 		{"grant lost", errResourceChanged, 1},
+		{"grant lost during confirmation", errResourceChanged, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			grant := new(stateTestGrant)
@@ -65,6 +66,9 @@ func TestIssueListFilters(t *testing.T) {
 				}
 				switch r.URL.Path {
 				case "/api/v1/repositories/9":
+					if tc.name == "grant lost during confirmation" {
+						grant.allowed.Store(false)
+					}
 					io.WriteString(w, `{"id":9,"full_name":"owner/work","private":true,"has_issues":true}`)
 				case repo + "/labels":
 					if r.URL.Query().Get("page") == "2" || tc.name == "label gone" {
@@ -157,7 +161,7 @@ func TestIssueListFilters(t *testing.T) {
 			if !errors.Is(err, tc.want) || pages.Load() != tc.pages {
 				t.Fatalf("got %v and %d list requests, want %v and %d", err, pages.Load(), tc.want, tc.pages)
 			}
-			if err != nil && (result.Items != nil || result.HasMore) {
+			if err != nil && (result.Items != nil || result.HasMore || result.Repository.ID != "") {
 				t.Fatal("unverified page returned")
 			}
 			if tc.name == "combined with next page" && (len(result.Items) != 20 || !result.HasMore) {

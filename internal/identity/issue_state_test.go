@@ -106,6 +106,7 @@ func TestIssueStatePatchReadback(t *testing.T) {
 		{"replaced issue", `"id":12`, true, "unconfirmed"},
 		{"PR number", `"id":11,"pull_request":{}`, true, "unconfirmed"},
 		{"lost grant after write", `"id":11`, false, "unconfirmed"},
+		{"lost grant during readback", `"id":11`, true, "unconfirmed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			grant := new(stateTestGrant)
@@ -113,6 +114,9 @@ func TestIssueStatePatchReadback(t *testing.T) {
 			var patches atomic.Int32
 			const repo = "/api/v1/repos/owner/project"
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !grant.allowed.Load() {
+					t.Error("issued another upstream request after grant loss")
+				}
 				if r.Header.Get("Authorization") != "Bearer synthetic-writer" {
 					t.Error("missing user token")
 				}
@@ -128,6 +132,9 @@ func TestIssueStatePatchReadback(t *testing.T) {
 					grant.allowed.Store(tc.allowed)
 					w.WriteHeader(http.StatusCreated)
 				case "GET " + repo + "/issues/3":
+					if tc.name == "lost grant during readback" {
+						grant.allowed.Store(false)
+					}
 					fmt.Fprintf(w, `{%s,"number":3,"title":"new title","body":"","state":"closed","repository":{"id":9}}`, tc.readback)
 				default:
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)

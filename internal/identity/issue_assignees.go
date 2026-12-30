@@ -37,9 +37,6 @@ func (s *RepositorySession) ReadIssueAssignees(ctx context.Context, instance str
 }
 
 func (r repositoryReader) assigneeCatalog(ctx context.Context, repo upstreamRepository) ([]upstreamAssignee, error) {
-	if err := r.checkCurrent(ctx); err != nil {
-		return nil, err
-	}
 	// Gitea 28.2.0 exposes this repository directory as a single array.
 	var users []upstreamAssignee
 	err := r.get(ctx, "/api/v1/repos/"+repo.FullName+"/assignees", &users)
@@ -67,7 +64,7 @@ func (r repositoryReader) issueAssignees(ctx context.Context, repo upstreamRepos
 	if _, err := r.confirmRepository(ctx, repo); err != nil {
 		return IssueAssignees{}, err
 	}
-	return view, r.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, r, view)
 }
 
 func (i upstreamIssue) assigneeView(users []upstreamAssignee) (IssueAssignees, error) {

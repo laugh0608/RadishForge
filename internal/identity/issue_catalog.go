@@ -12,9 +12,6 @@ func readIssueCatalog[T any](ctx context.Context, r repositoryReader, repo upstr
 	// Continue to an empty page even if the server clamps the requested limit.
 	const limit, maxPages = 50, 20
 	for page := 1; ; page++ {
-		if err := r.checkCurrent(ctx); err != nil {
-			return err
-		}
 		query.Set("limit", strconv.Itoa(limit))
 		query.Set("page", strconv.Itoa(page))
 		path := "/api/v1/repos/" + repo.FullName + "/" + resource + "?" + query.Encode()

@@ -6,6 +6,7 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -271,10 +272,12 @@ VALUES ($1, 'alice', $2, $3, 10, 'alice')`, service.issuer, forge.instanceID, is
 			t.Fatalf("expected HTTP %d, got %d: %s", status, response.Code, response.Body.String())
 		}
 	}
-	begin := func(code string) string {
+	begin := func(t *testing.T, code string) string {
 		t.Helper()
 		res := request("POST", resourcePath+"/start")
-		expect(res, 303)
+		if res.Code != http.StatusSeeOther {
+			t.Fatalf("start authorization: HTTP %d", res.Code)
+		}
 		location, err := url.Parse(res.Header().Get("Location"))
 		if err != nil || location.Query().Get("client_id") != clientID ||
 			location.Query().Get("scope") != strings.Join(resourceScopes[:], " ") ||
@@ -288,11 +291,11 @@ VALUES ($1, 'alice', $2, $3, 10, 'alice')`, service.issuer, forge.instanceID, is
 	expect(makeRequest(app, "POST", resourcePath+"/start", "http://other.invalid", cookies), 403)
 	for _, mode := range []int32{1, 2} {
 		grantMode.Store(mode)
-		expect(request("GET", begin("invalid")), 403)
+		expect(request("GET", begin(t, "invalid")), 403)
 		expect(request("GET", repoPath), 409)
 	}
 	grantMode.Store(0)
-	callback := begin("accepted")
+	callback := begin(t, "accepted")
 	expect(request("GET", callback), 303)
 	expect(request("GET", callback), 400)
 	repo := request("GET", repoPath)
@@ -325,7 +328,7 @@ SET access_expires_at = statement_timestamp() WHERE workbench_issuer = $1`, serv
 	}
 	parallel := request("GET", repoPath)
 	stopped := request("POST", resourcePath+"/stop")
-	replacement := request("GET", begin("replacement"))
+	replacement := request("GET", begin(t, "replacement"))
 	close(releaseRefresh)
 	expect(parallel, 409)
 	expect(stopped, 303)
@@ -339,7 +342,7 @@ SET access_expires_at = statement_timestamp() WHERE workbench_issuer = $1`, serv
 		t.Fatal("a concurrent or unknown refresh was replayed")
 	}
 	expect(request("POST", resourcePath+"/stop"), 303)
-	held := begin("held")
+	held := begin(t, "held")
 	go func() { response <- request("GET", held) }()
 	select {
 	case <-callbackStarted:
@@ -367,5 +370,75 @@ SET access_expires_at = statement_timestamp() WHERE workbench_issuer = $1`, serv
 WHERE workbench_issuer = $1`, service.issuer).Scan(&deleted)
 	if err != nil || !deleted {
 		t.Fatal("stopped authorization retained stored credentials or could not be inspected")
+	}
+
+	testCodeReadStop(t, &restarted, mux, app, cookies, func(t *testing.T) {
+		if res := request("GET", begin(t, "resume-code")); res.Code != http.StatusSeeOther {
+			t.Fatalf("resume authorization: HTTP %d", res.Code)
+		}
+	})
+}
+
+func testCodeReadStop(t *testing.T, service *Service, upstream *http.ServeMux, app http.Handler, cookies []*http.Cookie, resume func(*testing.T)) {
+	// Finish the local stop inside a chosen upstream GET, before its successful
+	// response reaches the reader. No timer or artificial network delay needed.
+	var calls, stopAt atomic.Int32
+	respond := func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer access-10" {
+			t.Error("code read did not use the user's grant")
+		}
+		if calls.Add(1) == stopAt.Load() {
+			res := makeRequest(app, "POST", resourcePath+"/stop", testOrigin, cookies)
+			if res.Code != http.StatusSeeOther {
+				t.Errorf("stop during read: HTTP %d", res.Code)
+			}
+		}
+		if r.URL.Path == "/api/v1/repositories/49" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": 49, "full_name": "alice/sample", "private": true})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"path": "private.txt", "type": "file", "size": 4, "encoding": "base64", "content": "dGVzdA==",
+		})
+	}
+	upstream.HandleFunc("GET /api/v1/repositories/49", respond)
+	upstream.HandleFunc("GET /api/v1/repos/alice/sample/contents/private.txt", respond)
+	req := httptest.NewRequest("GET", testOrigin+"/", nil)
+	req.AddCookie(cookies[0])
+	session := service.OpenRepositorySession(t.Context(), httptest.NewRecorder(), req)
+	if session == nil {
+		t.Fatal("missing repository session")
+	}
+	read := func() (CodeResult, error) {
+		return session.ReadCode(t.Context(), session.InstanceID(), 49, CodeQuery{View: "files", Path: "private.txt", Page: 1})
+	}
+	for _, tc := range []struct {
+		name string
+		stop int32
+	}{
+		{"stop during file read", 2},
+		{"stop during repository confirmation", 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resume(t)
+			calls.Store(0)
+			stopAt.Store(tc.stop)
+			for _, phase := range []string{"in-flight", "after stop"} {
+				view, err := read()
+				if !errors.Is(err, errResourceChanged) || view.File != nil || view.Repository.ID != "" {
+					t.Errorf("%s: expected a rejected read with no repository or file, got err=%v", phase, err)
+				}
+				if got := calls.Load(); got != tc.stop {
+					t.Errorf("%s: got %d upstream calls, want %d", phase, got, tc.stop)
+				}
+			}
+		})
+	}
+	resume(t)
+	calls.Store(0)
+	stopAt.Store(0)
+	view, err := read()
+	if err != nil || calls.Load() != 3 || view.File == nil || view.File.Text == nil || *view.File.Text != "test" {
+		t.Fatal("fresh authorization did not restore the verified code read")
 	}
 }

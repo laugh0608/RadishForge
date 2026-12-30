@@ -4,27 +4,23 @@ maintenance: living
 
 # 当前状态
 
-**下次先补验 [M1-04 事件与对账](#m1-04-接续事项)的恢复状态。** 这一步只需隔离 PostgreSQL。M2-01 与 [M2-02](#m2-02-接续事项) 已按各自交付范围完成。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
+**下一步先补 [M1-02 真实失权验收](#m1-02-接续事项)。** [M1-04 单分支对账](#m1-04-接续事项)、M2-01 与 [M2-02](#m2-02-接续事项) 已按各自范围完成。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
 
-- **交接基线**　[12 月 21 日提交回顾](../records/2026-12-21-day-review.md)核对到 `e49519b`。工作台修复至 `5174974`，对账修复至 `0069439`，新增测试至 `9b1dafa`。这些变更均在 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 回流之后，超出该次托管检查范围。[架构与进度图](../architecture/architecture-map.html)
-- **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有分项证据。[缓存和后台失权](#m1-02-接续事项)仍待验收。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要单独排期。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 7 日回顾](../records/2026-12-07-day-review.md)
+- **交接基线**　12 月 30 日以 `6771e03` 完成[事件恢复补验](../records/2026-12-30-m1-event-recovery.md)。同日[授权停用修复](../records/2026-12-30-m1-access-review.md)通过隔离库、受控上游和无头浏览器合成回归。两批均超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
+- **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有分项证据。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要尚未实现。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
 
-1. **补验 M1-04。** 获准使用隔离库后，按[接续事项](#m1-04-接续事项)核对重查前后的任务历史，再评审单分支 EVENT-01。
-2. **复核已接入的 M1-02 消费方。** 等待隔离库条件时也可先做[只读盘点](#m1-02-接续事项)，确定仍需实测的缓存和后台作业。M1-03 只读 PR 摘要单独排期。
+1. **补验 M1-02。** 按[接续事项](#m1-02-接续事项)分别核对普通协作者的私库页面与独立后台账号的排队作业，不混用两种身份的结果。
+2. **准备 M1-03 只读 PR 摘要。** [最小范围](../architecture/workbench-and-issues.md#pr-summary)已列出。先核对固定版 PR 单元权限、响应及分页，确认读取合同再实施。
 3. **按独立条件补 M0 证据。** [独立身份与目标仓库](../records/2026-11-17-m0-rest-evidence-review.md)获准后补 GitHub 普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。Linux / Windows 宿主兼容与 [amd64 工具链复测](../planning/m0-validation.md#下批建议)仍放在发布准备期。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
 ### M1-04 接续事项
 
-[12 月 7 日实测](../records/2026-12-07-m1-gitea-event-reconciliation.md)覆盖漏投补查和失权停止。[12 月 21 日复核](../records/2026-12-21-m1-event-review.md)确认数据库提交前不应答、重复投递不增排、乱序通知以当前分支为准、处理中断后按租约接管。第四次尝试期间收到新通知，随后读取失败或租约耗尽，这两种情况已在隔离库验证，未与真实 Gitea 联合复测。
-
-1. **准备。** 上次环境已清理。核对当前候选相对 `9b1dafa` 的事件代码和迁移差异。获准后使用已迁移的隔离 `rf_events_test`，按[事件验证入口](../development/validation.md#事件与对账)配置两个角色的连接文件。此次补验无需启动 Gitea、浏览器或 Runner。
-2. **执行。** 运行 `go test -mod=readonly -race -count=1 -v ./internal/events`。核对 `TestEventQueuePostgres` 与 `TestRescanAtAttemptLimitPostgres`，后者的 `upstream_http_404`、`lease_expired` 两个子用例都须实际执行。
-3. **判定。** 重查时应同时看到旧任务失败和新任务租约。新任务成功后租约清空，旧任务 ID、完成时间与失败原因不变，重复投递不再排队。跳过、失败或记录不符时保留待验收。通过后将本次结果与已有真实上游证据分列，复核 [EVENT-01](../planning/acceptance.md) 并同步任务、记录和图。构建、发布、部署另验。
+**单分支 EVENT-01 已完成。** [真实上游](../records/2026-12-07-m1-gitea-event-reconciliation.md)与[故障注入](../records/2026-12-21-m1-event-review.md)覆盖投递、去重、漏投、乱序、失权和中断接管。[12 月 30 日补验](../records/2026-12-30-m1-event-recovery.md)确认末次读取失败或租约耗尽时，旧失败记录与新租约并存，恢复后历史不变。两种末次故障仅在隔离库注入。队列或迁移变化时按[事件验证入口](../development/validation.md#事件与对账)复验，构建、发布和部署另验。
 
 ### M2-02 接续事项
 
@@ -44,7 +40,10 @@ M2-01 已在 `163d2a5` 完成。OpenAPI 按职责拆分，客户端仍从[同一
 
 ### M1-02 接续事项
 
-建议先按[身份与访问](../architecture/identity-access.md#资源只读授权与本地停用)逐项列出已使用私有数据的页面与后台任务，核对执行身份、授权停用时点、旧视图清除及迟到结果处理。将 Issue 页面失权实测与使用独立只读身份的分支对账分开记录。对尚未实现的消费者，在首次接入时按 [IAM-02](../planning/acceptance.md) 补验。
+[已接入路径复核](../records/2026-12-30-m1-access-review.md)已覆盖读取中途停用、Issue 写后回查失权和代码页清除。下次获准使用隔离 Gitea、PostgreSQL 与浏览器后，固定同一候选及合成私库，按 [IAM-02](../planning/acceptance.md) 补两项真实权限证据。
+
+- **工作台用户**　普通协作者选定修订、打开文件，所有者撤掉其仓库权限。重新检查后确认正文、路径、SHA 和跳转全部隐藏，断网重试不携带旧位置。恢复权限后须重新读取。另核本地停用后拒绝新读，区分上游撤权与工作台停用。[验证方法](../development/validation.md#私有代码读取与停用)
+- **独立后台身份**　记录最近成功观测，先排队再移除对账账号只读权限，随后让任务执行。核对不能取得新观测、无其他身份代读、失败可诊断，恢复后由新任务重新对账。独立身份不随工作台用户解绑而撤销。新消费者首次接入时另验。
 
 1. 2026-12-07 所有者确认保留标准 OIDC 会话合同，Radish 发行方联测后置；已实测两套合成发行方与同主体同邮箱身份隔离。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)
 2. 显式账号解绑已验，覆盖本地授权清除、私有读取拒绝及解绑后重新授权；完整 IAM-02 缓存与后台作业失权随相应能力继续验证，G06 公开单用户撤销接口缺口保留。[解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [撤销时序](../records/2026-11-17-m0-oauth-revocation-timing-review.md)

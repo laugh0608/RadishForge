@@ -70,7 +70,7 @@ func (s *RepositorySession) OpenIssueWriter(ctx context.Context, instance string
 	if !repo.IssuesEnabled {
 		return IssueWriter{}, ErrRepositoryUnavailable
 	}
-	return IssueWriter{reader, repo}, reader.checkCurrent(ctx)
+	return verifiedRepositoryResult(ctx, reader, IssueWriter{reader, repo})
 }
 
 func (w IssueWriter) Create(ctx context.Context, draft IssueDraft) (int64, error) {
