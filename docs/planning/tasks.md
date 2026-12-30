@@ -46,4 +46,4 @@ maintenance: living
 
 <a id="2026-11-10-收口接续"></a>
 
-M0 收口沿用[四批计划](m0-validation.md#closeout-batches)与[六项出口](acceptance.md#m0-exit)。每项执行后把结果留在 records，本表引用代表性证据，其他分项见[专题索引](topics.md)。下一步与授权停止线见[当前状态](../status/current.md)。
+[12 月 30 日出口与交接复核](../records/2026-12-30-m0-exit-m1-handoff.md)保留 M0 四项进行中。先补 M0-04 普通角色与兼容结论，再合并 M0-01 至 M0-04 的证据，按[六项出口](acceptance.md#m0-exit)评审支持组合。M1、M2 已完成任务保留原验收范围。分项见[专题索引](topics.md)，下一步与授权停止线见[当前状态](../status/current.md)。

@@ -4,16 +4,19 @@ maintenance: living
 
 # 当前状态
 
-**下一步按 [M0 六项出口](../planning/acceptance.md#m0-exit)复核交接条件。** M1-01 至 M1-04、M2-01 和 M2-02 已按[任务表](../planning/tasks.md)各自范围完成。M0 正式出口、M1 与 M2 晋级仍待评审。[M3-01 开工条件](#m3-01-entry)未齐。
+**[12 月 30 日复核](../records/2026-12-30-m0-exit-m1-handoff.md)后，M0 暂不通过。** [六项出口](../planning/acceptance.md#m0-exit)中，第 4 项缺 GitHub 普通角色对照与首批兼容结论，第 1 项仍待冻结支持组合。M1 四项与 M2 两项已按[任务表](../planning/tasks.md)各自范围完成，正式晋级仍依次等待 M0、M1。**暂不启动 M3。**
 
-- **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`e455582` 后的 [M1-03 候选](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
+- **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`49f7db0` 的 [M1-03 源码](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
 - **M1 已验范围**　工程基础、[登录与授权](#m1-02-接续事项)、个人项目、仓库浏览、[只读 PR 摘要与原生跳转](#m1-03-接续事项)、[单分支对账](#m1-04-接续事项)分别有证据。[首轮复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
 
-1. **复核 M0 出口与 M1 交接。** 逐项对照[四批计划](../planning/m0-validation.md#closeout-batches)、[首批组合](../records/2026-11-30-m0-first-support-combination.md)与已验任务，列出 arm64 组合、关键权限与恢复机制、兼容样例和未决项。明确哪些接口可沿用、哪些输入变化会触发复验。
-2. **按独立条件补 M0 证据。** [独立身份与目标仓库](../records/2026-11-17-m0-rest-evidence-review.md)获准后补 GitHub 普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。Linux / Windows 宿主兼容与 [amd64 工具链复测](../planning/m0-validation.md#下批建议)仍放在发布准备期。
+1. **先补 M0-04 普通角色。** 获准独立身份、目标私库、写入与清理范围后，按[取证顺序](../planning/m0-validation.md#下批建议)验证 GitHub 普通角色读写、越权拒绝和移除权限后的结果。个人私库可先验写者及移除，组织私库才能补齐独立读者角色。
+2. **再冻结 M0-01。** 逐项记录首批必需路径的双端结果和差异处置，范围调整须明确确认。按[四批计划](../planning/m0-validation.md#closeout-batches)合并 arm64 协议和工作流证据，复评六项出口。额外 Linux / Windows 宿主和 amd64 工具链仍在发布准备期复测。
+3. **依次评 M1、M2。** M0 通过后按[交接表](../records/2026-12-30-m0-exit-m1-handoff.md#m1-交接与复验条件)核对冻结输入，仅重验受影响的路径。M1 正式通过后再评个人私库 Issue 与交互。保留 [M3-01 停止线](#m3-01-entry)。
+
+**外部条件未齐时的开发建议**　把现有[仓库、PR 与 Issue 状态测试](../../apps/web/tests)接入常规 Web 检查。当前 [Web Build](../../.github/workflows/pr-checks.yml) 只执行构建，未运行这组测试。建议先在[本地脚本](../../apps/web/package.json)中统一调用 Node 测试器，验证 13 项回归均被执行，任一断言失败时检查返回非零。此项独立于阶段晋级。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
@@ -54,7 +57,7 @@ M2-01 已在 `163d2a5` 完成。OpenAPI 按职责拆分，客户端仍从[同一
 ## 当前事实与治理基线
 
 - **产品方向（[ADR 0001](../adr/0001-foundation.md)）**：独立 Gitea + Go 模块化单体 + TypeScript / React；首版纳入 OIDC、Issue、Actions / API 兼容子集、镜像与 Release、Compose CD，不修改 Gitea 核心。自有 Go / React / PostgreSQL 入口见 [BASE-02 记录](../records/2026-11-30-m1-web-foundation.md)。
-- **M0 状态**：保持进行中。arm64 协议与单镜像到 Release 组合已有证据，27 条上游差异基线继续适用；正式发行支持组合、GitHub 普通角色与阶段交接待评审（详情见[2026-11 M0 归档](../records/2026-11-m0-summary.md)与[接续事项](../planning/m0-validation.md#接续事项)）。
+- **M0 状态**　保持进行中。arm64 单镜像到 Release 的最小链路成立，27 条[上游差异](../architecture/github-compatibility.md#closeout-disposition)沿既有处置。开发组合冻结与发行平台验收分开记录。[剩余阻塞](../planning/m0-validation.md#closeout-blockers)
 - **仓库与远端治理（[ADR 0002](../adr/0002-repository-governance.md)）**：`origin` 为 `https://github.com/laugh0608/RadishForge.git`（public），默认分支 `master`，日常开发 `dev`。按上次读回，远端 Ruleset `26129324` 已启用 strict `Candidate Quality`（Actions App `15368`）、零额外审批、无 bypass、允许 merge / rebase、禁用 squash；本地两份 Ruleset JSON 保持 disabled 模板。G0-01 / G0-03 已完成，G0-02 安全报告渠道与独立账号拒绝行为待验。[CI 取证](../records/2026-11-24-candidate-quality.md)
 - **许可与后置范围**：原创内容许可见[项目许可证](../../LICENSE)，上游与发行产物见[许可专题](../governance/upstream-and-licensing.md#许可)。五组件发布、生产 CD、完整安装/升级/恢复、更广平台/IdP 与未入选兼容能力按原阶段后置；关键权限及首版保留/撤销保证不得直接后置。
 
