@@ -29,7 +29,7 @@ maintenance: living
 | M1-03 | TOP-WORKBENCH | 项目关联与代码浏览、[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)分项交付 | M1-02 资源只读授权，摘要另核 PR 读取权限 | REPO-01、UI-01 | 已完成 | [个人项目与代码浏览](../records/2026-12-07-m1-project-repositories.md)已验到原生 PR 链接。[代码页撤权与恢复](../records/2026-12-30-m1-permission-validation.md#工作台用户)已用普通协作者实测。[PR 摘要与逐条跳转](../records/2026-12-30-m1-pull-summary.md)已验，含团队单独撤销 PR 权限。 |
 | M1-04 | TOP-BASE | 事件接收、持久化队列、去重与对账基础 | M1-01 | EVENT-01 | 已完成 | [单分支上游复核](../records/2026-12-21-m1-event-review.md)与[隔离库恢复验收](../records/2026-12-30-m1-event-recovery.md)分项通过，含旧失败与新租约并存、恢复后历史保留。构建、发布和部署另验。 |
 | M2-01 | TOP-WORKBENCH | Issue 列表、详情、创建、编辑、评论和状态 | M1-02 会话、绑定与资源只读授权，M1-03 组件仓库定位，写入另核 [Issue 写授权](../architecture/identity-access.md#issue-写授权) | ISSUE-01 | 已完成 | [读取与写入](../records/2026-12-11-day-review.md)、[状态](../records/2026-12-15-m2-issue-state.md)已覆盖普通用户、稳定目标、失权、并发和超时回查。 |
-| M2-02 | TOP-WORKBENCH | 标签、负责人、里程碑、组合筛选与创建预设，含并发和超时交互 | M2-01 | ISSUE-01、UI-01 | 已完成 | 个人私库[同版连续路径](../records/2026-12-21-m2-issue-continuity.md)通过。修复预设误提交后，按指定的[代理键鼠方式](../records/2026-12-21-m2-issue-keyboard.md)复验 UI-01。未做自然人试用。 |
+| M2-02 | TOP-WORKBENCH | 标签、负责人、里程碑、组合筛选与创建预设，含并发和超时交互 | M2-01 | ISSUE-01、UI-01 | 已完成 | 个人私库[同版连续路径](../records/2026-12-21-m2-issue-continuity.md)通过。修复预设误提交后，按指定的[代理键鼠方式](../records/2026-12-21-m2-issue-keyboard.md)复验 UI-01。[互斥标签多选预设](../records/2026-12-30-m2-exclusive-presets.md)补验通过。未做自然人试用。 |
 | M3-01 | TOP-COMPAT | 工作流触发、SHA / run / attempt / job 关联、取消、重跑、日志及失权 | M1 会话、仓库定位、事件对账与失权处理，目标工作流、普通用户 Actions 权限及[隔离 Runner](m0-s01-baseline.md#runner-resumption) | BUILD-01、IAM-02 | 待开始 | [12 月 21 日复评](../records/2026-12-21-m2-issue-continuity.md#第三批-评审与交接)所需条件未齐，见[复评入口](../status/current.md#m3-01-entry)。 |
 | M3-02 | TOP-DELIVERY | OCI 来源与包权限、Digest 保留与恢复、授权停用（G26 / G27） | M3-01、独立包权限和本路径停用机制 | ART-01、IAM-02 | 待开始 | — |
 | M3-03 | TOP-COMPAT | 首批 Action 矩阵、权限与环境的明确拒绝及零派发 | M0-04、M3-01 | COMP-01、COMP-02 | 待开始 | — |
@@ -46,4 +46,4 @@ maintenance: living
 
 <a id="2026-11-10-收口接续"></a>
 
-[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)按[调整后的出口](acceptance.md#m0-exit)依次核对 M0、M1 和 M2。M2 主路径以个人私库为界。[组织私库 Issue 单元补验](../records/2026-12-30-m2-issue-unit.md)已通过普通团队成员撤权与恢复。[继承标签](../records/2026-12-30-m2-inherited-labels.md)按目录外只读验收，单项增删不得连带替换。后续核对[个人仓库互斥标签多选预设](../status/current.md#preset-exclusive-labels)。M3 暂不启动。
+[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)按[调整后的出口](acceptance.md#m0-exit)依次核对 M0、M1 和 M2。M2 主路径以个人私库为界。[组织私库 Issue 单元补验](../records/2026-12-30-m2-issue-unit.md)已通过普通团队成员撤权与恢复。[继承标签](../records/2026-12-30-m2-inherited-labels.md)按目录外只读验收，单项增删不得连带替换。个人仓库创建时同组多个互斥项须在上游写入前拒绝。下一步[复核 M2 交接范围](../status/current.md#m2-handoff)。M3 暂不启动。

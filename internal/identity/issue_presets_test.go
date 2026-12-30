@@ -39,7 +39,10 @@ func TestIssuePresetDigest(t *testing.T) {
 func TestIssuePresetObservations(t *testing.T) {
 	checks := IssueDraft{Title: "title", LabelIDs: []int64{2, 5}, MilestoneID: 9}.PresetChecks()
 	for _, tc := range []struct{ labels, milestone, wantLabels, wantMilestone string }{
-		{`[{"id":5},{"id":2}]`, `{"id":9}`, "applied", "applied"},
+		{`[{"id":5,"name":"p/a","exclusive":true},{"id":2,"name":"p/b","exclusive":false}]`, `{"id":9}`, "applied", "applied"},
+		{`[{"id":5,"name":"p/a","exclusive":true},{"id":2,"name":"p/b","exclusive":true}]`, `{"id":9}`, "unconfirmed", "applied"},
+		{`[{"id":5,"name":"p/a"},{"id":2,"name":"p/b","exclusive":true}]`, `{"id":9}`, "unconfirmed", "applied"},
+		{`[{"id":5},{"id":2}]`, `{"id":9}`, "unconfirmed", "applied"},
 		{`[{"id":2}]`, `null`, "different", "different"},
 		{`[{"id":2},{"id":5},{"id":9}]`, `{"id":7}`, "different", "different"},
 		{`null`, `{}`, "different", "unconfirmed"},

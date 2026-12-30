@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 )
@@ -60,20 +61,51 @@ func (w IssueWriter) checkPresetPermission(ctx context.Context, actor string) er
 	}
 }
 
+// Gitea can store multiple exclusive siblings in a single create request.
+// Use the same group metadata as single-label edits, never the selection order.
+func conflictingLabels(labels map[int64]labelInfo) bool {
+	seen := make(map[string]bool)
+	for _, label := range labels {
+		if label.group == "" {
+			continue
+		}
+		if seen[label.group] {
+			return true
+		}
+		seen[label.group] = true
+	}
+	return false
+}
+
+func (w IssueWriter) presetLabels(ctx context.Context, ids []int64) (map[int64]labelInfo, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	catalog, err := w.reader.labelCatalog(ctx, w.repo)
+	if err != nil {
+		return nil, err
+	}
+	selected := make(map[int64]labelInfo, len(ids))
+	for _, id := range ids {
+		label, ok := catalog[id]
+		if !ok {
+			return nil, ErrIssuePresetCandidate
+		}
+		selected[id] = label
+	}
+	if conflictingLabels(selected) {
+		return nil, ErrIssuePresetCandidate
+	}
+	return selected, nil
+}
+
 func (w IssueWriter) creationPayload(ctx context.Context, draft IssueDraft) ([]byte, error) {
 	if !draft.hasPresets() {
 		return draft.encode(), nil
 	}
-	if len(draft.LabelIDs) > 0 {
-		catalog, err := w.reader.labelCatalog(ctx, w.repo)
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range draft.LabelIDs {
-			if _, ok := catalog[id]; !ok {
-				return nil, ErrIssuePresetCandidate
-			}
-		}
+	selected, err := w.presetLabels(ctx, draft.LabelIDs)
+	if err != nil {
+		return nil, err
 	}
 	if draft.MilestoneID != 0 {
 		catalog, err := w.reader.milestoneCatalog(ctx, w.repo)
@@ -102,6 +134,17 @@ func (w IssueWriter) creationPayload(ctx context.Context, draft IssueDraft) ([]b
 	}
 	if err := w.checkPresetPermission(ctx, logins[w.reader.session.ActorID()]); err != nil {
 		return nil, err
+	}
+	// Other directory and permission reads may span a rename or a group change.
+	// Compare only the chosen IDs, then let Create verify the write target.
+	if len(selected) > 1 {
+		current, err := w.presetLabels(ctx, draft.LabelIDs)
+		if err != nil {
+			return nil, err
+		}
+		if !maps.Equal(selected, current) {
+			return nil, ErrIssuePresetCandidate
+		}
 	}
 	return json.Marshal(struct {
 		Title     string   `json:"title"`
@@ -150,31 +193,41 @@ func (d IssueDraft) PresetChecks() *IssuePresetChecks {
 	return checks
 }
 
-func comparePreset(raw json.RawMessage, expected string) string {
+func comparePreset(raw json.RawMessage, expected string) (status string, count int) {
 	if expected == "" {
-		return ""
+		return "", 0
 	}
 	var items []struct {
 		ID int64 `json:"id"`
 	}
 	if json.Unmarshal(raw, &items) != nil {
-		return "unconfirmed"
+		return "unconfirmed", 0
 	}
 	ids := make([]int64, len(items))
 	for i, item := range items {
 		ids[i] = item.ID
 	}
 	if !sortUniqueIDs(ids) {
-		return "unconfirmed"
+		return "unconfirmed", 0
 	}
 	if presetDigest(ids) != expected {
-		return "different"
+		return "different", len(ids)
 	}
-	return "applied"
+	return "applied", len(ids)
 }
 
 func (c *IssuePresetChecks) observe(item upstreamIssue) {
-	result := &IssuePresetResult{Labels: comparePreset(item.Labels, c.Labels), Assignees: comparePreset(item.Assignees, c.Assignees)}
+	result := new(IssuePresetResult)
+	result.Assignees, _ = comparePreset(item.Assignees, c.Assignees)
+	var count int
+	result.Labels, count = comparePreset(item.Labels, c.Labels)
+	if result.Labels == "applied" && count > 1 {
+		// Group membership can still change between preflight and confirmation.
+		labels, err := item.selectedLabels()
+		if err != nil || conflictingLabels(labels) {
+			result.Labels = "unconfirmed"
+		}
+	}
 	if c.Milestone != "" {
 		current, err := item.currentMilestone()
 		switch {

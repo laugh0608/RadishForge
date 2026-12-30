@@ -17,7 +17,7 @@ const statuses: Record<IssueCreation['status'], string> = {
 
 const presetErrors = {
   permission: '未创建 Issue。无法确认个人仓库分类权限，请核对权限或清空预设后再提交。',
-  candidate: '未创建 Issue。预设已失效，请重新读取 Issue 并检查分类。',
+  candidate: '未创建 Issue。预设项已变化或标签互斥。请重新读取 Issue 核对分类，同组互斥标签只保留一个。',
   unavailable: '未创建 Issue。暂时无法核对分类，请检查授权或稍后再试。',
 };
 

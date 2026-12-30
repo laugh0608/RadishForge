@@ -3,7 +3,7 @@
     "post": {
       "operationId": "createProjectIssue",
       "summary": "Create an Issue with the user's dedicated write grant and a durable request ID",
-      "description": "Optional presets require a verified personal repository write role and current directory IDs. A failed preflight returns a rejected receipt without creating an Issue. Check presets independently on a created receipt. Never repeat creation to repair a classification.",
+      "description": "Optional presets require a verified personal repository write role and current directory IDs. Select at most one exclusive label per group. Conflicting groups or changes to selected labels between multi-label checks return rejected with preset_error candidate before creation. If matching label IDs conflict at readback, labels are unconfirmed. Check presets independently on a created receipt. Never repeat creation to repair a classification.",
       "parameters": [
         {
           "name": "project_id",

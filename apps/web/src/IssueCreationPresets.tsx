@@ -26,7 +26,7 @@ export function IssueCreationPresets({ draft, options, disabled, onChange }: {
     <div className="issue-presets">
       <details>
         <summary>预设分类（可选{count ? '，已选 ' + count + ' 项' : ''}）</summary>
-        <p>{options ? '仅支持可核实写入权限的个人仓库。标签和负责人可多选，各限 50 项。'
+        <p>{options ? '仅支持可核实写入权限的个人仓库。标签和负责人可多选，各限 50 项。同组互斥标签只能选一个。'
           : '暂时无法读取分类目录。可重新读取 Issue，或只提交标题和正文。'}</p>
         <fieldset className="issue-selection" disabled={disabled} aria-label="创建分类">
           {fields.map(({ key, title, items }) => {

@@ -4,13 +4,20 @@ maintenance: living
 
 # 当前状态
 
-**[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)通过 M0 开发组合、M1 已接入路径和 M2 个人私库范围。** [组织私库 Issue 单元撤权](#org-issue-check)已按固定团队组合补验。[组织继承标签](#org-issue-labels)已按只读范围验证。下一步核对[个人私库创建预设中的互斥标签](#preset-exclusive-labels)。GitHub 普通角色对照仅作为[对应兼容声明的前置条件](../planning/acceptance.md#github-role-evidence)，相关行为仍待验证。**暂不启动 M3。**
+**[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)通过 M0 开发组合、M1 已接入路径和 M2 个人私库范围。** [组织私库 Issue 单元撤权](#org-issue-check)已按固定团队组合补验。[组织继承标签](#org-issue-labels)已按只读范围验证。[个人私库互斥标签多选预设](#preset-exclusive-labels)已通过普通写者验收。下一步[复核 M2 交接范围](#m2-handoff)。GitHub 普通角色对照仅作为[对应兼容声明的前置条件](../planning/acceptance.md#github-role-evidence)，相关行为仍待验证。**暂不启动 M3。**
 
 - **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`49f7db0` 的 [M1-03 源码](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
 - **M1 已验范围**　工程基础、[登录与授权](#m1-02-接续事项)、个人项目、仓库浏览、[只读 PR 摘要与原生跳转](#m1-03-接续事项)、[单分支对账](#m1-04-接续事项)分别有证据。[首轮复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
+
+<a id="m2-handoff"></a>
+
+### 复核 M2 交接范围
+
+1. 只读对照[验收标准](../planning/acceptance.md#跨阶段验收)、[M2-02 同版路径](#m2-02-接续事项)与以下三项补验证据，分别列出 ISSUE-01、UI-01 和 IAM-02 的适用角色、版本、未测项与重验条件。区分个人私库主路径与组织团队特定组合。
+2. 对照 [M3-01 开工条件](#m3-01-entry)列出目标工作流、普通用户 Actions 权限、撤权处理及隔离 Runner 的证据缺口和依赖顺序。仅做交接评审，不启动 M3 或 Runner。
 
 <a id="org-issue-check"></a>
 
@@ -28,8 +35,8 @@ maintenance: living
 
 ### 个人私库创建预设中的互斥标签
 
-1. 先对照[创建预设](../architecture/workbench-and-issues.md#创建时预设分类)、[写前检查](../../internal/identity/issue_presets.go)与同组判定，核对多选、改名、互斥标志变化和写后回执。本次单项添加的实测结论不能直接推广到创建。
-2. 另获隔离验收授权后，用个人私库普通写者对照同组互斥、跨组和非互斥多选。按 ISSUE-01 与 UI-01 核对创建次数、预设结果、所有者读回和草稿恢复。出现静默取舍时先修复再复验，不重复创建。
+**[个人私库普通写者实测通过](../records/2026-12-30-m2-exclusive-presets.md)。** Gitea 28.2.0 创建时可同时保存同组互斥项。工作台按[创建约定](../architecture/workbench-and-issues.md#创建时预设分类)在写前拒绝冲突并保留草稿。末次核对后发生冲突，已确认创建的 Issue 保留，标签单列为未能确认。
+跨组与非互斥多选、改名、标志变化、降权和响应丢失均已核对。最终连续验收上游创建 13 次，所有者读回 13 条，无补写。未扩展 OAuth，组织创建预设继续关闭。
 
 **Web 回归已接入常规检查。** `afcf530` 的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖当时的 13 项读取状态测试、断言失败和测试文件缺失。[单元撤权回归](../records/2026-12-30-m2-issue-unit.md)增加两项迟到响应测试，[标签显示](../records/2026-12-30-m2-inherited-labels.md)再加三项，本地共 18 项通过。托管检查仍以相应候选的真实运行记录为准。
 
@@ -47,7 +54,7 @@ maintenance: living
 
 **个人私库范围已完成。** `fd19239` 对应的 [ISSUE-01 同版路径](../records/2026-12-21-m2-issue-continuity.md)由所有者逐次核对 #34 的 12 次工作台写入。`5174974` 修正预设选择框 Enter 误创建，[UI-01 代理键鼠复验](../records/2026-12-21-m2-issue-keyboard.md)另计 10 次写入，其中 4 次创建。两批分别记录，未进行自然人试用或读屏器验收。
 
-回归时保持同一候选、普通协作者、同一个人私库与同一条 Issue，按[验证分层](../development/validation.md)记录实际写入次数。遇到越权、非预期提交、筛选扩大或结果无法解释，保留证据并停止判定通过。[单元撤权](#org-issue-check)和[继承标签只读](#org-issue-labels)单列。组织标签目录管理、继承项写入和其他团队权限组合未开放或未验。本轮隔离资源已清理。
+回归时保持同一候选、普通协作者、同一个人私库与同一条 Issue，按[验证分层](../development/validation.md)记录实际写入次数。遇到越权、非预期提交、筛选扩大或结果无法解释，保留证据并停止判定通过。[单元撤权](#org-issue-check)、[继承标签只读](#org-issue-labels)和[互斥标签预设](#preset-exclusive-labels)单列。组织标签目录管理、继承项写入和其他团队权限组合未开放或未验。本轮隔离资源已清理。
 
 ### M2-01 接续事项
 
