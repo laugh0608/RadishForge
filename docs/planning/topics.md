@@ -45,10 +45,10 @@ M0—M6 是时间与依赖维度，专题是能力维度，两者不是同一棵
 
 | M0 任务 | 子专题与设计 | 牵头 / 协同 | 验收 | 证据与交付边界 |
 | --- | --- | --- | --- | --- |
-| M0-01 | [M0-S01 组合与隔离准备](m0-validation.md#m0-s01底座组合与隔离验证准备) | TOP-BASE / OPS、GOV | BASE-01 来源与环境 | [来源](../records/2026-11-01-m0-s01-review.md)、[本机结果](../records/2026-11-01-m0-local-validation.md)与[候选组合](m0-s01-baseline.md)分列，评审后冻结支持范围 |
+| M0-01 | [M0-S01 组合与隔离准备](m0-validation.md#m0-s01底座组合与隔离验证准备) | TOP-BASE / OPS、GOV | BASE-01 来源与环境 | [来源](../records/2026-11-01-m0-s01-review.md)、[本机结果](../records/2026-11-01-m0-local-validation.md)与[已冻结的 arm64 开发组合](m0-s01-baseline.md#首批组合与支持边界)分列，发行环境另验 |
 | M0-02 | [M0-S02 身份与私有权限](m0-validation.md#m0-s02身份与私有权限可行性) | TOP-IAM / BASE | IAM-01、IAM-02 上游部分 | [受控 scope](../records/2026-11-01-m0-auth-profile-validation.md)、[生命周期与负例](../records/2026-11-04-m0-lifecycle-validation.md)和[授权决定](../adr/0003-gitea-authorization-profiles.md)。产品会话与停用归 M1 |
 | M0-03 | [M0-S03 Issue 与交付接口](m0-validation.md#m0-s03issue-与交付接口最小验证) | TOP-BASE / WORKBENCH、COMPAT、DELIVERY | BASE-01 最小操作 | [Issue](../records/2026-11-04-m0-issue-validation.md)、[Release](../records/2026-11-04-m0-release-validation.md)、[OCI](../records/2026-11-04-m0-oci-validation.md)、[生命周期](../records/2026-11-24-m0-runner-lifecycle.md)、[单镜像组合](../records/2026-11-24-m0-arm64-image-release.md)。五组件和 CD 另验 |
-| M0-04 | [M0-S04 兼容与缺口](m0-validation.md#m0-s04首批兼容范围与缺口决策) | TOP-COMPAT / IAM、DELIVERY | COMP-01 样例与差异 | [差异基线](../architecture/github-compatibility.md#m0-现有差异基线)、[出口与交接复核](../records/2026-12-30-m0-exit-m1-handoff.md)和[补证入口](m0-validation.md#下批建议)。GitHub 普通角色及撤权缺证，未执行的样例不能宣称等价 |
+| M0-04 | [M0-S04 兼容与缺口](m0-validation.md#m0-s04首批兼容范围与缺口决策) | TOP-COMPAT / IAM、DELIVERY | COMP-01 样例与差异 | [差异基线](../architecture/github-compatibility.md#m0-现有差异基线)与[阶段复评](../records/2026-12-30-stage-review.md)记录首批边界。GitHub 普通角色对照按[声明条件](acceptance.md#github-role-evidence)补验 |
 
 M0 沿用[四批顺序](m0-validation.md#closeout-batches)、[阻塞清单](m0-validation.md#closeout-blockers)、[Runner 准入](m0-s01-baseline.md#runner-resumption)和[六项出口](acceptance.md#m0-exit)。治理收尾按[Rulesets 验收方案](../governance/rulesets.md)分别核对 G0-02 的安全报告渠道与独立账号行为、G0-03 的主线必需检查和失败传播。
 
@@ -67,6 +67,8 @@ M0 沿用[四批顺序](m0-validation.md#closeout-batches)、[阻塞清单](m0-v
 
 ## 后续子专题清单
 
-先按 [M3-01 开工条件](../status/current.md#m3-01-entry)评审目标工作流、普通用户 Actions 权限和撤权、源码 SHA 到 run / attempt / job 的关联及隔离 Runner。分支对账凭据和 Issue 写授权均不可替代。M3-02 再核对同源制品与 [G26 / G27](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。M3-03 复验入选样例，M3-04 的 Issue 兼容入口另依赖 M2-01。
+近期先核对[组织私库 Issue 单元权限](../status/current.md#org-issue-check)，由 TOP-WORKBENCH 与 TOP-IAM 沿用 IAM-02、ISSUE-01 和 UI-01 验收，个人私库结果保持原范围。
+
+M3 暂不启动。恢复评审时按 [M3-01 开工条件](../status/current.md#m3-01-entry)核对目标工作流、普通用户 Actions 权限和撤权、源码 SHA 到 run / attempt / job 的关联及隔离 Runner。分支对账凭据和 Issue 写授权均不可替代。M3-02 再核对同源制品与 [G26 / G27](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。M3-03 复验入选样例，M3-04 的 Issue 兼容入口另依赖 M2-01。
 
 M4 核对[发布与恢复](../architecture/delivery-flow.md#完整链路)，M5 在清单和授权成立后验证部署与回退，M6 核对安装、升级、许可和[恢复](../deployment/strategy.md#失败与恢复)。临近实施再细分场景，授权、审计和失败结果随各阶段验收。

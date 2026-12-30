@@ -52,4 +52,4 @@ RadishForge（萝卜锻坊）是从代码到可交付版本的自托管研发工
 
 首版不重写 Git 存储、流水线执行器和完整代码评审 UI，不直接耦合 Gitea 数据库，不做公有云多租户计费或超大规模调度。
 
-M0 已有[候选组合](planning/m0-s01-baseline.md#首批组合与支持边界)和[首批兼容样例](architecture/github-compatibility.md)，仍须按[阶段出口](planning/acceptance.md#m0-exit)冻结精确版本、配置和支持范围。部署宿主与额外平台在发布准备期逐一验证。原创代码适用[项目许可证](../LICENSE)，分发前核对实际交付物。首个客户交付渠道及真实域名由所有者决定。
+M0 已冻结[开发用 arm64 组合](planning/m0-s01-baseline.md#首批组合与支持边界)和[首批兼容样例及差异](architecture/github-compatibility.md)。GitHub 普通角色对照是[对应兼容能力的声明前置条件](planning/acceptance.md#github-role-evidence)，未取证的行为保持待验证。部署宿主与额外平台在发布准备期逐一验证。原创代码适用[项目许可证](../LICENSE)，分发前核对实际交付物。首个客户交付渠道及真实域名由所有者决定。

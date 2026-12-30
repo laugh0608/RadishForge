@@ -22,7 +22,21 @@ M0 固定[首批对照样例](../../tests/contracts/gitea-upstream/compat/README
 
 - **REST 与客户端**。2026-11-09 核对的 [GitHub REST 版本](https://docs.github.com/en/rest/about-the-rest-api/api-versions#supported-api-versions)为 `2026-03-10` 与 `2022-11-28`。首批使用前者和 GitHub CLI `v2.96.0`，旧版保留独立 profile。仓库、Issue 和 Release 已取得 [GitHub 所有者与匿名参考](../records/2026-11-09-m0-github-rest-reference.md)、[所有者只读 PAT 写入及删除后拒绝](../records/2026-11-09-m0-github-owner-pat.md)与 [Gitea 同源普通角色对照](../records/2026-11-09-m0-gitea-rest-comparison.md)。GitHub 独立普通角色读写与撤权仍缺证据。
 - **运行与日志**。Gitea 专用 arm64 VM 的[生命周期夹具](../records/2026-11-24-m0-runner-lifecycle.md)中，分支和 Tag 各触发一个 run。轻量 Tag 的 run 省略 `head_branch`，按 Git ref、工作流 `path`、SHA 与日志核对。取消后重跑沿用同一 run，按 attempt 和 job ID 可分别读取原取消日志与新成功日志。顶层 `repository_id` 实测为 0，须用嵌套仓库 ID、全名及作用域路径核对归属。
-- **平台**。M0 出口按开发采用的 [arm64 组合](../planning/m0-s01-baseline.md#首批组合与支持边界)评审。托管原生 amd64 原件的失败保留在下表，日志补证、复测和发行支持结论按[当前顺序](../status/current.md)在发布准备期处理。
+- **平台**。M0 完成[两套 arm64 开发组合](../planning/m0-s01-baseline.md#首批组合与支持边界)评审。托管原生 amd64 原件的失败保留在下表，日志补证、复测和发行支持结论在发布准备期处理。
+
+<a id="role-comparison"></a>
+
+### 普通角色的声明条件
+
+依据[验收矩阵](../planning/acceptance.md#github-role-evidence)，M0 固定参考样例、已知差异和适配边界。普通角色对照随具体声明补验，当前相关能力均为**待验证**。验证同一能力时，分别记录原生 Gitea、GitHub 参考端和实际产品入口的结果。只对已验证的版本、操作、角色和配置给出结论。
+
+| 声明涉及的行为 | 声明前须能核对的证据 |
+| --- | --- |
+| 私库或提交读取、Issue 读写、Release 及附件 | 独立普通用户的有效身份和对象权限，按角色区分允许与拒绝。用有权身份回读目标、写入结果及拒绝后的零副作用 |
+| 降权或移除协作者 | 同一凭据仍能识别原用户，目标权限确已变化，复查资源访问及写入。身份校验失败单列为凭据结果 |
+| 工作流、fork 或审批 | 对应身份、可见性与参考环境可用，配对记录事件、权限限制、审批和可见副作用。REST 读写通过不能替代工作流验收 |
+
+按[角色操作单](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)选择获准的账号与仓库。个人私库的写者与移除证据不覆盖组织的 Read / Write 角色。缺证时仅说明已测端的行为和限制，保留对应声明待验。
 
 ## 首批工作流测试矩阵
 
@@ -37,7 +51,7 @@ M0 固定[首批对照样例](../../tests/contracts/gitea-upstream/compat/README
 
 ### 首版受控模板与环境审批边界
 
-2026-11-30，所有者确认首版采纳单一私有 Issue 列表的固定模板，分类为「需适配」。已测范围为 Gitea 28.2.0、Runner 5.2.4 的 arm64 手动派发，采用已审阅的模板、受保护的引用和发现目录、固定仓库级 Runner 及只读资源入口。普通写者的 11 项负例均为零新增 run / job。最终支持组合仍按 M0 出口冻结。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [出口复核](../records/2026-11-30-m0-exit-review.md)
+2026-11-30，所有者确认首版采纳单一私有 Issue 列表的固定模板，分类为「需适配」。已测范围为 Gitea 28.2.0、Runner 5.2.4 的 arm64 手动派发，采用已审阅的模板、受保护的引用和发现目录、固定仓库级 Runner 及只读资源入口。普通写者的 11 项负例均为零新增 run / job。该路径限已冻结的[开发组合](../planning/m0-s01-baseline.md#首批组合与支持边界)。 [准入实测](../records/2026-11-30-m0-arm64-template-admission.md) · [出口复核](../records/2026-11-30-m0-exit-review.md)
 
 对依赖原生 `jobs.<job_id>.environment` 审批的工作流，首版在受理执行前返回明确的不支持错误并拒绝派发。受控仓库已实测单字段变体的模板更新和分支创建拒绝、原生派发 404 及零新增 run / job。产品入口的拒绝原因与零上游派发归 M3 `COMP-02` 验收。RadishForge 的手动生产部署按 M5 重新授权、固定来源、环境锁和独立 Runner 验收，生产凭据仅由受控部署执行使用。 [拒绝实测](../records/2026-11-30-m0-arm64-environment-denial.md) · [CD 信任边界](delivery-flow.md#cd-信任边界)
 
@@ -65,7 +79,7 @@ Action 的主版本标签仅用于发现，验收及发行锁定具体提交；�
 
 ## API 与 Webhook
 
-Gitea 原生 API 是独立契约，不能直接把 `/api/v1` 重命名为 GitHub API。工作台继续使用自有 API；常用自动化脚本则通过独立兼容入口适配已经验收的子集，建议独立 origin 的 `/repos/...` 路径，精确地址在 M0 冻结。
+Gitea 原生 API 是独立契约，不能直接把 `/api/v1` 重命名为 GitHub API。M0 固定[原始请求](../../tests/contracts/gitea-upstream/compat/README.md#rest-与客户端样例)的仓库基址，GitHub 使用 `https://api.github.com/repos/{owner}/{repo}`，Gitea 使用 `/api/v1/repos/{owner}/{repo}`。工作台沿用自有 API。兼容入口建议以独立基址下的 `/repos/{owner}/{repo}` 为仓库路径，实际部署域名由安装配置提供。入口实现与客户端行为按 M3-04 验收。
 
 首批优先级：仓库 / 提交只读，Issue 列表与创建 / 评论 / 状态，Release 与附件，Actions 工作流触发 / runs 查询 / 取消 / 重跑。每项对照字段、分页与 Link、错误体、状态码、权限、时间格式、上传域名、速率限制及未知字段行为。无法等价映射时明确拒绝或公布差异，不返回看似成功但语义改变的结果。
 
@@ -113,7 +127,7 @@ Webhook 另验收 event 名、action、payload、投递 ID、HMAC、重放与重
 
 产品侧已有 [M1 会话与绑定](../records/2026-12-07-m1-stage-review.md)、[Issue 写入回执](domain-model.md#issue-写入回执)和[编辑草稿与失败回查](../records/2026-12-11-m2-issue-edit.md)证据。[M2-02 同版验收](../records/2026-12-21-m2-issue-continuity.md)已验证 Gitea 28.2.0 个人私库的普通协作者路径。撤权再恢复后，按负责人筛选仍返回已无负责人的行，工作台校验关联并以 422 拒绝展示。组织继承标签、自定义单元权限、普通角色错误体与指定客户端的完整双端对照均未据此通过。
 
-M0 按[接续事项](../planning/m0-validation.md#接续事项)补证，按[阶段出口](../planning/acceptance.md#m0-exit)逐项评审已确认的授权、保留和未知结果处理边界。
+M0 的[阶段复评](../records/2026-12-30-stage-review.md)已核对授权、保留和未知结果处理边界。后续按[接续事项](../planning/m0-validation.md#接续事项)和实际声明范围补证。
 
 <a id="closeout-disposition"></a>
 
@@ -121,7 +135,7 @@ M0 按[接续事项](../planning/m0-validation.md#接续事项)补证，按[阶�
 
 所有者确认沿原 ADR 和任务编号收口。原始 gap、失败与已通过证据保留；具体执行顺序见[M0 四批计划](../planning/m0-validation.md#closeout-batches)。
 
-| 差异组 | M0 剩余与处理边界 | 后续产品归属 |
+| 差异组 | M0 处置与适用边界 | 后续产品归属 |
 | --- | --- | --- |
 | G01—G05 | 沿用已接受的授权组合、受控配置和在线账号复核。输入不变且无新失败时不重跑历史切片 | M1 已验会话、资源授权、刷新协调及[现有路径失权](../records/2026-12-30-m1-permission-validation.md)。新缓存和作业按 IAM-02 另验 |
 | G06 | 保留原生 UI 撤销引导与公开自动撤销缺口。若在途授权码或并发刷新影响承诺，再定向补证，不封装私有接口 | M1 已验证[本地停用与拒绝迟到结果](../records/2026-12-07-m1-gitea-resource-read.md)。自动远端撤销仅在明确列为硬要求后另作底座决定 |
@@ -131,7 +145,7 @@ M0 按[接续事项](../planning/m0-validation.md#接续事项)补证，按[阶�
 | G26 | [隔离短测](../records/2026-11-17-m0-oci-retention-validation.md)已覆盖实际清理和原 Digest 恢复 | M3-02 / ART-01 验证误删防护、缺失阻断和原字节恢复，M4 核对清单全部引用，M5-02 / DEP-02 验证跨环境 [30 天受控保留](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions) |
 | G27 | 原 PAT 交换被拒，已复制 Bearer 仍可能访问及换发。[首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)未承诺远端失效时限 | M3-02 / ART-01 联动 IAM-02 验证[产品停用](identity-access.md#权限模型)后拒绝新操作与待执行作业、清除缓存并对账在途请求。迟到结果不得重新激活授权 |
 
-工作流按[Runner 分步条件](../planning/m0-s01-baseline.md#runner-resumption)执行。GitHub 普通角色或参考环境能力不可得时，相关承诺保持待验证。M0 必需路径仍须真实证据，排除首批承诺须明确确认。M3 验收首批兼容范围，更广平台另验。选中路径的权限负例不能后置。静默忽略关键字段时，必须验证可强制执行的首版限制或明确排除相应能力，UI 提醒不关闭缺口。
+工作流按[Runner 分步条件](../planning/m0-s01-baseline.md#runner-resumption)执行。GitHub 普通角色缺证时按[声明条件](#role-comparison)处理。M0 必需路径仍须真实证据，排除首批承诺须明确确认。M3 验收首批兼容范围，更广平台另验。选中路径的权限负例不能后置。静默忽略关键字段时，必须验证可强制执行的首版限制或明确排除相应能力，UI 提醒不关闭缺口。
 
 ## 缺口处理顺序与边界
 

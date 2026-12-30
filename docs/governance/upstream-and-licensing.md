@@ -14,7 +14,7 @@ maintenance: normative
 
 ## 来源与升级
 
-按[首批组合与支持边界](../planning/m0-s01-baseline.md#首批组合与支持边界)复现。M0 分别核对 Gitea 和 Runner 的发行、完整提交、镜像 index 与平台 Digest，并记录 OpenAPI 摘要、许可和各平台已验证的行为。最终支持组合按 [M0 出口](../planning/acceptance.md#m0-exit)评审。
+按[首批组合与支持边界](../planning/m0-s01-baseline.md#首批组合与支持边界)复现。M0 分别核对 Gitea 和 Runner 的发行、完整提交、镜像 index 与平台 Digest，并记录 OpenAPI 摘要、许可和各平台已验证的行为。[M0 复评](../records/2026-12-30-stage-review.md)冻结开发范围，发行支持与分发许可按实际交付物另验。
 
 - **初始来源**。2026-10-29 仅静态参考 Gitea v28.2.0，当时尚未选定 Runner。2026-11-01 的[来源快照](../records/2026-11-01-m0-s01-sources.json)记录首个候选组合，未验签镜像来源证明。
 - **本机协议**。OrbStack arm64 按固定 Digest 验证 Gitea 与 PostgreSQL。[首轮本机取证](../records/2026-11-01-m0-local-validation.md)未启动 Runner，未升级宿主工具。

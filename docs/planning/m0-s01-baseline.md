@@ -1,7 +1,7 @@
 ---
 maintenance: living
-status: partial
-statusNote: 分环境复现组合已有实测，正式支持范围待 M0 出口评审。
+status: done
+statusNote: M0 已冻结开发用协议及工作流组合，发行平台单独验收。
 ---
 
 # M0-S01 候选组合与隔离验证方案
@@ -10,7 +10,7 @@ statusNote: 分环境复现组合已有实测，正式支持范围待 M0 出口�
 
 ## 首批组合与支持边界
 
-以 [2026-11-30 组合核对与完整 Digest](../records/2026-11-30-m0-first-support-combination.md)为复现基线，另列 12 月 7 日的托管 x64 对照。各环境独立记录版本、平台和执行配置，候选改变时复验受影响的路径。
+[2026-12-30 阶段复评](../records/2026-12-30-stage-review.md)冻结下表前三行，按实际用途分别复现。精确来源和配置见[来源快照](../records/2026-11-01-m0-s01-sources.json)、[组合核对](../records/2026-11-30-m0-first-support-combination.md)及 [arm64 平台摘要](../../tests/contracts/gitea-upstream/compat/runner-runbook.md)。后两行保留平台失败与发行候选，不归入开发支持结论。
 
 | 用途 | 复现组合与证据范围 |
 | --- | --- |
@@ -22,7 +22,7 @@ statusNote: 分环境复现组合已有实测，正式支持范围待 M0 出口�
 
 **产品工程工具链单独维护。** [go.mod](../../go.mod) 指定 Go `1.26.0`，[Web 清单](../../apps/web/package.json) 要求 Node `>=24.16.0`，npm 依赖由[锁文件](../../apps/web/package-lock.json)固定。[PR Checks](../../.github/workflows/pr-checks.yml) 使用 Go `1.26.x` 和 Node `24.16.0`。M0 样例版本只用于兼容对照。
 
-GitHub REST `2026-03-10` 与 gh `2.96.0` 是首批对照输入。普通角色与撤权尚缺独立身份的证据。已确认的模板适配范围与既有差异在兼容专题维护，正式支持冻结及阶段交接按[唯一 M0 出口](acceptance.md#m0-exit)合并复核。 [首批兼容样例](../../tests/contracts/gitea-upstream/compat/README.md)
+GitHub REST `2026-03-10` 与 gh `2.96.0` 是[首批对照输入](../../tests/contracts/gitea-upstream/compat/README.md)。独立普通角色及撤权对照仍待验证，按[对应兼容声明](acceptance.md#github-role-evidence)单列。
 
 ## 候选选择
 
@@ -84,7 +84,7 @@ Runner 5.x 文档要求 Gitea 1.21+、Git 2.34.1+，JavaScript Action 的 Node �
 
 **制品接续：** 基础批通过后，固定获准的测试 Registry 路径、私有命名空间、独立读写测试凭据与清理 / 撤权方式，再接一个微型镜像及 Release。核对 SHA → run / attempt → Digest，以独立读凭据拉取原制品。独立的发布包权限、留存及恢复证据可先按 [OCI 操作单](../../tests/contracts/gitea-upstream/compat/oci-retention-runbook.md)取得。2026-11-24 已在专用 arm64 VM 用 BuildKit v0.35.1 验证上述组合。Registry 或运行候选改变时复验受影响链路。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md)
 
-最终是否晋级按[M0 出口](acceptance.md#m0-exit)评审；具体运行前仍核对当时输入、可用环境和授权。
+[M0 开发组合](acceptance.md#m0-exit)已按归档实测冻结。再次运行前仍须核对当时输入、可用环境和授权。
 
 ## OpenAPI 与身份静态结论
 
@@ -144,4 +144,4 @@ scope 收敛已使用[单一授权配置](../../tests/contracts/gitea-upstream/g
 
 本机协议批覆盖两套实例健康 / 版本、TLS 信任边界、OIDC Discovery / JWKS / 签名 / 声明、授权码 PKCE、重放拒绝、普通用户私有资源、Issue 写入 / 回读、只读 scope、跨用户越权、资源撤权和 OAuth 授权删除行为。常见 OIDC scope、未知 scope 的广泛授权属于差异取证，不能把资源可读作为“仅登录”权限正确。
 
-[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)和[解绑实测](../records/2026-12-07-m1-gitea-unbind.md)另有浏览器登录、绑定、资源只读授权与本地解绑证据。[工作台与独立对账失权](../records/2026-12-30-m1-permission-validation.md)已有产品侧证据。新缓存和作业按 IAM-02 另验，Radish 发行方联测后置。Actions / Runner、OCI、Release、多组件交付、amd64 与生产均不由本机协议批验收。M0-01 支持组合冻结仍依赖 M0-S02—S04 的证据与关键缺口决定。
+[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)和[解绑实测](../records/2026-12-07-m1-gitea-unbind.md)另有浏览器登录、绑定、资源只读授权与本地解绑证据。[工作台与独立对账失权](../records/2026-12-30-m1-permission-validation.md)已有产品侧证据。新缓存和作业按 IAM-02 另验，Radish 发行方联测后置。Actions / Runner、OCI、Release、多组件交付、amd64 与生产均不由本机协议批验收。M0-01 已合并 M0-S02—S04 的证据与关键缺口决定，范围见[阶段复评](../records/2026-12-30-stage-review.md)。

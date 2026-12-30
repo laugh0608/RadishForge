@@ -1,14 +1,14 @@
 ---
 maintenance: living
-status: partial
-statusNote: GitHub 普通角色与撤权证据仍缺，支持组合待阶段评审。
+status: done
+statusNote: 开发用 arm64 组合与差异处置已冻结，产品兼容和发行支持分别验收。
 ---
 
 # M0 底座可行性子专题计划
 
 M0 用独立 Gitea 与 Runner 的实际行为验证公开接口、身份授权和最小交付链路，界定首批 GitHub 兼容范围。四个子专题共同支撑[唯一阶段出口](acceptance.md#m0-exit)。
 
-**M0 尚未晋级。** GitHub 普通角色与撤权仍缺独立证据，支持组合待评审。产品侧进度见[当前安排](../status/current.md#下一步)。M1 晋级和 [M3-01 开工条件](../status/current.md#m3-01-entry)分别复核。托管 x64 的失败定位与复测安排在发布准备期。
+**[M0 开发范围通过](../records/2026-12-30-stage-review.md)。** 已冻结两套 arm64 组合、首批样例及差异处置。GitHub 普通角色对照仅约束[对应兼容声明](acceptance.md#github-role-evidence)。后续工作按[当前安排](../status/current.md#下一步)推进，托管 x64 的失败定位与复测仍在发布准备期。
 
 ## 层级、状态与完成口径
 
@@ -36,22 +36,22 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 | 关键取舍 / S01、S04 | [G26 / G27 首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions) | 受控保留、产品停用与原 PAT 交换拒绝。已复制的 Bearer 仍有风险 |
 | 最小 Runner 链路 / S01、S03、S04 | 专用 arm64 VM 的[私有检出与工具链](../records/2026-11-24-m0-runner-arm64.md)、[触发与生命周期](../records/2026-11-24-m0-runner-lifecycle.md) | 先无 Registry 写凭据运行，区分失败、取消、失联和未知。平台结论不外推 |
 | 定向补证与组合 / S02、S03、S04 | [权限、清理与恢复短测](../records/2026-11-17-m0-oci-retention-validation.md)和 [arm64 单镜像与 Release](../records/2026-11-24-m0-arm64-image-release.md) | 普通读者已独立核对 SHA → run / attempt → Digest → Release 附件。五组件交付及完整恢复另验 |
-| 阶段评审 / S01—S04 | [11 月 30 日复核](../records/2026-11-30-m0-exit-review.md) · [12 月 30 日出口与交接复核](../records/2026-12-30-m0-exit-m1-handoff.md) | 最小链路和限定机制有据，M1 已有接收合同。第 4 项缺角色对照与兼容结论，第 1 项待冻结支持组合 |
+| 阶段评审 / S01—S04 | [11 月 30 日复核](../records/2026-11-30-m0-exit-review.md) · [调整前交接](../records/2026-12-30-m0-exit-m1-handoff.md) · [调整后复评](../records/2026-12-30-stage-review.md) | 12 月 30 日按新确认的声明条件复核第 4 项，合并四个子专题的证据后冻结第 1 项，六项通过 |
 
 <a id="closeout-blockers"></a>
 
 ### 必要阻塞与范围边界
 
-按[现行出口](acceptance.md#m0-exit)，先解决第 4 项，再决定第 1 项。额外宿主与产品阶段验收按各自排期执行。
+[六项出口](acceptance.md#m0-exit)在已验范围内成立。后续变更或对外声明按下表判断是否需要补证。
 
 | 阻塞对象 | 必要条件 / 解除方式 |
 | --- | --- |
-| 第 4 项 · M0-04 | 取得普通角色正反例与撤权证据。按[原件及差异](../architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围)逐项区分必需路径、已批准的适配或拒绝、其余待验证项。入选必需路径缺真实证据时仍阻塞，排除首批承诺须明确确认 |
-| 第 1 项 · M0-01 | 合并 S01—S04 的[两套 arm64 输入](m0-s01-baseline.md#首批组合与支持边界)、接口与许可来源、关键差异及适用范围。变化项按影响复验，确认未留下关键权限旁路或未决基础设施依赖，再冻结支持组合 |
+| 第 4 项 · M0-04 | [原件及差异](../architecture/github-compatibility.md#m0-s04-四份原始样例的证据范围)已分列实测、适配、拒绝和待验证项。已选路径的权限负例仍须可复验。调整其他首批承诺须明确确认 |
+| 第 1 项 · M0-01 | 已合并 S01—S04 的[两套 arm64 输入](m0-s01-baseline.md#首批组合与支持边界)、接口与许可来源、关键差异及适用范围。上游、角色、配置或执行环境变化时复验受影响的路径 |
 | 发布准备期的原生 amd64 工作流对照 | 托管 x64 已观测受限内层 job，检出和 `setup-go` 成功，`setup-node` 失败。仓库外三项读取均为 `404`；独立读者的完整日志超限。按失败步骤补有界日志证据后再复测。镜像原件的 Docker daemon 权限另行评审。 [首批操作单](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#原生-amd64-首条工作流) · [托管日志取证](../records/2026-12-07-m0-x64-log-readback-run.md) |
-| 制品方案冻结 | G24—G26 已有独立机制短测，G27 已有原 PAT 拒绝与 Bearer 换发证据。arm64 用于验证单镜像组合。首版支持和剩余权限仍须评审，机制短测不能替代产品验收 |
-| 相应兼容承诺 | GitHub 参考能力、角色与双端行为未验时不得宣称等价。M0 固定样例和差异，产品实现仍按原任务验收 |
-| M0 晋级 | 最小真实链路成立，关键权限不存在未处置的可绕过路径，来源关联可信；未决底座补丁 / 新基础设施依赖有明确决定，全部[出口条件](acceptance.md#m0-exit)满足 |
+| 制品产品验收 | G24—G26 已有独立机制短测，G27 已有原 PAT 拒绝与 Bearer 换发证据。arm64 仅验证单镜像组合。产品的停用、保留、清单和跨环境恢复按 M3 至 M5 分验 |
+| 对应兼容声明 | [普通角色对照](acceptance.md#github-role-evidence)缺证时保持相应行为待验证。不能用所有者凭据或 Gitea 实测推导 GitHub 角色等价，完整产品兼容验收归 M3 |
+| 重新评审 | 已选路径存在未处置的权限旁路、来源关联不可信、失败恢复不成立，或依赖未决底座补丁 / 新基础设施时，重开受影响项并停止沿用对应通过结论 |
 
 [差异分组](../architecture/github-compatibility.md#closeout-disposition)承接 G01—G27，沿既有 ADR 保留原始失败与通过证据，不按编号另建工程。新增取证须说明会改变哪个首版决定，固定输入、资源 / 时间上限与结束结论。每个阻塞先安排一次有界取证；失败后定位，再选择定向修正、改选或等待，不自动追加同类矩阵、候选或通用基础设施。相关输入未变且无新失败时，不重复已经通过的切片。
 
@@ -67,7 +67,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 - 牵头：TOP-BASE；协同：TOP-OPS、TOP-GOV。
 - 对应：M0-01；BASE-01 的版本、来源与环境部分。
 - 设计依据：[总体架构](../architecture/overview.md)、[上游与许可](../governance/upstream-and-licensing.md)、[部署策略](../deployment/strategy.md)。
-- 当前交付：[候选与本机执行方案](m0-s01-baseline.md)、[初始来源记录](../records/2026-11-01-m0-s01-review.md)和[本机真实证据](../records/2026-11-01-m0-local-validation.md)；环境配置和部分上游取证已落地，最终支持冻结仍待阶段收口。
+- [开发组合与隔离方案](m0-s01-baseline.md)、[初始来源记录](../records/2026-11-01-m0-s01-review.md)和[本机真实证据](../records/2026-11-01-m0-local-validation.md)共同支撑开发范围。发行环境另按 OPS-01、UPG-01、LIC-01 验收。
 
 **场景与输入。** 复现首版主路径的最小组合。核对官方发行、版本化文档、OpenAPI、镜像来源、运行条件和许可。区分静态候选、分平台实测和正式支持版本。
 
@@ -84,7 +84,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 
 **成功与失败边界。** 候选的版本、来源和平台可复现，实际获取的镜像与 API 描述可核对；不能只固定可移动标签。镜像不可用、平台不符、公开接口缺失或许可待核时保留失败，不自动换版本、关闭验证或转用底座私有接口。身份验证环境先启动所需底座 / IdP，Runner 在需要执行工作流时再启动。
 
-**交付与证据。** 形成候选组合表、隔离执行说明和来源记录；实际启动后记录命令、目录、PID / 容器、端口、数据归属、资源影响与清理结果。M0-01 的最终冻结还依赖 M0-S02—S04 的结果，不把准备方案当成 BASE-01 全项通过。
+**交付与证据。** 形成候选组合表、隔离执行说明和来源记录。实际启动后记录命令、目录、PID / 容器、端口、数据归属、资源影响与清理结果。本次冻结已纳入 M0-S02—S04 的实际结果。
 
 ## M0-S02：身份与私有权限可行性
 
@@ -178,17 +178,17 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 | M0-G06 | 原生单用户撤销及[重启持久性](../records/2026-11-17-m0-oauth-restart-validation.md)已有实测，固定版公开自动撤销缺口保留。已区分产品侧停用、原生 UI 与自动化支持边界 | 按 [单用户 grant 撤销补证条件](#单用户-grant-撤销补证条件)分层验收。若首版必须自动远端撤销，先确认公开方案，再进行隔离取证 |
 | M0-G19 / G20 | 有 Release 单元写权限的用户持只读凭据按 Tag 可读草稿，降权或撤权后被拒。REST PATCH 空正文保留原值，原生页面可清空 | [草稿权限与字段清除](#release-草稿权限与字段清除补证条件)按产品入口复验。对象存储直链按启用配置另验 |
 | M0-G24 / G25 | 已定位包所有者权限、仓库 link 和 Registry 签发规则。逐仓库隔离、请求 scope 收窄缺口保留 | 已[验证](../records/2026-11-17-m0-oci-retention-validation.md)跨组织数据权限与独立读 PAT；后续产品按对象和用途控制 |
-| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 补独立普通角色的正向读写、越权及撤权。指定客户端与双端行为按[首批样例](../../tests/contracts/gitea-upstream/compat/README.md)及 [REST 取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md)复验 |
+| COMP-01 首批样例 | 已固定 GitHub REST `2026-03-10`、gh `v2.96.0`、四份原始工作流及六个 Action 提交。仓库 / Issue / Release 已取得 GitHub 所有者及匿名参考、所有者只读 PAT 及删除后拒绝，以及 Gitea 同源普通角色对照。 [GitHub 参考](../records/2026-11-09-m0-github-rest-reference.md) · [只读 PAT](../records/2026-11-09-m0-github-owner-pat.md) · [Gitea 对照](../records/2026-11-09-m0-gitea-rest-comparison.md) | 声明相应 GitHub 角色兼容前补正向读写、越权及撤权。指定客户端与双端行为按[首批样例](../../tests/contracts/gitea-upstream/compat/README.md)及 [REST 取证手册](../../tests/contracts/gitea-upstream/compat/rest-runbook.md)复验 |
 
 ### 下批建议
 
-本节只列 M0 外部补证。产品侧顺序见[当前安排](../status/current.md#下一步)，两条路径按[路线图](roadmap.md#外部取证等待期间的开发)分开推进。
+本节按实际触发条件列出后续取证。产品侧顺序见[当前安排](../status/current.md#下一步)。
 
-1. **M0-04 先补 GitHub 普通角色。** [此前预检](../records/2026-11-17-m0-rest-evidence-review.md)仅见所有者。暂不注册机器账号。按[双端 REST 操作单](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)做一次有界取证。
+1. **声明涉及 GitHub 普通角色行为时补证。** [此前预检](../records/2026-11-17-m0-rest-evidence-review.md)仅见所有者。按[双端 REST 操作单](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)做一次有界取证。
    - 确认独立身份、目标仓库 ID、允许的凭据用途、写入与清理范围。已有个人私库可验普通写者和移除，独立 Read / Write 角色优先用获准的组织私库。保持 Actions 关闭。
    - 沿用固定源码夹具与 REST `2026-03-10`，核实实际角色、仓库和提交读取。用新批次标记与新 Tag 验证 Issue 创建、评论和关闭，核对 Release 草稿、附件字节与已发布对照。分开记录凭据范围和对象权限，普通读者越权负例选创建 Release 等确实需要写权限的操作。
    - 移除权限后用原凭据确认 `GET /user` 仍识别同一用户，再复查读写拒绝。由独立有权身份确认对象仍存在、被拒操作无副作用。凭据失效、角色不明或结果未知时停止判定，保留原始状态并按授权清理。
-   - 对照[Gitea 同源记录](../records/2026-11-09-m0-gitea-rest-comparison.md)，交付逐操作的身份、权限、状态码、读回与差异。无法补证时保留第 4 项，下一决定为等待所缺条件或由所有者明确调整相应承诺。
+   - 对照[Gitea 同源记录](../records/2026-11-09-m0-gitea-rest-comparison.md)，交付逐操作的身份、权限、状态码、读回与差异。无法补证时保留相应行为待验证，不作兼容声明。
 2. **发布准备期先在本地验证有界日志读取。** 以普通读者读取最后一次内层 job 的输出格式为目标，准备按流取证。分别限定总读取量、保留的错误段和请求时间，只归档脱敏的 `setup-node` 错误及必要上下文。触及预算时标记截断，保留已取得的 run / attempt / job 终态。用合成响应验证超限、断流及在读取预算内取得失败片段。 [日志取证补丁](../../tests/contracts/gitea-upstream/compat/runner-runbook.md#托管-x64-日志取证草稿)
 3. **发布准备期在获准的单次运行中定位根因。** 沿用固定 amd64 镜像、原样工具链 YAML、Action 提交及独立角色。先保留失败证据，再按实际原因修正并安排后续复测。通过条件仍是原样例成功、Go / Node / npm 版本与源码标记一致，以及原有权限拒绝成立。 [最新托管证据](../records/2026-12-07-m0-x64-log-readback-run.md)
 
@@ -230,7 +230,7 @@ S01—S04 的牵头和协同归属见[专题索引](topics.md)。实施批次沿
 
 ## 阶段出口与交接
 
-M0 按开发采用的[首批组合](m0-s01-baseline.md#首批组合与支持边界)复核[阶段出口](acceptance.md#m0-exit)。缺少 GitHub 普通角色等必要证据时，保留具名阻塞和未通过项。原生 amd64 对照及其发行支持结论列入发布准备期。
+[本次复评](../records/2026-12-30-stage-review.md)采用已冻结的[开发组合](m0-s01-baseline.md#首批组合与支持边界)，Gitea 权限、撤权、保留和恢复要求不变。原生 amd64 对照及其发行支持结论列入发布准备期。
 
 评审后同步任务表、当前状态、相关设计、架构与进度图及实测记录。对已推进的 M1 / M2 能力逐项说明可沿用证据与待复验合同，不从产品进度倒推 M0 晋级。结束默认停止并清理本任务资源，需保留时明确目录、端口、数据、秘密保管与停止责任。
 

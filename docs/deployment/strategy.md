@@ -130,7 +130,7 @@ radishforge events reconcile
 | 测试部署 | 拉预构建固定镜像，外部反代 TLS、容器内受限 HTTP，与生产拓扑接近 |
 | 生产部署 | 拉正式镜像和 Digest，维护窗口、持久化数据、明确迁移及恢复流程 |
 
-建议首版验收 Linux x86_64 + Docker Compose plugin，以 `docker compose` 命令及精确版本行为验收；不把旧的 v2 主版本建议当作永久限制。2026-11-01 的[M0-S01 候选](../planning/m0-s01-baseline.md)为 Engine 29.9.2 / Compose 5.6.1，并非发行验收结果。arm64 作为需要实际构建与恢复验证的第二目标，不凭多架构标签宣称可用。Docker / Compose / PostgreSQL / Go / Node 的支持组合依据 M0 证据最终冻结。
+首版建议在 Linux x86_64 上按 Docker Compose plugin 的精确版本实测 `docker compose`，不把早期的 v2 主版本建议设为永久限制。2026-11-01 的[候选](../planning/m0-s01-baseline.md)为 Engine 29.9.2 / Compose 5.6.1。arm64 作为第二目标须实际构建并恢复验证。M0 仅冻结开发组合。发行版 Docker / Compose / PostgreSQL / Go / Node 支持范围按实际选定的版本和 M6 验收结果确定。
 
 M0 身份 / API 协议验证曾使用本机 OrbStack：原生 Linux arm64、Engine 29.8.2 / Compose 5.5.0，独立项目 / 网络 / 卷、仅回环端口、不启动 Runner。[arm64 Runner](../records/2026-11-24-m0-runner-arm64.md) 使用独立 VM，和本机协议环境分开记录；本地任务 CA 只给测试客户端显式使用。该环境不代替发行候选、amd64 或不可信 Runner 的隔离验收。
 

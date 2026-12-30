@@ -4,7 +4,7 @@ maintenance: living
 
 # 当前状态
 
-**[12 月 30 日复核](../records/2026-12-30-m0-exit-m1-handoff.md)后，M0 暂不通过。** [六项出口](../planning/acceptance.md#m0-exit)中，第 4 项缺 GitHub 普通角色对照与首批兼容结论，第 1 项仍待冻结支持组合。M1 四项与 M2 两项已按[任务表](../planning/tasks.md)各自范围完成，正式晋级仍依次等待 M0、M1。**暂不启动 M3。**
+**[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)通过 M0 开发组合、M1 已接入路径和 M2 个人私库范围。** 接下来先验证[组织私库 Issue 权限](#org-issue-check)。GitHub 普通角色对照仅作为[对应兼容声明的前置条件](../planning/acceptance.md#github-role-evidence)，相关行为仍待验证。**暂不启动 M3。**
 
 - **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`49f7db0` 的 [M1-03 源码](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
 - **M1 已验范围**　工程基础、[登录与授权](#m1-02-接续事项)、个人项目、仓库浏览、[只读 PR 摘要与原生跳转](#m1-03-接续事项)、[单分支对账](#m1-04-接续事项)分别有证据。[首轮复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
@@ -12,11 +12,15 @@ maintenance: living
 
 ## 下一步
 
-1. **先补 M0-04 普通角色。** 需要一个与所有者不同的 GitHub 普通账号。沿用[已选个人测试私库](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)可先验写者及移除协作者，补齐 Read / Write 对照则选组织私库。确认本次仓库、授权变更、写入和清理范围后，按[取证顺序](../planning/m0-validation.md#下批建议)分别核实身份、读写、越权拒绝与撤权后无副作用。
-2. **再冻结 M0-01。** 逐项记录首批必需路径的双端结果和差异处置，范围调整须明确确认。按[四批计划](../planning/m0-validation.md#closeout-batches)合并 arm64 协议和工作流证据，复评六项出口。额外 Linux / Windows 宿主和 amd64 工具链仍在发布准备期复测。
-3. **依次评 M1、M2。** M0 通过后按[交接表](../records/2026-12-30-m0-exit-m1-handoff.md#m1-交接与复验条件)核对冻结输入，仅重验受影响的路径。M1 正式通过后再评个人私库 Issue 与交互。保留 [M3-01 停止线](#m3-01-entry)。
+<a id="org-issue-check"></a>
 
-**Web 回归已接入常规检查。** `92e5570` 后的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖 13 项读取状态测试、断言失败和测试文件缺失。托管检查仍以相应候选的真实运行记录为准。M0-04 继续等待独立身份及当次授权。
+### 组织私库 Issue 单元权限补验
+
+1. **先核对读取边界。** 沿用 IAM-02、ISSUE-01 和 UI-01。对照[列表与详情](../../internal/identity/repository_issues.go)、评论及分类面板，核对上游请求、返回前检查和旧视图清理。先用隔离响应覆盖迟到回包和拒绝顺序，保留普通断网时可恢复的草稿。
+2. **再做 Gitea 真实对照。** 获准隔离环境后，固定普通团队成员与同一私库，保留代码读取权限，仅撤销 Issue 单元访问。核对正常读取、请求途中撤权、重查拒绝和重新授权。仓库元数据仍可读时，失权后不得展示旧内容或恢复操作入口。已发出的写入只对账，不盲重试。
+3. **按结果决定后续。** [PR 单元实测](../records/2026-12-30-m1-pull-summary.md#在途撤权与修复)提示了风险，Issue 路径尚未判定。若复现，先修复并按同一权限组合复验。通过后再核组织继承标签的目录、筛选和写后回读。此项独立于 GitHub 账号和 [M3-01](#m3-01-entry)。
+
+**Web 回归已接入常规检查。** `afcf530` 的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖 13 项读取状态测试、断言失败和测试文件缺失。托管检查仍以相应候选的真实运行记录为准。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
@@ -57,7 +61,7 @@ M2-01 已在 `163d2a5` 完成。OpenAPI 按职责拆分，客户端仍从[同一
 ## 当前事实与治理基线
 
 - **产品方向（[ADR 0001](../adr/0001-foundation.md)）**：独立 Gitea + Go 模块化单体 + TypeScript / React；首版纳入 OIDC、Issue、Actions / API 兼容子集、镜像与 Release、Compose CD，不修改 Gitea 核心。自有 Go / React / PostgreSQL 入口见 [BASE-02 记录](../records/2026-11-30-m1-web-foundation.md)。
-- **M0 状态**　保持进行中。arm64 单镜像到 Release 的最小链路成立，27 条[上游差异](../architecture/github-compatibility.md#closeout-disposition)沿既有处置。开发组合冻结与发行平台验收分开记录。[剩余阻塞](../planning/m0-validation.md#closeout-blockers)
+- **M0 状态**　[两套 arm64 开发组合](../planning/m0-s01-baseline.md#首批组合与支持边界)已冻结，27 条[上游差异](../architecture/github-compatibility.md#closeout-disposition)按原限制保留。单镜像最小链路成立，原生 job 只读权限失败与环境审批不支持仍有效。托管 amd64 的 `setup-node` 失败在[发布准备期](../planning/m0-validation.md#下批建议)补证。
 - **仓库与远端治理（[ADR 0002](../adr/0002-repository-governance.md)）**：`origin` 为 `https://github.com/laugh0608/RadishForge.git`（public），默认分支 `master`，日常开发 `dev`。按上次读回，远端 Ruleset `26129324` 已启用 strict `Candidate Quality`（Actions App `15368`）、零额外审批、无 bypass、允许 merge / rebase、禁用 squash；本地两份 Ruleset JSON 保持 disabled 模板。G0-01 / G0-03 已完成，G0-02 安全报告渠道与独立账号拒绝行为待验。[CI 取证](../records/2026-11-24-candidate-quality.md)
 - **许可与后置范围**：原创内容许可见[项目许可证](../../LICENSE)，上游与发行产物见[许可专题](../governance/upstream-and-licensing.md#许可)。五组件发布、生产 CD、完整安装/升级/恢复、更广平台/IdP 与未入选兼容能力按原阶段后置；关键权限及首版保留/撤销保证不得直接后置。
 

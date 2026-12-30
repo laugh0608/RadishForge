@@ -131,6 +131,6 @@ Manifest / config / layer Digest 固定内容身份。上轮实测覆盖最后�
 
 按[四批收口](../planning/m0-validation.md#closeout-batches)，基础 Runner 先在获准隔离范围内验证无 Registry 写凭据的运行链；通过后再按获准测试路径接单镜像、独立读凭据固定 Digest 拉取与 Release 衔接，取得真实源码 / run / attempt / 制品关联。2026-11-24 已在 UTM arm64 来宾中核对私有源码 SHA、真实 run / attempt 和 job 日志，取消与重跑已可按 attempt 区分。第三批通过独立 rootless BuildKit 构建 arm64 镜像，普通账号从构建命名空间按原 Digest 晋级到发布命名空间。独立读者核对镜像内源码 SHA 及对应 Release 的来源附件。 [arm64 单镜像与 Release 实测](../records/2026-11-24-m0-arm64-image-release.md) · [arm64 生命周期实测](../records/2026-11-24-m0-runner-lifecycle.md) · [arm64 首条私有工作流](../records/2026-11-24-m0-runner-arm64.md)
 
-2026-11-17 已确认 G26 为 30 天受控保留，G27 为产品侧停用和删除 PAT 后拒绝该 PAT 交换。私有发布组织权限、真实清理与按原 Digest 恢复已[独立取证](../records/2026-11-17-m0-oci-retention-validation.md)。arm64 组合实测纳入制品冻结评审，正式支持范围仍按 M0 出口判定。 [首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)
+2026-11-17 已确认 G26 为 30 天受控保留，G27 为产品侧停用和删除 PAT 后拒绝该 PAT 交换。私有发布组织权限、真实清理与按原 Digest 恢复已[独立取证](../records/2026-11-17-m0-oci-retention-validation.md)。[M0 阶段复评](../records/2026-12-30-stage-review.md)仅冻结 arm64 单镜像开发组合，产品制品验收归 M3-02。 [首版决定](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)
 
 [完整链路](#完整链路)分期实现。M0 不预建五组件发布器、生产请求持久化、部署或恢复平台；但首版已承诺的关键权限、保留 / 撤销和未知结果条件不能直接后置。候选变化只复验受影响路径，既有通过结果按原范围保留。

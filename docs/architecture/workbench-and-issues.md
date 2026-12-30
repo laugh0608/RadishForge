@@ -161,7 +161,7 @@ Issue 正文、评论、状态和分类的权威事实归 Gitea。工作台可�
 - 标签 / 里程碑 ID 严格为整数并核对归属；目录成员资格不代表当前用户有分配权限。普通读者可创建自己的 Issue，但管理字段可能被上游静默忽略，201 不等于全部请求字段已处理。写后逐项对照实际结果，不借管理员或服务账号补足权限。
 - 超时后的唯一匹配、零匹配、多匹配和查询失败分别处理；本批合成标记不是生产幂等键。工作台的[创建和评论回执](domain-model.md#issue-写入回执)、编辑草稿及部分生效交互已有产品验证。后续缓存与后台作业仍需逐路径验证撤权。
 
-受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异与组织继承标签 / 自定义单元权限等未覆盖面继续进入 M0-S04 评审，不以单一 scope 或本批个人仓库成功外推。
+受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异见 [M0-S04](github-compatibility.md#closeout-disposition)。[组织私库 Issue 单元失权](../status/current.md#org-issue-check)和继承标签须单独验证，不能从单一 scope 或个人仓库成功外推。
 
 ## 通用交互
 
