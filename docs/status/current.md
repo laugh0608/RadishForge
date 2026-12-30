@@ -12,11 +12,11 @@ maintenance: living
 
 ## 下一步
 
-1. **先补 M0-04 普通角色。** 获准独立身份、目标私库、写入与清理范围后，按[取证顺序](../planning/m0-validation.md#下批建议)验证 GitHub 普通角色读写、越权拒绝和移除权限后的结果。个人私库可先验写者及移除，组织私库才能补齐独立读者角色。
+1. **先补 M0-04 普通角色。** 需要一个与所有者不同的 GitHub 普通账号。沿用[已选个人测试私库](../../tests/contracts/gitea-upstream/compat/rest-runbook.md#普通角色取证的目标选择)可先验写者及移除协作者，补齐 Read / Write 对照则选组织私库。确认本次仓库、授权变更、写入和清理范围后，按[取证顺序](../planning/m0-validation.md#下批建议)分别核实身份、读写、越权拒绝与撤权后无副作用。
 2. **再冻结 M0-01。** 逐项记录首批必需路径的双端结果和差异处置，范围调整须明确确认。按[四批计划](../planning/m0-validation.md#closeout-batches)合并 arm64 协议和工作流证据，复评六项出口。额外 Linux / Windows 宿主和 amd64 工具链仍在发布准备期复测。
 3. **依次评 M1、M2。** M0 通过后按[交接表](../records/2026-12-30-m0-exit-m1-handoff.md#m1-交接与复验条件)核对冻结输入，仅重验受影响的路径。M1 正式通过后再评个人私库 Issue 与交互。保留 [M3-01 停止线](#m3-01-entry)。
 
-**外部条件未齐时的开发建议**　把现有[仓库、PR 与 Issue 状态测试](../../apps/web/tests)接入常规 Web 检查。当前 [Web Build](../../.github/workflows/pr-checks.yml) 只执行构建，未运行这组测试。建议先在[本地脚本](../../apps/web/package.json)中统一调用 Node 测试器，验证 13 项回归均被执行，任一断言失败时检查返回非零。此项独立于阶段晋级。
+**Web 回归已接入常规检查。** `92e5570` 后的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖 13 项读取状态测试、断言失败和测试文件缺失。托管检查仍以相应候选的真实运行记录为准。M0-04 继续等待独立身份及当次授权。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
@@ -71,8 +71,9 @@ M2-01 已在 `163d2a5` 完成。OpenAPI 按职责拆分，客户端仍从[同一
 ```bash
 python3 scripts/check-repo.py
 python3 -B -m unittest discover -s scripts/tests -v
+npm --prefix apps/web test
 ```
 
-以上验证本地治理、M0 离线契约及 OpenAPI 本地引用与操作名，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 另运行 `go test -mod=readonly ./...` 与 `apps/web` 的 `npm run build`（安装依赖前须核对授权与锁文件，见[验证分层](../development/validation.md)与[候选检查记录](../records/2026-12-13-candidate-checks.md)）。[PR #3 托管检查](https://github.com/laugh0608/RadishForge/actions/runs/49522850949)四项及汇总均已通过。上游协议通过 [M0 契约入口](../../tests/contracts/gitea-upstream/README.md) 在获准隔离环境中另行取证。
+以上验证本地治理、M0 离线契约、OpenAPI 本地引用与操作名以及 Web 读取状态，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 运行 `go test -mod=readonly ./...` 与 `apps/web` 的 `npm run build`，后者通过 `check` 执行同一组状态测试。安装依赖前须核对授权与锁文件，见[验证分层](../development/validation.md)。[PR #3 托管检查](https://github.com/laugh0608/RadishForge/actions/runs/49522850949)只覆盖当时候选。上游协议通过 [M0 契约入口](../../tests/contracts/gitea-upstream/README.md) 在获准隔离环境中另行取证。
 
 [任务状态](../planning/tasks.md) · [按主题追溯证据](../records/README.md) · [12 月 21 日文档与离线检查复核](../records/2026-12-21-documentation-review.md)

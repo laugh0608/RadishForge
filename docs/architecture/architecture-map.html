@@ -316,6 +316,7 @@ noscript {display: block; padding: 1em}
     "git": {"label": "Git 初始化与协作规则复核", "href": "../records/2026-10-29-local-git-bootstrap.md"},
     "remote": {"label": "远端保护及设置读回", "href": "../records/2026-10-29-remote-governance.md"},
     "ci-local": {"label": "新增 Go 与 Web 检查的本地验证", "href": "../records/2026-12-13-candidate-checks.md"},
+    "web-state-checks": {"label": "Web 读取状态测试与构建失败验证", "href": "../records/2026-12-30-web-state-checks.md"},
     "ci": {"label": "Candidate Quality 验收记录", "href": "../records/2026-11-24-candidate-quality.md"},
     "security": {"label": "安全报告渠道", "href": "../../SECURITY.md"}
   },
@@ -409,7 +410,7 @@ noscript {display: block; padding: 1em}
     {"id": "checks", "parent": "TOP-GOV", "title": "本地治理与故障回归", "status": "已完成", "stages": ["P0"], "note": "离线检查产品与规划表、任务和证据、记录索引、锚点、图中关系、根入口和本地规则模板。标题与 PR 共用检查，钩子按合成输入复验。", "sources": ["local", "basegov", "qa", "governance-review", "hooks"], "upstream": {"planning": "治理约定"}, "tasks": ["P0-05"]},
     {"id": "git-base", "parent": "TOP-GOV", "title": "Git 分支与共同基线", "status": "已完成", "stages": ["G0"], "note": "已初始化 Git，以 dev 日常集成、master 稳定晋级。远端默认分支与 PR 晋级策略有独立记录。", "sources": ["git", "gov"], "upstream": {"checks": "本地检查入口"}, "tasks": ["G0-01"]},
     {"id": "protection", "parent": "TOP-GOV", "title": "远端保护与安全报告渠道", "status": "进行中", "stages": ["G0"], "note": "基础 Ruleset 和仓库设置已读回。独立账号权限、拒绝行为和安全报告渠道待补齐。", "sources": ["remote", "security", "tasks", "accept"], "upstream": {"git-base": "共同提交与分支基线"}, "tasks": ["G0-02"]},
-    {"id": "quality", "parent": "TOP-GOV", "title": "Candidate Quality 主线 CI", "status": "已完成", "stages": ["G0"], "note": "PR #3 四项及汇总通过，848964d 已回流。该次结果仅覆盖当时的候选。数据库用例的实际执行情况和 Issue 读取状态测试另核。G0-02 独立账号行为与安全报告渠道另验。", "sources": ["ci", "ci-local", "rules", "pr3-ci", "dec15-review", "gov", "dec21-review"], "upstream": {"checks": "治理检查与本地测试", "protection": "已启用的主线规则"}, "tasks": ["G0-03"]},
+    {"id": "quality", "parent": "TOP-GOV", "title": "Candidate Quality 主线 CI", "status": "已完成", "stages": ["G0"], "note": "PR #3 四项及汇总通过，848964d 已回流。后续 Web 构建已接入仓库、PR 和 Issue 状态测试。13 项通过与失败阻断仅在本地验证。数据库用例与 G0-02 独立账号行为另验。", "sources": ["ci", "ci-local", "rules", "pr3-ci", "dec15-review", "gov", "dec21-review", "web-state-checks"], "upstream": {"checks": "治理检查与本地测试", "protection": "已启用的主线规则"}, "tasks": ["G0-03"]},
     {"id": "assets", "parent": "TOP-GOV", "title": "二进制资产门禁", "status": "已接入", "stages": ["G0"], "note": "已在提交、推送钩子和 PR 工作流接入共享资产检查。单文件超过 5 MiB 需登记例外，新增合计超过 10 MiB 提示复核。", "sources": ["rules", "hooks"], "upstream": {"quality": "PR 检查入口"}, "tasks": []},
     {"id": "docs", "parent": "TOP-GOV", "title": "文档与架构图同步", "status": "已接入", "stages": ["P0", "G0"], "note": "任务状态归 tasks，当前重点归 current，标准归 acceptance，实测归 records。按 A / B / C 分级同步，模块、阶段、阻塞或证据变化同批更新本图。", "sources": ["doc", "tasks", "now", "standards", "topics", "accept", "records", "governance-review", "dec21-review"], "upstream": {"planning": "文档分层与证据归属"}, "tasks": []},
     {"id": "future", "parent": "TOP-OPS", "title": "首版之后的扩展", "status": "远期规划", "stages": ["后续"], "note": "Kubernetes、渐进发布、高可用与多级审批留作后续评估。当前发行和运维验收使用首版 Compose 场景。", "sources": ["scope", "road"], "upstream": {}, "tasks": []}

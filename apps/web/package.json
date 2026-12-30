@@ -7,7 +7,8 @@
     "generate:api": "openapi-ts",
     "predev": "npm run generate:api",
     "dev": "vite",
-    "check": "npm run generate:api && tsc --noEmit",
+    "test": "node --test tests/readState.mjs",
+    "check": "npm run generate:api && tsc --noEmit && npm test",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },

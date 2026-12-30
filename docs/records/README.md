@@ -75,6 +75,7 @@
 - 2026-11-01 [近期子专题整合](2026-11-01-planning-integration.md) · [三级规划规则](2026-11-01-planning-rules-alignment.md)
 - 2026-11-24 [GitHub PR CI 与主线必需检查](2026-11-24-candidate-quality.md)
 - 2026-12-13 [候选工作流本地验证](2026-12-13-candidate-checks.md)
+- 2026-12-30 [Web 读取状态测试与构建失败验证](2026-12-30-web-state-checks.md)
 
 ## 提交回顾与收工交接
 

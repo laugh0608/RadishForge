@@ -72,11 +72,11 @@ PR 使用[模板](../../.github/PULL_REQUEST_TEMPLATE.md)，说明最终问题�
 - `Repository Governance` 检出 PR 源分支的 HEAD，检查该树的文档与治理规则，并从共同祖先核对提交标题与差异空白。[资产检查](../../.radish-assets/check.sh)、[体量检查](../../.radish-size/check.sh)与[目录结构检查](../../.radish-layout/check.sh)另按各自基线核对 PR 范围，目录结构检查同时执行全仓 `--audit`。手动运行执行所选提交的仓库与目录结构检查。
 - `Python Tests` 在候选树上检查治理、钩子、OpenAPI 本地引用和离线探针逻辑。
 - `Go Tests` 使用 Go 1.26 和只读模块模式运行 Go 测试。
-- `Web Build` 从锁文件安装，重新生成 OpenAPI 客户端，执行类型检查和 Vite 构建。
+- `Web Build` 从锁文件安装，执行 [`npm run build`](../../apps/web/package.json)。重新生成 OpenAPI 客户端、类型检查和[仓库、PR、Issue 读取状态测试](../../apps/web/tests/readState.mjs)全部通过后才运行 Vite。
 
 稳定聚合 job `Candidate Quality` 等待四项检查。只有全部结果为 `success` 才通过，失败、取消、缺失或跳过均阻断。候选测试使用 PR 合并树，手动运行使用所选提交。工作流使用镜像自带的 Python 3，按提交固定 [checkout](https://github.com/actions/checkout/tree/3d3c42e5aac5ba805825da76410c181273ba90b1)、[setup-go](https://github.com/actions/setup-go/tree/b7ad1dad31e06c5925ef5d2fc7ad053ef454303e) 和 [setup-node](https://github.com/actions/setup-node/tree/249970729cb0ef3589644e2896645e5dc5ba9c38)。
 
-聚合只判定四个 job 的结果。PR 检查不注入测试数据库及上游凭据，Go 测试中的数据库用例可能跳过。`Web Build` 也未运行 [Issue 读取状态测试](../../apps/web/tests/issueReadState.test.mjs)。数据库用例、前端状态测试、真实契约、浏览器和交付按[验证分层](../development/validation.md)分别取证。变更 required context 先在远端实跑并核对结果，再按授权单独配置。
+聚合只判定四个 job 的结果。PR 检查不注入测试数据库及上游凭据，Go 测试中的数据库用例可能跳过。Web 状态测试的[失败传播已在本地验证](../records/2026-12-30-web-state-checks.md)，托管结果以对应候选的运行记录为准。数据库用例、真实契约、浏览器和交付按[验证分层](../development/validation.md)分别取证。变更 required context 先在远端实跑并核对结果，再按授权单独配置。
 
 PR CI 默认只读源码；外部贡献不能接触生产秘密、CD Runner 或宿主 Docker socket，不用 pull_request_target 执行不可信代码。第三方 Action 固定可审查版本 / 提交并记录来源；PR 内容不直接拼进 shell 命令。发布与部署使用独立受控入口，按[版本规则](versioning.md)与[交付设计](../architecture/delivery-flow.md)另行实现。
 

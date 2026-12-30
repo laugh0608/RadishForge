@@ -19,7 +19,12 @@ maintenance: normative
 
 以下为定向验证方法，数据库、浏览器和上游操作需先核对当次授权、隔离资源与清理范围。检查实际运行和跳过项，记录真实上游、受控替身、自动化浏览器与人工操作各自覆盖的路径。
 
-M1-01 的 Go 服务使用 `go test -mod=readonly ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。工作台在 `apps/web` 通过 `npm run check` 从 OpenAPI 重新生成客户端并校验 TypeScript，通过 `npm run build` 构建。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
+M1-01 的 Go 服务使用 `go test -mod=readonly ./...` 验证监听地址、连接配置、CLI 和 HTTP 路由。BASE-02 已在本机用 Chrome、构建后的 React、真实 Go API 和隔离 PostgreSQL 完成。覆盖 API 启动无 DDL、独立迁移、加载与键盘焦点、数据库未就绪、断连与 API 不可达。 [工作台实测](../records/2026-11-30-m1-web-foundation.md) · [数据库实测](../records/2026-11-30-m1-postgres-migrations.md)
+
+工作台的[检查命令](../../apps/web/package.json)在 `apps/web` 执行。
+
+- `npm test` 使用 Node.js 内置测试器运行[读取状态测试入口](../../apps/web/tests/readState.mjs)。仓库、PR 和 Issue 三组测试可离线运行，无需生成客户端或启动服务。新增同类测试文件时在入口显式导入，核对每组的测试名和跳过数。
+- `npm run check` 依次生成 OpenAPI 客户端、执行 TypeScript 类型检查和 `npm test`。`npm run build` 先运行 `check`，通过后才执行 Vite。任一断言失败或已登记的文件缺失，应返回非零并停止构建。[本地正反例](../records/2026-12-30-web-state-checks.md)
 
 OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
 
@@ -55,7 +60,7 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 分项检查后，按[同版连续路径](../status/current.md#m2-02-接续事项)固定候选、迁移、Web 构建、上游和合成身份。在同一 Issue 上复核写入、筛选与恢复，分别评审 ISSUE-01 和 UI-01。[12 月 21 日实测](../records/2026-12-21-m2-issue-continuity.md)分列真实上游、故障注入和浏览器自动化。[同日键鼠复核](../records/2026-12-21-m2-issue-keyboard.md)另列代理按画面模拟用户操作的范围。下列分项实测用于设计复验。
 
-在仓库根目录用项目约定的 Node.js 单独运行 `node --test apps/web/tests/issueReadState.test.mjs`。`npm run build` 不执行这组[离线状态回归](../../apps/web/tests/issueReadState.test.mjs)。它检查读取被拒、成功重读、422 时凭有效目录修正筛选、断网、迟到回调、会话失效和目标变化。真实撤权与恢复权限另用普通协作者验证。浏览器还要核对单个面板读取被拒后隐藏详情、普通断网后草稿仍在、保存期间暂停重读，以及跨详情保留同一创建请求。
+在仓库根目录可用 `node --test apps/web/tests/issueReadState.test.mjs` 单独运行 [Issue 状态回归](../../apps/web/tests/issueReadState.test.mjs)。它检查读取被拒、成功重读、422 时凭有效目录修正筛选、断网、迟到回调、会话失效和目标变化。真实撤权与恢复权限另用普通协作者验证。浏览器还要核对单个面板读取被拒后隐藏详情、普通断网后草稿仍在、保存期间暂停重读，以及跨详情保留同一创建请求。
 
 创建预设的键盘回归要先填有效标题与多行正文，在标签、负责人、里程碑三个选择框分别选值并按 Enter。核对草稿、已选项和焦点，工作台及上游的创建请求均应为零。另用独立样例验证标题 Enter、提交按钮 Enter、Space 和鼠标单击各创建一次。正文 Enter 只换行。已发送或结果未知时，操作禁用按钮不能触发新请求。
 
