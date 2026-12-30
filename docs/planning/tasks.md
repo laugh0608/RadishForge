@@ -46,4 +46,4 @@ maintenance: living
 
 <a id="2026-11-10-收口接续"></a>
 
-[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)按[调整后的出口](acceptance.md#m0-exit)依次核对 M0、M1 和 M2。M2 主路径以个人私库为界。[组织私库 Issue 单元补验](../records/2026-12-30-m2-issue-unit.md)已通过普通团队成员撤权与恢复，后续核对[继承标签](../status/current.md#org-issue-labels)。M3 暂不启动。
+[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)按[调整后的出口](acceptance.md#m0-exit)依次核对 M0、M1 和 M2。M2 主路径以个人私库为界。[组织私库 Issue 单元补验](../records/2026-12-30-m2-issue-unit.md)已通过普通团队成员撤权与恢复。[继承标签](../records/2026-12-30-m2-inherited-labels.md)按目录外只读验收，单项增删不得连带替换。后续核对[个人仓库互斥标签多选预设](../status/current.md#preset-exclusive-labels)。M3 暂不启动。

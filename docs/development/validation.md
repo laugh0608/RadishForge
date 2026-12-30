@@ -23,7 +23,7 @@ M1-01 的 Go 服务使用 `go test -mod=readonly ./...` 验证监听地址、连
 
 工作台的[检查命令](../../apps/web/package.json)在 `apps/web` 执行。
 
-- `npm test` 使用 Node.js 内置测试器运行[读取状态测试入口](../../apps/web/tests/readState.mjs)。仓库、PR 和 Issue 三组测试可离线运行，无需生成客户端或启动服务。新增同类测试文件时在入口显式导入，核对每组的测试名和跳过数。
+- `npm test` 使用 Node.js 内置测试器运行[读取状态测试入口](../../apps/web/tests/readState.mjs)。仓库、PR、Issue 读取及[标签显示](../../apps/web/tests/issueLabelDisplay.test.mjs)四组测试可离线运行，无需生成客户端或启动服务。新增同类测试文件时在入口显式导入，核对每组的测试名和跳过数。
 - `npm run check` 依次生成 OpenAPI 客户端、执行 TypeScript 类型检查和 `npm test`。`npm run build` 先运行 `check`，通过后才执行 Vite。任一断言失败或已登记的文件缺失，应返回非零并停止构建。[本地正反例](../records/2026-12-30-web-state-checks.md)
 
 OIDC 定向集成使用已迁移的隔离 `rf_oidc_test` 数据库，分别通过 `RADISHFORGE_OIDC_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_OIDC_TEST_MIGRATOR_URL_FILE` 提供测试 API 与夹具所有者的 URL 文件，运行 `go test -count=1 -run TestOIDCPostgresFlow ./internal/identity`。集成测试中的期限注入仅使用夹具所有者。浏览器还须核对授权跳转、HttpOnly Cookie、签入页面和工作台退出。 [OIDC 验证记录](../records/2026-11-30-m1-oidc-session.md)
@@ -65,6 +65,12 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 1. 固定[实测组合](../records/2026-12-30-m2-issue-unit.md)、同一普通团队成员和私库，保留 `repo.code`，只撤销 `repo.issues`。分别保留和移除 `repo.pulls`。对照仓库元数据、文件、Issue 与三类目录的真实响应。
 2. 暂缓转交上游成功响应，在列表、详情、评论、目录或单项面板读取途中撤权，再放行原响应。核对空页、有效和无效分类 ID，失权时不交付旧结果，不区分候选是否存在。恢复后无效条件仍须返回 422。
 3. 另延迟工作台主请求，令编辑区重查先被拒绝。检查旧标题、正文、链接、选项和操作入口不再出现，重试断网也保持隐藏。普通断网另验草稿保留。写入发出前失权须无上游变更，已发出后失权按原请求回查，独立核对上游次数。
+
+### 组织私库标签
+
+1. 按[实测组合](../records/2026-12-30-m2-inherited-labels.md)固定普通成员与组织所有者，分别核对用户 OAuth 的仓库目录、组织目录与已选集合。组织与仓库各建同名不同 ID 的标签，另设继承项独占、两项同时存在和同组互斥的样例。
+2. 验证目录外 ID 不参与筛选、预设或增删。按仓库标签 ID 选中目标后核对实际名称查询与每行 ID，覆盖两类改名、删除后同名重建和目录读取中的并发修改。核对窄屏下名称、ID 与只读提示。
+3. 对照互斥和非互斥、同组和跨组添加。会替换其他标签的请求应为零次上游写入。另验写前降权、写后失权、恢复、并发更名。以所有者回读和上游请求计数核实整个集合。离线回归见[分组与来源](../../internal/identity/issue_label_scope_test.go)和[增删协议](../../internal/identity/issue_labels_test.go)。
 
 ### Issue 交互与写入
 

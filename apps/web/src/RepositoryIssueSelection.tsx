@@ -7,6 +7,7 @@ import type {
   IssueAssigneeResult, IssueLabelResult, IssueMilestoneResult, ProjectIssueAssignees, ProjectIssueLabels, ProjectIssueMilestones,
 } from './api/generated';
 import { issueWriteOptions } from './useIssueWriteReceipt';
+import { issueLabelDisplay } from './issueLabelDisplay';
 
 type View = ProjectIssueLabels | ProjectIssueAssignees | ProjectIssueMilestones;
 type ChangeResult = IssueLabelResult | IssueAssigneeResult | IssueMilestoneResult;
@@ -56,7 +57,7 @@ function milestoneRemoved(data: View, previous: string | null) {
   return 'milestones' in data && previous !== null && !data.milestones.some(item => item.id === previous);
 }
 
-function outcome(result: ChangeResult, action: string, title: string) {
+function outcome(result: ChangeResult, action: string, title: string, targetID: string) {
   switch (result.status) {
     case 'saved': return '已' + action + title + '，与 Gitea 核对一致。';
     case 'unchanged': return title + '已处于目标状态，未重复提交。';
@@ -64,7 +65,12 @@ function outcome(result: ChangeResult, action: string, title: string) {
     case 'conflict':
       if (result.reason === 'edit_in_progress') return '另一笔修改正在处理，请稍后重新核对。';
       if (result.reason === 'milestone_unavailable') return '里程碑已删除或不属于当前仓库，未提交。';
-      if (result.reason === 'label_unavailable') return '标签已失效或不属于当前仓库，未提交。';
+      if (result.reason === 'label_unavailable') {
+        const current = result.current;
+        return current && 'labels' in current && current.labels.some(item => item.id === targetID && item.available)
+          ? '添加此互斥标签会移除已选标签，未提交。请在 Gitea 核对。'
+          : '标签已失效或不属于当前仓库，未提交。';
+      }
       if (result.reason === 'assignee_unavailable') return '该用户已不在可分配名单中，未提交。';
       return title + '与预期不一致，请重新核对后再操作。';
     case 'rejected': return 'Gitea 拒绝了本次操作，请核对仓库权限。';
@@ -132,6 +138,12 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
   const available = items.filter(item => item.available);
   const target = available.find(item => item.id === choice);
 
+  function display(item: (typeof items)[number], option = false) {
+    if (kind === 'labels') return issueLabelDisplay(item) + (option && item.selected ? ' · 已选' : '');
+    if (option && item.selected) return '已选 · ' + item.name;
+    return item.name + (item.available ? '' : '（目录外，只读）');
+  }
+
   const action = single
     ? target?.id === 'clear' ? '清空' : selected.length ? '更换' : '分配'
     : target?.selected ? '移除' : '添加';
@@ -170,7 +182,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
       setView(verified ? current : undefined);
       if (result && (!current || verified)) {
         const removed = verified && milestoneRemoved(current, previousMilestone.current);
-        setMessage((removed ? '原里程碑已不在仓库目录中，可能已删除。' : '') + outcome(result, action, title));
+        setMessage((removed ? '原里程碑已不在仓库目录中，可能已删除。' : '') + outcome(result, action, title, target.id));
       } else {
         setMessage([403, 404, 409].includes(response?.status ?? 0)
           ? 'Issue 或授权已变化，请重新核对。' : '操作结果待确认，请重新核对' + title + '。');
@@ -200,7 +212,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
       <h5 className="issue-title">{title}</h5>
       {view && (selected.length ? (
         <ul aria-label={current}>
-          {selected.map(item => <li key={item.id}>{item.name}{!item.available && '（目录外，只读）'}</li>)}
+          {selected.map(item => <li key={item.id}>{display(item)}</li>)}
         </ul>
       ) : <p>{unset}</p>)}
       {view && !available.length && <p>{empty}</p>}
@@ -213,7 +225,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
                 setMessage('');
               }}>
                 <option value="">{prompt}</option>
-                {available.map(item => <option key={item.id} value={item.id}>{item.selected ? '已选 · ' : ''}{item.name}</option>)}
+                {available.map(item => <option key={item.id} value={item.id}>{display(item, true)}</option>)}
               </select>
             </label>
             {mayEdit ? (
@@ -228,7 +240,7 @@ export function RepositoryIssueSelection({ kind, projectID, componentID, number,
         </button>
       </div>
       {view && !mayEdit && <p>当前为只读。更改{title}需要独立的 Issue 写授权。</p>}
-      {target && <p>当前选择 · {target.name}</p>}
+      {target && <p>当前选择 · {display(target)}</p>}
       <p role="status">{busy ? '正在与 Gitea 核对' + title + '。' : message}</p>
     </section>
   );

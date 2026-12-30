@@ -85,6 +85,8 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 [Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)与候选目录仅用当前操作者的 `resource_read`。按稳定 ID 校验目标仓库及筛选项，负责人目录反映可分配用户，读取目录不授予分配权限。组织团队失去 `repo.issues` 时，`repo.code`、仓库元数据和三个分类目录仍可能可读。工作台[独立复核 Issue 单元](workbench-and-issues.md#组件-issue-只读入口)，拒绝时不交付内容或通过筛选错误暴露候选存在性。[组织私库实测](../records/2026-12-30-m2-issue-unit.md) [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
+组织私库的[继承标签实测](../records/2026-12-30-m2-inherited-labels.md)中，`resource_read` 与 `issue_write` 都能读取仓库标签和 Issue 已选集合，访问组织标签目录均返回 403。沿用现有 OAuth scope。工作台只允许针对仓库目录 ID 发起变更，阻止通过互斥标签间接移除继承项。目录外标签仅显示在已选集合，不扩大授权或借用所有者身份。
+
 ### Issue 写授权
 
 使用 `issue_write` 打开写入或回执查询时，先核对当前用户的 Issue 单元访问。发送前核对仓库、单元及本地授权，评论复读目标 Issue。实际变更由 Gitea 判权，回读时再验访问权限。已发送但未能确认的请求保留待核对状态。写授权单独失效时，页面仍按独立的只读授权判断可见范围。

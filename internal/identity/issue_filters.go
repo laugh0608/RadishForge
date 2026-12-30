@@ -47,10 +47,11 @@ func (r repositoryReader) filterLabels(ctx context.Context, repo upstreamReposit
 	}
 	items := make([]IssueFilterOption, 0, len(catalog))
 	counts := make(map[string]int, len(catalog))
-	for _, name := range catalog {
-		counts[strings.ToLower(name)]++
+	for _, item := range catalog {
+		counts[strings.ToLower(item.name)]++
 	}
-	for id, name := range catalog {
+	for id, item := range catalog {
+		name := item.name
 		// Gitea splits labels on commas. A single ID must never become a list of names.
 		ambiguous := counts[strings.ToLower(name)] != 1 || strings.Contains(name, ",") ||
 			strings.TrimSpace(name) != name || strings.IndexFunc(name, unicode.IsControl) >= 0
@@ -115,8 +116,9 @@ func (r repositoryReader) issueFilters(ctx context.Context, repo upstreamReposit
 
 type resolvedIssueFilters struct {
 	IssueFilters
-	label string
-	login string
+	label    string
+	labelURL string
+	login    string
 }
 
 func filterName(options []IssueFilterOption, id int64) (string, error) {
@@ -135,6 +137,9 @@ func (r repositoryReader) resolveIssueFilters(ctx context.Context, repo upstream
 		items, err := r.filterLabels(ctx, repo)
 		if err != nil {
 			return resolvedIssueFilters{}, err
+		}
+		if repo.Owner.Type == "Organization" {
+			result.labelURL = r.repositoryLabelURL(repo, filters.LabelID)
 		}
 		result.label, err = filterName(items, filters.LabelID)
 		if err != nil {
@@ -182,8 +187,9 @@ func (f resolvedIssueFilters) addQuery(query url.Values) {
 // returned association by stable ID before exposing the page or its lookahead.
 func (f resolvedIssueFilters) matches(row upstreamIssue) bool {
 	if f.LabelID != 0 {
-		var labels []upstreamLabel
-		if json.Unmarshal(row.Labels, &labels) != nil || !slices.Contains(labels, upstreamLabel{ID: f.LabelID, Name: f.label}) {
+		labels, err := row.selectedLabels()
+		label, ok := labels[f.LabelID]
+		if err != nil || !ok || label.name != f.label || (f.labelURL != "" && label.url != f.labelURL) {
 			return false
 		}
 	}

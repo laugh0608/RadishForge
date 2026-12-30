@@ -1,4 +1,5 @@
 import type { IssueFilterOptions, IssuePresetResult, ProjectIssueDraft } from './api/generated';
+import { labelOptions } from './issueLabelDisplay';
 
 export type Presets = Pick<ProjectIssueDraft, 'label_ids' | 'assignee_ids' | 'milestone_id'>;
 
@@ -15,7 +16,7 @@ export function IssueCreationPresets({ draft, options, disabled, onChange }: {
   onChange: (draft: Presets) => void;
 }) {
   const fields = [
-    { key: 'label_ids', title: '标签', items: options?.labels },
+    { key: 'label_ids', title: '标签', items: labelOptions(options?.labels) },
     { key: 'assignee_ids', title: '负责人', items: options?.assignees },
   ] as const;
   const count = (draft.label_ids?.length ?? 0) + (draft.assignee_ids?.length ?? 0) + Number(Boolean(draft.milestone_id));

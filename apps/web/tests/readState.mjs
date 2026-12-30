@@ -2,3 +2,4 @@
 import './repositoryReadState.test.mjs';
 import './pullReadState.test.mjs';
 import './issueReadState.test.mjs';
+import './issueLabelDisplay.test.mjs';

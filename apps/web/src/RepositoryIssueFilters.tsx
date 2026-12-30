@@ -1,4 +1,5 @@
 import type { IssueFilterOption, IssueFilterOptions, ListProjectIssuesData } from './api/generated';
+import { labelOptions } from './issueLabelDisplay';
 
 export type IssueFilters = Omit<NonNullable<ListProjectIssuesData['query']>, 'state' | 'page'>;
 
@@ -13,7 +14,7 @@ type Props = {
 
 export function RepositoryIssueFilters({ applied, draft, setDraft, options, loading, onApply }: Props) {
   const fields: { key: Exclude<keyof IssueFilters, 'q'>; title: string; items?: IssueFilterOption[] }[] = [
-    { key: 'label_id', title: '标签', items: options?.labels },
+    { key: 'label_id', title: '标签', items: labelOptions(options?.labels) },
     { key: 'assignee_id', title: '负责人', items: options?.assignees },
     { key: 'milestone_id', title: '里程碑', items: options?.milestones.map(item => ({
       id: item.id, name: item.title + (item.state === 'closed' ? '（已关闭）' : ''),
@@ -61,6 +62,7 @@ export function RepositoryIssueFilters({ applied, draft, setDraft, options, load
         <button type="submit" disabled={loading || unavailable || invalidKeyword}>应用筛选</button>
         <button type="button" disabled={loading || (!changed && !active.length)} onClick={() => onApply({})}>清空筛选</button>
       </div>
+      <p>仅可按仓库标签筛选，不含组织继承标签。</p>
       {active.length > 0 && <p>当前条件 · {active.join(' · ')}</p>}
       <p role="status">
         {loading ? '' : invalidKeyword ? '关键词不能只包含空白。'

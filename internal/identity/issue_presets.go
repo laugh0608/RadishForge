@@ -70,7 +70,7 @@ func (w IssueWriter) creationPayload(ctx context.Context, draft IssueDraft) ([]b
 			return nil, err
 		}
 		for _, id := range draft.LabelIDs {
-			if catalog[id] == "" {
+			if _, ok := catalog[id]; !ok {
 				return nil, ErrIssuePresetCandidate
 			}
 		}

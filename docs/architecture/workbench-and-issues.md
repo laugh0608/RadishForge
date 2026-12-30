@@ -66,7 +66,7 @@ Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 
 
 在组件 Issue 列表输入关键词，可同时选一个标签、一名负责人、一个里程碑。点击“应用筛选”或在关键词框按 Enter 从第一页查询。切换打开或已关闭保留分类条件并返回第一页，翻页、重新读取和详情返回沿用已应用的条件。尚未应用的输入单独保留。“清空筛选”只清除关键词和分类，保留开关状态。创建结果不明时，“查看全部打开的 Issue 核对”回到无分类约束的打开列表。 [筛选控件](../../apps/web/src/RepositoryIssueFilters.tsx) · [列表](../../apps/web/src/RepositoryIssues.tsx)
 
-- `GET …/components/{component_id}/issue-filters` 用当前用户的 `resource_read` 读取本仓库标签、可分配用户及开放和已关闭的里程碑。读取目录和解析分类 ID 前先核对 Issue 权限，目录返回前再次核对。复用详情的目录校验与分页。标签名含逗号、首尾空白、控制字符或存在重名歧义时，保留名称并标为 `unavailable`，避免 Gitea 将一项解析成多项。详情按 ID 增删标签不受影响。
+- `GET …/components/{component_id}/issue-filters` 用当前用户的 `resource_read` 读取本仓库标签、可分配用户及开放和已关闭的里程碑。读取目录和解析分类 ID 前先核对 Issue 权限，目录返回前再次核对。复用详情的目录校验与分页。标签名含逗号、首尾空白、控制字符或存在重名歧义时，保留名称并标为 `unavailable`，避免 Gitea 将一项解析成多项。组织仓库的筛选只覆盖仓库目录。已选的继承标签不提供筛选入口，直接传其 ID 返回 422。同名仓库标签按仓库目录的名称查询，返回行须匹配仓库标签的 ID、名称和来源。
 - `GET …/components/{component_id}/issues` 在 `state` 和 `page` 之外接受单值 `q`、`label_id`、`assignee_id`、`milestone_id`。关键词至多 128 个 Unicode 码点，不接受空白值或控制字符，匹配语义沿用 Gitea 搜索。分类参数为规范正整数字符串。服务端按当前目录将稳定 ID 映射为标签名称、登录名或里程碑 ID，分别传给 `labels`、`assigned_by` 和 `milestones`。每次查询均指定 `type=issues`。 [OpenAPI](../../api/paths/issues.json) · [实现](../../internal/identity/issue_filters.go)
 - 页码为 1 至 10000，每页最多 20 条。未达页码上限且当前页满时，以同一条件预读下一页。到达上限后不再预读，不能据此断言已遍历全部结果。校验返回行的仓库、状态、PR 标记和所选分类，复核候选仍有效。无匹配返回空列表。候选失效、分类不符或预读与当前页重叠时，确认仍有权限才返回 422，提示重新读取或调整条件。跨次请求没有一致性快照，工作台无法证明上游从未漏项。失权时清除旧结果和候选名称，异常时不自动去掉约束。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
@@ -115,10 +115,11 @@ Issue 详情通过资源只读授权读取 Gitea 的评论端点，显示作者�
 
 ## 仓库标签
 
-详情显示已选标签和仓库目录。用户选择一个标签后，再明确点击添加或移除。只读用户可以浏览目录。目录外的已选项仅供查看。标签名按纯文本展示，长名称可以换行。写入期间防止重复提交，冲突或结果不明时焦点移到“重新核对标签”，回查只发 GET。 [操作组件](../../apps/web/src/RepositoryIssueSelection.tsx) · [标签实测](../records/2026-12-15-m2-issue-labels.md)
+详情显示已选标签和仓库目录。用户选择一个标签后，再明确点击添加或移除。只读用户可以浏览目录。筛选、详情和创建预设按纯文本名称与稳定 ID 展示仓库标签。目录外的已选项（含组织继承标签）仅供查看，不按名称匹配或推断来源。长名称可以换行。写入期间防止重复提交，冲突或结果不明时焦点移到“重新核对标签”，回查只发 GET。 [操作组件](../../apps/web/src/RepositoryIssueSelection.tsx) · [标签实测](../records/2026-12-15-m2-issue-labels.md)
 
-- `GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels` 使用当前用户的 `resource_read`。按稳定仓库 ID 定位并排除 PR。目录按 50 条一页读取，遇空页结束，最多 20 个数据页。重复 ID、目录异常、超限或权限核对失败不返回部分目录。Issue 明确返回空数组或 null 表示无已选标签，缺失字段视为无法核实。
-- `PUT …/issues/{number}/labels/{label_id}` 使用独立的 `issue_write`。请求携带字符串 `issue_id`、标签快照的 `revision` 和目标布尔值 `selected`。修订覆盖仓库、Issue、标签 ID、名称、目录归属和选中状态，独立于正文版本。与内容编辑和状态操作共用事务锁。已达到目标返回 `unchanged`，否则旧修订或无效关联返回 409。添加向 Gitea POST 单个整数 ID，移除只 DELETE 指定 ID。
+- `GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}/labels` 使用当前用户的 `resource_read`。按稳定仓库 ID 定位并排除 PR。目录按 50 条一页读取，遇空页结束，最多 20 个数据页。重复 ID、目录异常、超限或权限核对失败不返回部分目录。Issue 明确返回空数组或 null 表示无已选标签，缺失字段视为无法核实。组织仓库还要核对目录条目的 URL 是否指向本实例、当前仓库与同一标签 ID，只比对字符串，不访问返回的 URL。
+- `PUT …/issues/{number}/labels/{label_id}` 使用独立的 `issue_write`。请求携带字符串 `issue_id`、标签快照的 `revision` 和目标布尔值 `selected`。修订覆盖仓库、Issue、标签 ID、名称、目录归属、互斥分组与选中状态，独立于正文版本。与内容编辑和状态操作共用事务锁。已达到目标返回 `unchanged`，否则旧修订或无效关联返回 409。添加向 Gitea POST 单个整数 ID，移除只 DELETE 指定 ID。
+- Gitea 28.2.0 的互斥标签按最后一个 `/` 前的非空名称分组，后缀也须非空。若添加会替换同组已选互斥项，包括目录外项，工作台返回 409 `label_unavailable`，不发 POST。不同组或非互斥项仍可单独操作。组织仓库增删前再核对目标标签和 Issue 已选集合，发现更名、同名重建或并发变化即停止。[真实替换与复验](../records/2026-12-30-m2-inherited-labels.md)
 - 写后重新读取同一 Issue 和目录，复核权限与整个目标集合。响应和回读均符合预期才返回 `saved`。上游拒绝保留 `rejected`，成功响应与回读不一致返回 `conflict`。超时后读到目标集合仅为 `observed`，无法确认时返回 202 `unconfirmed`。原生并发修改仍可能发生，工作台不自动重发或覆盖整组标签。 [服务端](../../internal/identity/issue_labels.go) · [OpenAPI](../../api/paths/issues.json)
 
 ## 负责人分配与移除
@@ -161,7 +162,7 @@ Issue 正文、评论、状态和分类的权威事实归 Gitea。工作台可�
 - 标签 / 里程碑 ID 严格为整数并核对归属；目录成员资格不代表当前用户有分配权限。普通读者可创建自己的 Issue，但管理字段可能被上游静默忽略，201 不等于全部请求字段已处理。写后逐项对照实际结果，不借管理员或服务账号补足权限。
 - 超时后的唯一匹配、零匹配、多匹配和查询失败分别处理；本批合成标记不是生产幂等键。工作台的[创建和评论回执](domain-model.md#issue-写入回执)、编辑草稿及部分生效交互已有产品验证。后续缓存与后台作业仍需逐路径验证撤权。
 
-受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异见 [M0-S04](github-compatibility.md#closeout-disposition)。[组织私库单元撤权](../records/2026-12-30-m2-issue-unit.md)已验证普通团队成员的读取与在途评论回查。继承标签和组织创建预设须另验。
+受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异见 [M0-S04](github-compatibility.md#closeout-disposition)。[组织私库单元撤权](../records/2026-12-30-m2-issue-unit.md)已验证普通团队成员的读取与在途评论回查。[继承标签](../records/2026-12-30-m2-inherited-labels.md)仅按已选集合只读展示。组织创建预设仍不开放。
 
 ## 通用交互
 

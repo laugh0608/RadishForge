@@ -14,7 +14,7 @@ import (
 func TestIssueLabelSnapshot(t *testing.T) {
 	issue := upstreamIssue{ID: 9007199254740993, Labels: json.RawMessage(`[{"id":2,"name":"outside"},{"id":1,"name":"local"}]`)}
 	issue.Repository.ID = 5
-	catalog := map[int64]string{1: "local", 3: "later"}
+	catalog := map[int64]labelInfo{1: {name: "local"}, 3: {name: "later"}}
 	view, err := issue.labelView(catalog)
 	if err != nil || view.IssueID != "9007199254740993" || len(view.Labels) != 3 ||
 		!view.Labels[0].Selected || !view.Labels[0].Available || !view.Labels[1].Selected || view.Labels[1].Available || view.Labels[2].Selected {
@@ -25,7 +25,11 @@ func TestIssueLabelSnapshot(t *testing.T) {
 	if err != nil || view.Revision != reordered.Revision {
 		t.Fatal("upstream ordering changed the revision")
 	}
-	catalog[1] = "renamed"
+	catalog[1] = labelInfo{name: "renamed"}
+	if _, err := issue.labelView(catalog); err != errResourceChanged {
+		t.Fatal("accepted conflicting names for the same ID")
+	}
+	issue.Labels = json.RawMessage(`[{"id":1,"name":"renamed"},{"id":2,"name":"outside"}]`)
 	renamed, err := issue.labelView(catalog)
 	if err != nil || view.Revision == renamed.Revision {
 		t.Fatal("catalog change was invisible")
@@ -64,6 +68,8 @@ func TestIssueLabelChangeProtocol(t *testing.T) {
 		{"already selected", both, "unchanged"},
 		{"stale selection", onlyTwo, "conflict"},
 		{"not in catalog", onlyTwo, "conflict"},
+		{"inherited removal", onlyTwo, "conflict"},
+		{"exclusive inherited", onlyTwo, "conflict"},
 		{"duplicate page", onlyTwo, ""},
 		{"malformed catalog", onlyTwo, ""},
 	} {
@@ -87,7 +93,11 @@ func TestIssueLabelChangeProtocol(t *testing.T) {
 					case tc.name == "malformed catalog":
 						io.WriteString(w, "null")
 					case page == "1":
-						io.WriteString(w, "["+one+"]")
+						if tc.name == "exclusive inherited" {
+							io.WriteString(w, `[{"id":1,"name":"priority/high","exclusive":true}]`)
+						} else {
+							io.WriteString(w, "["+one+"]")
+						}
 					case page == "2" && tc.name == "duplicate page":
 						io.WriteString(w, "["+one+"]")
 					case page == "2":
@@ -145,7 +155,15 @@ func TestIssueLabelChangeProtocol(t *testing.T) {
 			if tc.name == "remove" || tc.name == "already selected" {
 				before.Labels = json.RawMessage(both)
 			}
-			view, err := before.labelView(map[int64]string{1: "one", 2: "two"})
+			catalog := map[int64]labelInfo{1: {name: "one"}, 2: {name: "two"}}
+			switch tc.name {
+			case "exclusive inherited":
+				before.Labels = json.RawMessage(`[{"id":7,"name":"priority/medium","exclusive":true}]`)
+				catalog[1] = labelInfo{name: "priority/high", group: "priority"}
+			case "inherited removal":
+				before.Labels = json.RawMessage(`[{"id":7,"name":"one"}]`)
+			}
+			view, err := before.labelView(catalog)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -158,10 +176,16 @@ func TestIssueLabelChangeProtocol(t *testing.T) {
 			case "not in catalog":
 				change.LabelID = 99
 				wantWrites = 0
-			case "already selected", "duplicate page", "malformed catalog":
+			case "inherited removal":
+				change.LabelID, change.Selected = 7, false
+				wantWrites = 0
+			case "exclusive inherited", "already selected", "duplicate page", "malformed catalog":
 				wantWrites = 0
 			}
 			result, err := change.apply(t.Context(), writer, before)
+			if (tc.name == "exclusive inherited" || tc.name == "inherited removal") && result.Reason != "label_unavailable" {
+				t.Fatalf("unexpected reason for read-only label: %s", result.Reason)
+			}
 			if writes.Load() != wantWrites || result.Status != tc.want || (err != nil) != (tc.want == "") {
 				t.Fatalf("writes=%d result=%+v err=%v", writes.Load(), result, err)
 			}

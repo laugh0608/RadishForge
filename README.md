@@ -77,7 +77,7 @@ npm ci
 npm run dev
 ```
 
-在 `apps/web` 运行 `npm test` 可离线检查仓库、PR 和 Issue 的读取状态。`npm run check` 从 `api/openapi.json` 生成客户端，检查 TypeScript 类型，再执行这些测试。`npm run build` 通过上述检查后才构建 `apps/web/dist/`。[验证分层](docs/development/validation.md#工程身份与项目)
+在 `apps/web` 运行 `npm test` 可离线检查仓库、PR 和 Issue 的读取状态及标签显示。`npm run check` 从 `api/openapi.json` 生成客户端，检查 TypeScript 类型，再执行这些测试。`npm run build` 通过上述检查后才构建 `apps/web/dist/`。[验证分层](docs/development/validation.md#工程身份与项目)
 
 浏览器访问同源 `/api/v1`，Vite 开发和预览代理默认转发到 `http://127.0.0.1:8080`。Go 服务使用其他地址时，为 Vite 进程设置 `RADISHFORGE_API_ORIGIN`。部署静态文件时，由部署入口把同源 `/api/v1` 转发给 Go 服务。 [工作台说明](docs/architecture/workbench-and-issues.md)
 

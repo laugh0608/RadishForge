@@ -4,7 +4,7 @@ maintenance: living
 
 # 当前状态
 
-**[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)通过 M0 开发组合、M1 已接入路径和 M2 个人私库范围。** [组织私库 Issue 单元撤权](#org-issue-check)已按固定团队组合补验。下一步核对[组织继承标签](#org-issue-labels)。GitHub 普通角色对照仅作为[对应兼容声明的前置条件](../planning/acceptance.md#github-role-evidence)，相关行为仍待验证。**暂不启动 M3。**
+**[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)通过 M0 开发组合、M1 已接入路径和 M2 个人私库范围。** [组织私库 Issue 单元撤权](#org-issue-check)已按固定团队组合补验。[组织继承标签](#org-issue-labels)已按只读范围验证。下一步核对[个人私库创建预设中的互斥标签](#preset-exclusive-labels)。GitHub 普通角色对照仅作为[对应兼容声明的前置条件](../planning/acceptance.md#github-role-evidence)，相关行为仍待验证。**暂不启动 M3。**
 
 - **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`49f7db0` 的 [M1-03 源码](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
 - **M1 已验范围**　工程基础、[登录与授权](#m1-02-接续事项)、个人项目、仓库浏览、[只读 PR 摘要与原生跳转](#m1-03-接续事项)、[单分支对账](#m1-04-接续事项)分别有证据。[首轮复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
@@ -22,11 +22,16 @@ maintenance: living
 
 ### 组织继承标签
 
-1. 先对照[仓库标签](../architecture/workbench-and-issues.md#仓库标签)和[筛选](../architecture/workbench-and-issues.md#issue-列表筛选)实现，核对组织继承标签在候选目录、已选集合和重名筛选中的表示。不能唯一确定归属或 ID 时，不扩大筛选或发送变更。
-2. 另获隔离环境授权后，用同一组织私库的普通成员对照仓库标签与继承标签，覆盖同名、改名和失权。核对单项增删的写前权限、上游次数与所有者回读。组织创建预设继续关闭。
-3. 按 IAM-02、ISSUE-01、UI-01 分列允许、拒绝和待确认。遇到误选、漏检或静默忽略，先修复再按原组合复验。该项独立于 GitHub 账号与 [M3-01](#m3-01-entry)。
+**[组织私库普通团队成员实测通过](../records/2026-12-30-m2-inherited-labels.md)。** 保留现有授权，组织目录不可读。Issue 上已选的继承项按稳定 ID 显示为目录外只读。仓库标签按 ID 增删，按仓库目录筛选。同组互斥标签可能连带移除继承项，现已在发送前阻断。组织创建预设继续关闭。
 
-**Web 回归已接入常规检查。** `afcf530` 的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖当时的 13 项读取状态测试、断言失败和测试文件缺失。[本次](../records/2026-12-30-m2-issue-unit.md)增加两项迟到响应回归，共 15 项通过。托管检查仍以相应候选的真实运行记录为准。
+<a id="preset-exclusive-labels"></a>
+
+### 个人私库创建预设中的互斥标签
+
+1. 先对照[创建预设](../architecture/workbench-and-issues.md#创建时预设分类)、[写前检查](../../internal/identity/issue_presets.go)与同组判定，核对多选、改名、互斥标志变化和写后回执。本次单项添加的实测结论不能直接推广到创建。
+2. 另获隔离验收授权后，用个人私库普通写者对照同组互斥、跨组和非互斥多选。按 ISSUE-01 与 UI-01 核对创建次数、预设结果、所有者读回和草稿恢复。出现静默取舍时先修复再复验，不重复创建。
+
+**Web 回归已接入常规检查。** `afcf530` 的[本地验证](../records/2026-12-30-web-state-checks.md)覆盖当时的 13 项读取状态测试、断言失败和测试文件缺失。[单元撤权回归](../records/2026-12-30-m2-issue-unit.md)增加两项迟到响应测试，[标签显示](../records/2026-12-30-m2-inherited-labels.md)再加三项，本地共 18 项通过。托管检查仍以相应候选的真实运行记录为准。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
@@ -42,7 +47,7 @@ maintenance: living
 
 **个人私库范围已完成。** `fd19239` 对应的 [ISSUE-01 同版路径](../records/2026-12-21-m2-issue-continuity.md)由所有者逐次核对 #34 的 12 次工作台写入。`5174974` 修正预设选择框 Enter 误创建，[UI-01 代理键鼠复验](../records/2026-12-21-m2-issue-keyboard.md)另计 10 次写入，其中 4 次创建。两批分别记录，未进行自然人试用或读屏器验收。
 
-回归时保持同一候选、普通协作者、同一个人私库与同一条 Issue，按[验证分层](../development/validation.md)记录实际写入次数。遇到越权、非预期提交、筛选扩大或结果无法解释，保留证据并停止判定通过。[单元撤权补验](#org-issue-check)单列。组织继承标签、其他团队权限组合和分类目录管理仍未覆盖。本轮隔离资源已清理。
+回归时保持同一候选、普通协作者、同一个人私库与同一条 Issue，按[验证分层](../development/validation.md)记录实际写入次数。遇到越权、非预期提交、筛选扩大或结果无法解释，保留证据并停止判定通过。[单元撤权](#org-issue-check)和[继承标签只读](#org-issue-labels)单列。组织标签目录管理、继承项写入和其他团队权限组合未开放或未验。本轮隔离资源已清理。
 
 ### M2-01 接续事项
 
@@ -84,6 +89,6 @@ python3 -B -m unittest discover -s scripts/tests -v
 npm --prefix apps/web test
 ```
 
-以上验证本地治理、M0 离线契约、OpenAPI 本地引用与操作名以及 Web 读取状态，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 运行 `go test -mod=readonly ./...` 与 `apps/web` 的 `npm run build`，后者通过 `check` 执行同一组状态测试。安装依赖前须核对授权与锁文件，见[验证分层](../development/validation.md)。[PR #3 托管检查](https://github.com/laugh0608/RadishForge/actions/runs/49522850949)只覆盖当时候选。上游协议通过 [M0 契约入口](../../tests/contracts/gitea-upstream/README.md) 在获准隔离环境中另行取证。
+以上验证本地治理、M0 离线契约、OpenAPI 本地引用与操作名以及 Web 读取状态与标签显示，无需启动服务。[PR Checks](../../.github/workflows/pr-checks.yml) 运行 `go test -mod=readonly ./...` 与 `apps/web` 的 `npm run build`，后者通过 `check` 执行同一组状态测试。安装依赖前须核对授权与锁文件，见[验证分层](../development/validation.md)。[PR #3 托管检查](https://github.com/laugh0608/RadishForge/actions/runs/49522850949)只覆盖当时候选。上游协议通过 [M0 契约入口](../../tests/contracts/gitea-upstream/README.md) 在获准隔离环境中另行取证。
 
 [任务状态](../planning/tasks.md) · [按主题追溯证据](../records/README.md) · [12 月 21 日文档与离线检查复核](../records/2026-12-21-documentation-review.md)
