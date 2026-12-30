@@ -67,7 +67,7 @@ M0 沿用[四批顺序](m0-validation.md#closeout-batches)、[阻塞清单](m0-v
 
 ## 后续子专题清单
 
-近期先核对[组织私库 Issue 单元权限](../status/current.md#org-issue-check)，由 TOP-WORKBENCH 与 TOP-IAM 沿用 IAM-02、ISSUE-01 和 UI-01 验收，个人私库结果保持原范围。
+TOP-WORKBENCH 与 TOP-IAM 按 IAM-02、ISSUE-01 和 UI-01 补验了[组织私库 Issue 单元撤权](../records/2026-12-30-m2-issue-unit.md)。个人私库主路径保持原范围，后续单独核对[组织继承标签](../status/current.md#org-issue-labels)。
 
 M3 暂不启动。恢复评审时按 [M3-01 开工条件](../status/current.md#m3-01-entry)核对目标工作流、普通用户 Actions 权限和撤权、源码 SHA 到 run / attempt / job 的关联及隔离 Runner。分支对账凭据和 Issue 写授权均不可替代。M3-02 再核对同源制品与 [G26 / G27](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。M3-03 复验入选样例，M3-04 的 Issue 兼容入口另依赖 M2-01。
 

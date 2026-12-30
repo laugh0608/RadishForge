@@ -49,7 +49,10 @@ func (change IssueStateChange) apply(ctx context.Context, w IssueWriter, before 
 	}
 	if payload == nil {
 		current, err := w.reader.issueDetail(ctx, w.repo, before)
-		return IssueEditResult{Status: "unchanged", Current: &current}, err
+		if err != nil {
+			return IssueEditResult{}, err
+		}
+		return IssueEditResult{Status: "unchanged", Current: &current}, nil
 	}
 	result, err := w.patchAndRead(ctx, before, payload)
 	if err != nil {

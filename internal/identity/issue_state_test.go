@@ -106,6 +106,7 @@ func TestIssueStatePatchReadback(t *testing.T) {
 		{"replaced issue", `"id":12`, true, "unconfirmed"},
 		{"PR number", `"id":11,"pull_request":{}`, true, "unconfirmed"},
 		{"lost grant after write", `"id":11`, false, "unconfirmed"},
+		{"lost issue unit during readback", `"id":11`, true, "unconfirmed"},
 		{"lost grant during readback", `"id":11`, true, "unconfirmed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -121,6 +122,12 @@ func TestIssueStatePatchReadback(t *testing.T) {
 					t.Error("missing user token")
 				}
 				switch r.Method + " " + r.URL.Path {
+				case "GET " + repo + "/issues":
+					if tc.name == "lost issue unit during readback" && patches.Load() > 0 {
+						w.WriteHeader(http.StatusNotFound)
+						return
+					}
+					writeIssueUnitProbe(t, w, r)
 				case "GET " + repo, "GET /api/v1/repositories/9":
 					io.WriteString(w, `{"id":9,"full_name":"owner/project","private":true,"has_issues":true}`)
 				case "PATCH " + repo + "/issues/3":

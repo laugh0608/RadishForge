@@ -81,6 +81,33 @@ func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id 
 }
 
 func (reader repositoryReader) issueList(ctx context.Context, repo upstreamRepository, state string, page int, filters IssueFilters) (IssuePage, error) {
+	// Resolving IDs first would distinguish valid candidates from missing ones
+	// even after the user lost Issue access. A plain list checks the unit itself.
+	if filters.LabelID != 0 || filters.AssigneeID != 0 || filters.MilestoneID != 0 {
+		if err := reader.checkIssueUnit(ctx, repo, false); err != nil {
+			return IssuePage{}, err
+		}
+	}
+	result, queryErr := reader.queryIssues(ctx, repo, state, page, filters)
+	if queryErr != nil && !errors.Is(queryErr, ErrIssueFilter) {
+		return IssuePage{}, queryErr
+	}
+	// A 422 also reveals directory membership if access changed during lookup.
+	current, err := reader.confirmIssueRepository(ctx, repo, len(result.Items) > 0)
+	if err != nil {
+		return IssuePage{}, err
+	}
+	if err := reader.checkCurrent(ctx); err != nil {
+		return IssuePage{}, err
+	}
+	if queryErr != nil {
+		return IssuePage{}, queryErr
+	}
+	result.Repository = reader.view(current)
+	return result, nil
+}
+
+func (reader repositoryReader) queryIssues(ctx context.Context, repo upstreamRepository, state string, page int, filters IssueFilters) (IssuePage, error) {
 	resolved, err := reader.resolveIssueFilters(ctx, repo, filters)
 	if err != nil {
 		return IssuePage{}, err
@@ -107,11 +134,7 @@ func (reader repositoryReader) issueList(ctx context.Context, repo upstreamRepos
 	if latest != resolved {
 		return IssuePage{}, ErrIssueFilter
 	}
-	current, err := reader.confirmRepository(ctx, repo)
-	if err != nil {
-		return IssuePage{}, err
-	}
-	return verifiedRepositoryResult(ctx, reader, IssuePage{Repository: reader.view(current), Items: items, HasMore: hasMore})
+	return IssuePage{Items: items, HasMore: hasMore}, nil
 }
 
 func (s *RepositorySession) ReadIssue(ctx context.Context, instance string, id, number int64) (IssueDetail, error) {
@@ -157,7 +180,7 @@ func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamReposito
 	if err != nil || issue.Body == nil {
 		return IssueDetail{}, errProviderUnavailable
 	}
-	current, err := r.confirmRepository(ctx, repo)
+	current, err := r.confirmIssueRepository(ctx, repo, true)
 	if err != nil {
 		return IssueDetail{}, err
 	}
@@ -185,20 +208,9 @@ func (r repositoryReader) readIssueJSON(ctx context.Context, repo upstreamReposi
 }
 
 func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamRepository, state string, page int, filters resolvedIssueFilters, seen map[int64]int) ([]IssueSummary, error) {
-	query := url.Values{
-		"type": {"issues"}, "state": {state}, "page": {strconv.Itoa(page)}, "limit": {strconv.Itoa(issuePageSize)},
-	}
-	filters.addQuery(query)
-	var rows []upstreamIssue
-	err := r.readIssueJSON(ctx, repo, "?"+query.Encode(), &rows)
-	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
-		return nil, ErrRepositoryUnavailable
-	}
+	rows, err := r.fetchIssues(ctx, repo, state, page, issuePageSize, filters)
 	if err != nil {
 		return nil, err
-	}
-	if rows == nil || len(rows) > issuePageSize {
-		return nil, errProviderUnavailable
 	}
 	items := make([]IssueSummary, 0, len(rows))
 	for _, row := range rows {
@@ -214,4 +226,54 @@ func (r repositoryReader) readIssuePage(ctx context.Context, repo upstreamReposi
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+func (r repositoryReader) fetchIssues(ctx context.Context, repo upstreamRepository, state string, page, limit int, filters resolvedIssueFilters) ([]upstreamIssue, error) {
+	query := url.Values{
+		"type": {"issues"}, "state": {state}, "page": {strconv.Itoa(page)}, "limit": {strconv.Itoa(limit)},
+	}
+	filters.addQuery(query)
+	var rows []upstreamIssue
+	err := r.readIssueJSON(ctx, repo, "?"+query.Encode(), &rows)
+	if errors.Is(err, giteaHTTPDenial(http.StatusNotFound)) {
+		return nil, ErrRepositoryUnavailable
+	}
+	if err != nil {
+		return nil, err
+	}
+	if rows == nil || len(rows) > limit {
+		return nil, errProviderUnavailable
+	}
+	return rows, nil
+}
+
+func (r repositoryReader) confirmIssueRepository(ctx context.Context, repo upstreamRepository, sawIssue bool) (upstreamRepository, error) {
+	current, err := r.confirmRepository(ctx, repo)
+	if err != nil {
+		return upstreamRepository{}, err
+	}
+	if err := r.checkIssueUnit(ctx, current, sawIssue); err != nil {
+		return upstreamRepository{}, err
+	}
+	return current, nil
+}
+
+// A team can lose repo.issues while repository metadata and all three
+// classification directories remain readable. Probe without user filters.
+func (r repositoryReader) checkIssueUnit(ctx context.Context, repo upstreamRepository, sawIssue bool) error {
+	if !repo.IssuesEnabled {
+		return ErrRepositoryUnavailable
+	}
+	rows, err := r.fetchIssues(ctx, repo, "all", 1, 1, resolvedIssueFilters{})
+	if err != nil {
+		return err
+	}
+	if len(rows) != 0 {
+		_, err := rows[0].summary(repo.ID)
+		return err
+	}
+	if sawIssue {
+		return errResourceChanged
+	}
+	return nil
 }

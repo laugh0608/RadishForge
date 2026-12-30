@@ -57,7 +57,7 @@ func (r repositoryReader) issueMilestones(ctx context.Context, repo upstreamRepo
 	if err != nil {
 		return IssueMilestones{}, err
 	}
-	if _, err := r.confirmRepository(ctx, repo); err != nil {
+	if _, err := r.confirmIssueRepository(ctx, repo, true); err != nil {
 		return IssueMilestones{}, err
 	}
 	return verifiedRepositoryResult(ctx, r, view)
@@ -171,7 +171,7 @@ func (c IssueMilestoneChange) apply(ctx context.Context, w IssueWriter, before u
 	if latest.ID != before.ID || original != now {
 		return IssueMilestoneResult{Status: "conflict", Reason: "stale_snapshot"}, nil
 	}
-	if err := w.checkWriteTarget(ctx); err != nil {
+	if err := w.checkWriteTarget(ctx, true); err != nil {
 		return IssueMilestoneResult{}, err
 	}
 	payload, _ := json.Marshal(struct {

@@ -77,6 +77,8 @@ func TestIssueLabelChangeProtocol(t *testing.T) {
 					t.Error("missing user credentials")
 				}
 				switch r.Method + " " + r.URL.Path {
+				case "GET " + repo + "/issues":
+					writeIssueUnitProbe(t, w, r)
 				case "GET " + repo, "GET /api/v1/repositories/9":
 					io.WriteString(w, `{"id":9,"full_name":"owner/work","private":true,"has_issues":true}`)
 				case "GET " + repo + "/labels":

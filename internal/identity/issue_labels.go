@@ -56,7 +56,7 @@ func (r repositoryReader) issueLabels(ctx context.Context, repo upstreamReposito
 	if err != nil {
 		return IssueLabels{}, err
 	}
-	if _, err := r.confirmRepository(ctx, repo); err != nil {
+	if _, err := r.confirmIssueRepository(ctx, repo, true); err != nil {
 		return IssueLabels{}, err
 	}
 	return verifiedRepositoryResult(ctx, r, view)
@@ -138,7 +138,7 @@ func (c IssueLabelChange) apply(ctx context.Context, w IssueWriter, before upstr
 	if view.Revision != c.Revision {
 		return IssueLabelResult{Status: "conflict", Reason: "stale_snapshot", Current: &view}, nil
 	}
-	if err := w.checkWriteTarget(ctx); err != nil {
+	if err := w.checkWriteTarget(ctx, true); err != nil {
 		return IssueLabelResult{}, err
 	}
 	path := "/" + strconv.FormatInt(before.Number, 10) + "/labels"

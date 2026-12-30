@@ -146,7 +146,10 @@ func (edit IssueEdit) apply(ctx context.Context, w IssueWriter, before upstreamI
 	patch := edit.patch(before)
 	if patch.Title == nil && patch.Body == nil {
 		current, err := w.reader.issueDetail(ctx, w.repo, before)
-		return IssueEditResult{Status: "saved", Current: &current}, err
+		if err != nil {
+			return IssueEditResult{}, err
+		}
+		return IssueEditResult{Status: "saved", Current: &current}, nil
 	}
 	payload, _ := json.Marshal(patch)
 	result, err := w.patchAndRead(ctx, before, payload)
@@ -164,7 +167,7 @@ func (edit IssueEdit) apply(ctx context.Context, w IssueWriter, before upstreamI
 }
 
 func (w IssueWriter) patchAndRead(ctx context.Context, before upstreamIssue, payload []byte) (IssueEditResult, error) {
-	if err := w.checkWriteTarget(ctx); err != nil {
+	if err := w.checkWriteTarget(ctx, true); err != nil {
 		return IssueEditResult{}, err
 	}
 	status, reason := w.sendIssueChange(ctx, http.MethodPatch, "/"+strconv.FormatInt(before.Number, 10), payload, http.StatusCreated)

@@ -67,8 +67,8 @@ func (s *RepositorySession) OpenIssueWriter(ctx context.Context, instance string
 	if err != nil {
 		return IssueWriter{}, err
 	}
-	if !repo.IssuesEnabled {
-		return IssueWriter{}, ErrRepositoryUnavailable
+	if err := reader.checkIssueUnit(ctx, repo, false); err != nil {
+		return IssueWriter{}, err
 	}
 	return verifiedRepositoryResult(ctx, reader, IssueWriter{reader, repo})
 }
@@ -81,7 +81,7 @@ func (w IssueWriter) Create(ctx context.Context, draft IssueDraft) (int64, error
 	if err != nil {
 		return 0, err
 	}
-	if err := w.checkWriteTarget(ctx); err != nil {
+	if err := w.checkWriteTarget(ctx, false); err != nil {
 		return 0, err
 	}
 	response, err := w.sendIssueWrite(ctx, http.MethodPost, "", payload)
@@ -107,13 +107,24 @@ func (w IssueWriter) Create(ctx context.Context, draft IssueDraft) (int64, error
 	}
 }
 
-func (w IssueWriter) checkWriteTarget(ctx context.Context) error {
+func (w IssueWriter) verifyWriteRepository(ctx context.Context) (upstreamRepository, error) {
 	current, err := w.reader.repository(ctx, "/api/v1/repos/"+w.repo.FullName)
+	if err != nil {
+		return upstreamRepository{}, err
+	}
+	if current.ID != w.repo.ID || current.FullName != w.repo.FullName || !current.IssuesEnabled || current.Owner.Type != w.repo.Owner.Type {
+		return upstreamRepository{}, ErrRepositoryUnavailable
+	}
+	return current, nil
+}
+
+func (w IssueWriter) checkWriteTarget(ctx context.Context, sawIssue bool) error {
+	current, err := w.verifyWriteRepository(ctx)
 	if err != nil {
 		return err
 	}
-	if current.ID != w.repo.ID || current.FullName != w.repo.FullName || !current.IssuesEnabled || current.Owner.Type != w.repo.Owner.Type {
-		return ErrRepositoryUnavailable
+	if err := w.reader.checkIssueUnit(ctx, current, sawIssue); err != nil {
+		return err
 	}
 	return w.reader.checkCurrent(ctx)
 }
@@ -144,7 +155,7 @@ func (w IssueWriter) Confirm(ctx context.Context, number int64, digest [sha256.S
 	if (checks == nil && content != digest) || (checks != nil && hex.EncodeToString(content[:]) != checks.Content) {
 		return ErrIssueWriteUnknown
 	}
-	if _, err := w.reader.confirmRepository(ctx, w.repo); err != nil {
+	if _, err := w.reader.confirmIssueRepository(ctx, w.repo, true); err != nil {
 		return err
 	}
 	if err := w.reader.checkCurrent(ctx); err != nil {

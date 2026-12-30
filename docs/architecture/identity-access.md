@@ -83,13 +83,15 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 [只读 PR 摘要](workbench-and-issues.md#pr-summary)只使用当前用户的 `resource_read`。组织团队可能保有 `repo.code` 却失去 `repo.pulls`，按仓库 ID 查询仍可返回同样的对象。列表返回前须再次通过 PR 单元读取验证权限。上游拒绝时丢弃已读摘要和链接。[组织团队实测](../records/2026-12-30-m1-pull-summary.md#在途撤权与修复)
 
-[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)与候选目录仅用当前操作者的 `resource_read`。按稳定 ID 校验目标仓库及筛选项，负责人目录反映可分配用户，读取目录不授予分配权限。撤权后列表和目录均拒绝，旧选项不作为权限依据。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
+[Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)与候选目录仅用当前操作者的 `resource_read`。按稳定 ID 校验目标仓库及筛选项，负责人目录反映可分配用户，读取目录不授予分配权限。组织团队失去 `repo.issues` 时，`repo.code`、仓库元数据和三个分类目录仍可能可读。工作台[独立复核 Issue 单元](workbench-and-issues.md#组件-issue-只读入口)，拒绝时不交付内容或通过筛选错误暴露候选存在性。[组织私库实测](../records/2026-12-30-m2-issue-unit.md) [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
 ### Issue 写授权
 
+使用 `issue_write` 打开写入或回执查询时，先核对当前用户的 Issue 单元访问。发送前核对仓库、单元及本地授权，评论复读目标 Issue。实际变更由 Gitea 判权，回读时再验访问权限。已发送但未能确认的请求保留待核对状态。写授权单独失效时，页面仍按独立的只读授权判断可见范围。
+
 写授权使用独立 confidential client、回调和同意流程。固定 scope 为 `openid read:user read:repository write:issue`。Gitea 的 `write:issue` 覆盖 Issue 路由组，工作台通过该授权创建 Issue、编辑标题和正文、发表评论、[关闭与重开](workbench-and-issues.md#关闭与重开-issue)、[单项增删仓库标签](workbench-and-issues.md#仓库标签)、[负责人分配与移除](workbench-and-issues.md#负责人分配与移除)及[里程碑分配、更换与清空](workbench-and-issues.md#里程碑分配更换与清空)。目录可见性和分配权限分别核对。授权记录及凭据认证数据包含用途，写授权停用只清除对应记录的凭据，显式解绑清除该绑定下的两种授权。实际仓库权限随每次操作向 Gitea 核对。 [部署配置](../deployment/strategy.md#启用-issue-写入) · [实际权限与停用验证](../records/2026-12-11-m2-issue-create.md)
 
-[创建预设](workbench-and-issues.md#创建时预设分类)在发送前用 `issue_write` 重新核对分类目录。Gitea 28.2.0 的个人仓库须启用 Issue，所有者类型为 `User`。当前操作者的稳定 ID 须能在负责人目录中解析为登录名，公开 `GET /repos/{owner}/{repo}/collaborators/{login}/permission` 须返回同一 ID、登录名及 `write`、`admin` 或 `owner` 角色。仅有 `push` 或能看到候选不足以放行。普通读者可只提交标题与正文。组织自定义单元权限尚未验证，组织仓库暂不开放预设。前检与提交之间仍可能降权，按实际回读逐类核对。 [预设实测](../records/2026-12-15-m2-issue-presets.md)
+[创建预设](workbench-and-issues.md#创建时预设分类)在发送前用 `issue_write` 重新核对分类目录。Gitea 28.2.0 的个人仓库须启用 Issue，所有者类型为 `User`。当前操作者的稳定 ID 须能在负责人目录中解析为登录名，公开 `GET /repos/{owner}/{repo}/collaborators/{login}/permission` 须返回同一 ID、登录名及 `write`、`admin` 或 `owner` 角色。仅有 `push` 或能看到候选不足以放行。普通读者可只提交标题与正文。组织成员的 Issue 读取和评论回查无法证明分类分配权限，组织仓库暂不开放预设。前检与提交之间仍可能降权，按实际回读逐类核对。 [预设实测](../records/2026-12-15-m2-issue-presets.md)
 
 ## 权限模型
 

@@ -61,7 +61,7 @@ func (r repositoryReader) issueAssignees(ctx context.Context, repo upstreamRepos
 	if err != nil {
 		return IssueAssignees{}, err
 	}
-	if _, err := r.confirmRepository(ctx, repo); err != nil {
+	if _, err := r.confirmIssueRepository(ctx, repo, true); err != nil {
 		return IssueAssignees{}, err
 	}
 	return verifiedRepositoryResult(ctx, r, view)
@@ -172,7 +172,7 @@ func (c IssueAssigneeChange) apply(ctx context.Context, w IssueWriter, before up
 	if view.Revision != c.Revision {
 		return IssueAssigneeResult{Status: "conflict", Reason: "stale_snapshot", Current: &view}, nil
 	}
-	if err := w.checkWriteTarget(ctx); err != nil {
+	if err := w.checkWriteTarget(ctx, true); err != nil {
 		return IssueAssigneeResult{}, err
 	}
 

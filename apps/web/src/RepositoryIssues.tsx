@@ -6,7 +6,7 @@ import type { IssueFilters } from './RepositoryIssueFilters';
 import { RepositoryIssueCreation } from './RepositoryIssueCreation';
 import { RepositoryIssueEditor } from './RepositoryIssueEditor';
 import { RepositoryIssueComments } from './RepositoryIssueComments';
-import { accessInvalid, failRead, finishRead, restricted, sessionExpired, updateDetail } from './issueReadState';
+import { accessInvalid, failRead, finishRead, restricted, sessionExpired, startRead, updateDetail } from './issueReadState';
 import type { Query, Result } from './issueReadState';
 
 const states = { open: '打开', closed: '已关闭' } as const;
@@ -22,11 +22,11 @@ function issueError(status: number, detail: boolean) {
 }
 
 export function RepositoryIssues({ projectID, component }: { projectID: string; component: ProjectItem }) {
-  const [query, setQuery] = useState<Query>({ state: 'open', page: 1, filters: {} });
+  const [response, setResponse] = useState(() => startRead(undefined, { state: 'open', page: 1, filters: {} }));
   const [draft, setDraft] = useState<IssueFilters>({});
-  const [response, setResponse] = useState<Result>();
   const [editorBusy, setEditorBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const { query } = response;
   const { state, page, number } = query;
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
   // A denied detail read invalidates every panel for this query. Write conflicts
   // and missing write receipts have different semantics and stay local.
   const onReadFailure = useCallback((status: number) => {
-    setResponse(previous => failRead(previous, query, status));
+    setResponse(previous => failRead(previous, query, status) ?? previous);
   }, [query]);
 
   function onCurrent(current: ProjectIssueDetail) {
@@ -79,7 +79,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
 
   function navigate(next: Query, moveFocus = false) {
     if (moveFocus) heading.current?.focus();
-    setQuery(next);
+    setResponse(previous => startRead(previous, next));
   }
 
   function applyFilters(filters: IssueFilters, nextState = state) {
@@ -87,7 +87,7 @@ export function RepositoryIssues({ projectID, component }: { projectID: string; 
     navigate({ state: nextState, filters, page: 1 }, true);
   }
 
-  const result = response?.query === query ? response : null;
+  const result = 'loading' in response ? null : response;
   const data = result && 'data' in result ? result.data : null;
   const listing = data && 'items' in data ? data : null;
   const issue = data && 'body' in data ? data : null;

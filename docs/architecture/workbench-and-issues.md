@@ -60,15 +60,15 @@ Gitea 绑定入口只在工作台已登录且服务已启用时出现。原生�
 
 从个人项目选择组件，再打开 Issue。默认显示打开的 Issue，可切换至已关闭列表并翻页，每页最多 20 条。详情按当前仓库内的 Issue 编号读取，返回列表时恢复筛选和页码。正文按纯文本展示。加载、空列表、授权失效与网络错误分开显示，重新读取时先清除旧结果。 [自有 API](../../api/openapi.json) · [Issue 只读实测](../records/2026-12-11-m2-issue-read.md)
 
-Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 ID 和用户已有的 `resource_read` 授权访问 Gitea 公开 API。列表明确请求 `type=issues`，详情拒绝 PR 编号。上游返回的 Issue 必须属于该稳定仓库 ID，回传前再复核仓库名称及本地授权版本。Issue 内容按请求读取，Gitea 保存权威数据。 [只读实现](../../internal/identity/repository_issues.go)
+Go API 按当前工作台身份核对项目归属，使用组件的稳定仓库 ID 和用户已有的 `resource_read` 授权访问 Gitea 公开 API。列表明确请求 `type=issues`，详情拒绝 PR 编号。上游返回的 Issue 必须属于该稳定仓库 ID，回传前再复核仓库名称、Issue 单元和本地授权版本。列表、详情、分类与筛选目录按当前身份另读无筛选的第一页，使用 `type=issues&state=all&page=1&limit=1`。若已读到 Issue，复核却返回空数组，也不交付旧结果。评论复读原 Issue 并比对稳定 ID。Issue 内容按请求读取，Gitea 保存权威数据。 [只读实现](../../internal/identity/repository_issues.go)
 
 ## Issue 列表筛选
 
 在组件 Issue 列表输入关键词，可同时选一个标签、一名负责人、一个里程碑。点击“应用筛选”或在关键词框按 Enter 从第一页查询。切换打开或已关闭保留分类条件并返回第一页，翻页、重新读取和详情返回沿用已应用的条件。尚未应用的输入单独保留。“清空筛选”只清除关键词和分类，保留开关状态。创建结果不明时，“查看全部打开的 Issue 核对”回到无分类约束的打开列表。 [筛选控件](../../apps/web/src/RepositoryIssueFilters.tsx) · [列表](../../apps/web/src/RepositoryIssues.tsx)
 
-- `GET …/components/{component_id}/issue-filters` 用当前用户的 `resource_read` 读取本仓库标签、可分配用户及开放和已关闭的里程碑。复用详情的目录校验与分页。标签名含逗号、首尾空白、控制字符或存在重名歧义时，保留名称并标为 `unavailable`，避免 Gitea 将一项解析成多项。详情按 ID 增删标签不受影响。
+- `GET …/components/{component_id}/issue-filters` 用当前用户的 `resource_read` 读取本仓库标签、可分配用户及开放和已关闭的里程碑。读取目录和解析分类 ID 前先核对 Issue 权限，目录返回前再次核对。复用详情的目录校验与分页。标签名含逗号、首尾空白、控制字符或存在重名歧义时，保留名称并标为 `unavailable`，避免 Gitea 将一项解析成多项。详情按 ID 增删标签不受影响。
 - `GET …/components/{component_id}/issues` 在 `state` 和 `page` 之外接受单值 `q`、`label_id`、`assignee_id`、`milestone_id`。关键词至多 128 个 Unicode 码点，不接受空白值或控制字符，匹配语义沿用 Gitea 搜索。分类参数为规范正整数字符串。服务端按当前目录将稳定 ID 映射为标签名称、登录名或里程碑 ID，分别传给 `labels`、`assigned_by` 和 `milestones`。每次查询均指定 `type=issues`。 [OpenAPI](../../api/paths/issues.json) · [实现](../../internal/identity/issue_filters.go)
-- 页码为 1 至 10000，每页最多 20 条。未达页码上限且当前页满时，以同一条件预读下一页。到达上限后不再预读，不能据此断言已遍历全部结果。校验返回行的仓库、状态、PR 标记和所选分类，复核候选仍有效。无匹配返回空列表。候选失效、分类不符或预读与当前页重叠时返回 422，提示重新读取或调整条件。跨次请求没有一致性快照，工作台无法证明上游从未漏项。失权时清除旧结果和候选名称，异常时不自动去掉约束。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
+- 页码为 1 至 10000，每页最多 20 条。未达页码上限且当前页满时，以同一条件预读下一页。到达上限后不再预读，不能据此断言已遍历全部结果。校验返回行的仓库、状态、PR 标记和所选分类，复核候选仍有效。无匹配返回空列表。候选失效、分类不符或预读与当前页重叠时，确认仍有权限才返回 422，提示重新读取或调整条件。跨次请求没有一致性快照，工作台无法证明上游从未漏项。失权时清除旧结果和候选名称，异常时不自动去掉约束。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 
 ## 创建 Issue 与核对结果
 
@@ -161,13 +161,13 @@ Issue 正文、评论、状态和分类的权威事实归 Gitea。工作台可�
 - 标签 / 里程碑 ID 严格为整数并核对归属；目录成员资格不代表当前用户有分配权限。普通读者可创建自己的 Issue，但管理字段可能被上游静默忽略，201 不等于全部请求字段已处理。写后逐项对照实际结果，不借管理员或服务账号补足权限。
 - 超时后的唯一匹配、零匹配、多匹配和查询失败分别处理；本批合成标记不是生产幂等键。工作台的[创建和评论回执](domain-model.md#issue-写入回执)、编辑草稿及部分生效交互已有产品验证。后续缓存与后台作业仍需逐路径验证撤权。
 
-受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异见 [M0-S04](github-compatibility.md#closeout-disposition)。[组织私库 Issue 单元失权](../status/current.md#org-issue-check)和继承标签须单独验证，不能从单一 scope 或个人仓库成功外推。
+受控前检、权限与结果的分界见[ADR 0004](../adr/0004-issue-validation-and-reconciliation.md)。原始差异见 [M0-S04](github-compatibility.md#closeout-disposition)。[组织私库单元撤权](../records/2026-12-30-m2-issue-unit.md)已验证普通团队成员的读取与在途评论回查。继承标签和组织创建预设须另验。
 
 ## 通用交互
 
 每页定义 loading、empty、ready、stale、forbidden、not-found、error。403 / 404 是否统一隐藏由接口策略决定；页面不能因缓存泄漏资源名。长仓库名、日志和表格可滚动，窄屏保留主要操作，危险动作有明确对象和结果。
 
-[Issue 页面](../../apps/web/src/RepositoryIssues.tsx)按[查询与目标身份](../../apps/web/src/issueReadState.ts)接收读取和写后回读。评论、三类分类、编辑或状态核对的读取返回 403、404、409，或回读对象身份不符时，隐藏旧详情、评论、原生链接、分类和操作入口，焦点回到标题。重试期间及再次断网时继续隐藏，直到读取成功。会话失效 401 时清除该 Issue 视图并提示重新登录。迟到结果不能恢复已拒绝的详情。
+[Issue 页面](../../apps/web/src/RepositoryIssues.tsx)按[查询与目标身份](../../apps/web/src/issueReadState.ts)接收读取和写后回读。评论、三类分类、编辑或状态核对的读取返回 403、404、409，或回读对象身份不符时，隐藏旧详情、评论、原生链接、分类和操作入口，焦点回到标题。重试期间及再次断网时继续隐藏，直到读取成功。会话失效 401 时清除该 Issue 视图并提示重新登录。查询开始时即记录当前请求。面板拒绝终止本次查询，随后返回的成功详情或携带目录的 422 都不能恢复该视图。
 
 列表筛选返回 422 且已读到有效候选目录时，允许用户修正条件，旧列表和详情仍不显示。仅有网络错误时，之前已被拒绝的内容继续隐藏。会话一旦返回 401，后到的成功结果也不能恢复该视图。[读取状态回归](../../apps/web/tests/issueReadState.test.mjs)
 

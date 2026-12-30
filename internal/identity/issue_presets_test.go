@@ -55,7 +55,10 @@ func TestIssuePresetObservations(t *testing.T) {
 
 func TestPresetCreationChecksActorAndReadsOnceByNumber(t *testing.T) {
 	const path = "/api/v1/repos/owner/work"
-	for _, name := range []string{"writer", "reader", "reused login", "organization", "other repository", "invalid candidate", "changed body", "wrong author", "PR", "partial"} {
+	for _, name := range []string{
+		"writer", "reader", "reused login", "organization", "other repository", "invalid candidate",
+		"changed body", "wrong author", "PR", "partial", "unit revoked before creation", "unit revoked during confirmation",
+	} {
 		t.Run(name, func(t *testing.T) {
 			grant := new(stateTestGrant)
 			grant.allowed.Store(true)
@@ -76,6 +79,17 @@ func TestPresetCreationChecksActorAndReadsOnceByNumber(t *testing.T) {
 						actor = 6
 					}
 					fmt.Fprintf(w, `{"permission":%q,"user":{"id":%d,"login":"sam"}}`, role, actor)
+				case "GET " + path + "/issues":
+					if name == "unit revoked before creation" || (name == "unit revoked during confirmation" && writes.Load() > 0) {
+						w.WriteHeader(http.StatusNotFound)
+						return
+					}
+					if name == "writer" && writes.Load() == 0 {
+						// A repository with no Issues yet must accept its first one.
+						io.WriteString(w, "[]")
+						return
+					}
+					writeIssueUnitProbe(t, w, r)
 				case "GET " + path, "GET /api/v1/repositories/9":
 					id := 9
 					if name == "other repository" {
@@ -121,7 +135,7 @@ func TestPresetCreationChecksActorAndReadsOnceByNumber(t *testing.T) {
 			}
 			number, err := writer.Create(t.Context(), draft)
 			switch name {
-			case "reader", "reused login", "organization", "other repository", "invalid candidate":
+			case "reader", "reused login", "organization", "other repository", "invalid candidate", "unit revoked before creation":
 				if err == nil || number != 0 || writes.Load() != 0 {
 					t.Fatal("preflight did not block the write")
 				}
@@ -133,6 +147,10 @@ func TestPresetCreationChecksActorAndReadsOnceByNumber(t *testing.T) {
 			checks := draft.PresetChecks()
 			err = writer.Confirm(t.Context(), number, draft.Digest(), checks)
 			switch name {
+			case "unit revoked during confirmation":
+				if !errors.Is(err, ErrRepositoryUnavailable) || checks.Result != nil || writes.Load() != 1 {
+					t.Fatal("must not acknowledge presets or repeat a write after losing Issue access")
+				}
 			case "wrong author", "changed body", "PR":
 				if !errors.Is(err, ErrIssueWriteUnknown) || checks.Result != nil {
 					t.Fatal("unexpected classification for an unverified Issue")

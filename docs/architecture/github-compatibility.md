@@ -125,7 +125,7 @@ Webhook 另验收 event 名、action、payload、投递 ID、HMAC、重放与重
 
 正文 `content_version` 冲突 409、只读 / 越权 / 撤权拒绝、删除与响应丢失回查均为原生切片证据。已核对部分 REST 字段、分页 Link 与附件字节。正确拒绝不另计差异，成功路径也不抵消已知失败。
 
-产品侧已有 [M1 会话与绑定](../records/2026-12-07-m1-stage-review.md)、[Issue 写入回执](domain-model.md#issue-写入回执)和[编辑草稿与失败回查](../records/2026-12-11-m2-issue-edit.md)证据。[M2-02 同版验收](../records/2026-12-21-m2-issue-continuity.md)已验证 Gitea 28.2.0 个人私库的普通协作者路径。撤权再恢复后，按负责人筛选仍返回已无负责人的行，工作台校验关联并以 422 拒绝展示。组织继承标签、自定义单元权限、普通角色错误体与指定客户端的完整双端对照均未据此通过。
+产品侧已有 [M1 会话与绑定](../records/2026-12-07-m1-stage-review.md)、[Issue 写入回执](domain-model.md#issue-写入回执)和[编辑草稿与失败回查](../records/2026-12-11-m2-issue-edit.md)证据。[M2-02 同版验收](../records/2026-12-21-m2-issue-continuity.md)已验证 Gitea 28.2.0 个人私库的普通协作者路径。撤权再恢复后，按负责人筛选仍返回已无负责人的行，工作台校验关联并以 422 拒绝展示。[组织私库补验](../records/2026-12-30-m2-issue-unit.md)只覆盖保留代码读取时的 Issue 单元撤权与恢复。组织继承标签、其他权限组合、普通角色错误体与指定客户端的完整双端对照仍须另验。
 
 M0 的[阶段复评](../records/2026-12-30-stage-review.md)已核对授权、保留和未知结果处理边界。后续按[接续事项](../planning/m0-validation.md#接续事项)和实际声明范围补证。
 

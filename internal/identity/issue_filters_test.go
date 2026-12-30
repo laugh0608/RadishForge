@@ -39,7 +39,9 @@ func TestIssueListFilters(t *testing.T) {
 	}{
 		{"combined with next page", nil, 2},
 		{"no results", nil, 1},
+		{"no matches in nonempty repository", nil, 1},
 		{"label gone", ErrIssueFilter, 0},
+		{"unit revoked during missing label lookup", ErrRepositoryUnavailable, 0},
 		{"comma in name", ErrIssueFilter, 0},
 		{"foreign milestone", ErrIssueFilter, 0},
 		{"ineligible user", ErrIssueFilter, 0},
@@ -53,6 +55,15 @@ func TestIssueListFilters(t *testing.T) {
 		{"pull request", errProviderUnavailable, 1},
 		{"malformed labels", errProviderUnavailable, 0},
 		{"access revoked", ErrRepositoryUnavailable, 1},
+		{"issue unit revoked", ErrRepositoryUnavailable, 2},
+		{"issue unit revoked on empty result", ErrRepositoryUnavailable, 1},
+		{"issue unit disabled", ErrRepositoryUnavailable, 2},
+		{"empty unit after rows", errResourceChanged, 2},
+		{"wrong probe repository", errProviderUnavailable, 2},
+		{"PR in probe", errProviderUnavailable, 2},
+		{"null probe", errProviderUnavailable, 2},
+		{"oversized probe", errProviderUnavailable, 2},
+		{"grant lost during unit check", errResourceChanged, 2},
 		{"grant lost", errResourceChanged, 1},
 		{"grant lost during confirmation", errResourceChanged, 2},
 	} {
@@ -60,6 +71,7 @@ func TestIssueListFilters(t *testing.T) {
 			grant := new(stateTestGrant)
 			grant.allowed.Store(true)
 			var pages atomic.Int32
+			var revoked atomic.Bool
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Header.Get("Authorization") != "Bearer synthetic-read" || r.Method != "GET" {
 					t.Error("expected a read under the current user's grant")
@@ -69,9 +81,12 @@ func TestIssueListFilters(t *testing.T) {
 					if tc.name == "grant lost during confirmation" {
 						grant.allowed.Store(false)
 					}
-					io.WriteString(w, `{"id":9,"full_name":"owner/work","private":true,"has_issues":true}`)
+					fmt.Fprintf(w, `{"id":9,"full_name":"owner/work","private":true,"owner":{"type":"Organization"},"has_issues":%t}`, tc.name != "issue unit disabled")
 				case repo + "/labels":
-					if r.URL.Query().Get("page") == "2" || tc.name == "label gone" {
+					if tc.name == "unit revoked during missing label lookup" {
+						revoked.Store(true)
+						io.WriteString(w, "[]")
+					} else if r.URL.Query().Get("page") == "2" || tc.name == "label gone" {
 						io.WriteString(w, "[]")
 					} else if tc.name == "malformed labels" {
 						io.WriteString(w, "null")
@@ -94,6 +109,38 @@ func TestIssueListFilters(t *testing.T) {
 						io.WriteString(w, "[]")
 					}
 				case repo + "/issues":
+					if r.URL.RawQuery == issueProbeQuery {
+						if revoked.Load() {
+							w.WriteHeader(http.StatusNotFound)
+							return
+						}
+						if pages.Load() == 0 {
+							writeIssueUnitProbe(t, w, r)
+							return
+						}
+						switch tc.name {
+						case "issue unit revoked":
+							w.WriteHeader(http.StatusNotFound)
+						case "issue unit revoked on empty result":
+							w.WriteHeader(http.StatusForbidden)
+						case "empty unit after rows", "no results":
+							io.WriteString(w, "[]")
+						case "PR in probe":
+							io.WriteString(w, `[{"number":2,"title":"PR","state":"open","repository":{"id":9},"pull_request":{}}]`)
+						case "null probe":
+							io.WriteString(w, "null")
+						case "oversized probe":
+							io.WriteString(w, "["+probeIssue+","+probeIssue+"]")
+						case "wrong probe repository":
+							io.WriteString(w, `[{"number":1,"title":"other","state":"open","repository":{"id":10}}]`)
+						default:
+							if tc.name == "grant lost during unit check" {
+								grant.allowed.Store(false)
+							}
+							writeIssueUnitProbe(t, w, r)
+						}
+						return
+					}
 					page := pages.Add(1)
 					q := r.URL.Query()
 					if len(q) != 8 || q.Get("type") != "issues" || q.Get("limit") != "20" || q.Get("page") != strconv.Itoa(int(page)) ||
@@ -108,7 +155,8 @@ func TestIssueListFilters(t *testing.T) {
 					if tc.name == "grant lost" {
 						grant.allowed.Store(false)
 					}
-					if tc.name == "no results" || tc.name == "renamed during empty read" {
+					switch tc.name {
+					case "no results", "no matches in nonempty repository", "renamed during empty read", "issue unit revoked on empty result":
 						io.WriteString(w, "[]")
 						return
 					}
@@ -157,7 +205,7 @@ func TestIssueListFilters(t *testing.T) {
 			if tc.name == "ineligible user" {
 				f.AssigneeID = 8
 			}
-			result, err := reader.issueList(t.Context(), upstreamRepository{ID: 9, FullName: "owner/work"}, "closed", 1, f)
+			result, err := reader.issueList(t.Context(), upstreamRepository{ID: 9, FullName: "owner/work", IssuesEnabled: true}, "closed", 1, f)
 			if !errors.Is(err, tc.want) || pages.Load() != tc.pages {
 				t.Fatalf("got %v and %d list requests, want %v and %d", err, pages.Load(), tc.want, tc.pages)
 			}

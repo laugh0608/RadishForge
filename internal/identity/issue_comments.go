@@ -125,10 +125,15 @@ func (t issueCommentTarget) checkIssue(ctx context.Context) error {
 }
 
 func (t issueCommentTarget) checkCurrent(ctx context.Context) error {
-	if err := t.checkIssue(ctx); err != nil {
+	current, err := t.reader.confirmRepository(ctx, t.repo)
+	if err != nil {
 		return err
 	}
-	if _, err := t.reader.confirmRepository(ctx, t.repo); err != nil {
+	if !current.IssuesEnabled {
+		return ErrRepositoryUnavailable
+	}
+	// Re-reading this exact Issue verifies both the unit and comment target.
+	if err := t.checkIssue(ctx); err != nil {
 		return err
 	}
 	return t.reader.checkCurrent(ctx)
@@ -155,7 +160,7 @@ func (w IssueCommentWriter) Create(ctx context.Context, draft IssueCommentDraft)
 	if !draft.Normalize() {
 		return 0, ErrRepositoryInput
 	}
-	if err := w.writer.checkWriteTarget(ctx); err != nil {
+	if _, err := w.writer.verifyWriteRepository(ctx); err != nil {
 		return 0, err
 	}
 	if err := w.target.checkIssue(ctx); err != nil {

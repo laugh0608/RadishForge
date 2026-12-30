@@ -86,8 +86,12 @@ func (s *RepositorySession) ReadIssueFilters(ctx context.Context, instance strin
 	if err != nil {
 		return IssueFilterOptions{}, err
 	}
-	if !repo.IssuesEnabled {
-		return IssueFilterOptions{}, ErrRepositoryUnavailable
+	return r.issueFilters(ctx, repo)
+}
+
+func (r repositoryReader) issueFilters(ctx context.Context, repo upstreamRepository) (IssueFilterOptions, error) {
+	if err := r.checkIssueUnit(ctx, repo, false); err != nil {
+		return IssueFilterOptions{}, err
 	}
 	labels, err := r.filterLabels(ctx, repo)
 	if err != nil {
@@ -101,15 +105,12 @@ func (s *RepositorySession) ReadIssueFilters(ctx context.Context, instance strin
 	if err != nil {
 		return IssueFilterOptions{}, err
 	}
-	if _, err := r.confirmRepository(ctx, repo); err != nil {
+	if _, err := r.confirmIssueRepository(ctx, repo, false); err != nil {
 		return IssueFilterOptions{}, err
 	}
-	if err := r.checkCurrent(ctx); err != nil {
-		return IssueFilterOptions{}, err
-	}
-	return IssueFilterOptions{
+	return verifiedRepositoryResult(ctx, r, IssueFilterOptions{
 		RepositoryID: strconv.FormatInt(repo.ID, 10), Labels: labels, Assignees: users, Milestones: milestoneOptions(milestones),
-	}, nil
+	})
 }
 
 type resolvedIssueFilters struct {

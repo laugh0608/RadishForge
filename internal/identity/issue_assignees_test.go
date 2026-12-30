@@ -82,6 +82,8 @@ func TestIssueAssigneeChange(t *testing.T) {
 					t.Error("expected current user authorization")
 				}
 				switch r.Method + " " + r.URL.Path {
+				case "GET " + repo + "/issues":
+					writeIssueUnitProbe(t, w, r)
 				case "GET " + repo, "GET /api/v1/repositories/9":
 					io.WriteString(w, `{"id":9,"full_name":"owner/work","private":true,"has_issues":true}`)
 				case "GET " + repo + "/assignees":
