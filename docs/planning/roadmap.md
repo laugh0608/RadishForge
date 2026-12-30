@@ -23,9 +23,9 @@ maintenance: living
 
 **按任务开工，按阶段晋级。** [任务表](tasks.md)列出每项实际调用的能力、权限和失败边界。G0 治理与 M0 取证可独立推进。M2 使用已验会话、绑定与组件仓库定位能力，写入另核普通用户授权。切片通过不自动晋级上游阶段。
 
-[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)按依赖顺序确认 M0 开发组合、M1 已接入路径与 M2 个人私库范围通过。[组织私库 Issue 单元失权](../records/2026-12-30-m2-issue-unit.md)与[继承标签只读](../records/2026-12-30-m2-inherited-labels.md)已按固定团队组合验证。[个人私库互斥标签预设](../records/2026-12-30-m2-exclusive-presets.md)已通过普通写者与所有者独立回读。下一步[复核 M2 交接范围](../status/current.md#m2-handoff)，不依赖 GitHub 普通账号。
+[12 月 30 日阶段复评](../records/2026-12-30-stage-review.md)确认 M0 开发组合与 M1 已接入路径通过。[M2 正式交接](../records/2026-12-30-m2-handoff.md)以个人私库 Issue 主路径为界，含互斥预设补验。组织团队另限 Issue 单元撤权和继承标签只读。下一步[复跑当前候选的 M2 主路径](../status/current.md#m2-regression)，核对共用代码变化。
 
-**M3 暂不启动。** M3-01 需另行核对[工作流、普通用户授权和隔离 Runner](../status/current.md#m3-01-entry)。M3-02 再对照同源 Digest，M3-03 依赖 M0-04 与 M3-01，含 Issue 的 M3-04 仍需 M0-04 与 M2-01。实际部署须等待清单、权限和恢复条件成立。
+**M3 暂不启动。** [M3-01 开工复评](../records/2026-12-30-m2-handoff.md#m3-readiness)仍缺目标工作流接口、普通用户 Actions 授权、失权处理与隔离 Runner 准入。M3-02 再对照同源 Digest，M3-03 依赖 M0-04 与 M3-01，含 Issue 的 M3-04 仍需 M0-04 与 M2-01。实际部署须等待清单、权限和恢复条件成立。
 
 ## 2026-11-10 M0 收口顺序
 

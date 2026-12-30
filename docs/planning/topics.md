@@ -67,8 +67,8 @@ M0 沿用[四批顺序](m0-validation.md#closeout-batches)、[阻塞清单](m0-v
 
 ## 后续子专题清单
 
-TOP-WORKBENCH 与 TOP-IAM 按 IAM-02、ISSUE-01 和 UI-01 补验了[组织私库 Issue 单元撤权](../records/2026-12-30-m2-issue-unit.md)。[继承标签](../records/2026-12-30-m2-inherited-labels.md)按现有授权只读展示，仓库标签单项增删须保护已有集合。个人私库[互斥标签多选预设](../records/2026-12-30-m2-exclusive-presets.md)已验写前拒绝、草稿修正、降权和写后回查。
+TOP-WORKBENCH 与 TOP-IAM 已按 ISSUE-01、UI-01 和 IAM-02 [复核 M2 交接与三项补验](../records/2026-12-30-m2-handoff.md)。下一步在[同一候选](../status/current.md#m2-regression)贯通个人私库创建、组合筛选、读写和恢复。组织团队按变动面抽查单元撤权、同名筛选和互斥替换保护。
 
-M3 暂不启动。恢复评审时按 [M3-01 开工条件](../status/current.md#m3-01-entry)核对目标工作流、普通用户 Actions 权限和撤权、源码 SHA 到 run / attempt / job 的关联及隔离 Runner。分支对账凭据和 Issue 写授权均不可替代。M3-02 再核对同源制品与 [G26 / G27](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。M3-03 复验入选样例，M3-04 的 Issue 兼容入口另依赖 M2-01。
+M3 暂不启动。[本次复评](../records/2026-12-30-m2-handoff.md#m3-readiness)列出四项缺口。明确恢复后按 [M3-01 开工条件](../status/current.md#m3-01-entry)核对目标工作流、普通用户 Actions 权限和撤权、源码 SHA 到 run / attempt / job 的关联及隔离 Runner。分支对账凭据和 Issue 写授权均不可替代。M3-02 再核对同源制品与 [G26 / G27](../adr/0006-oci-authorization-and-digest-retention.md#first-release-oci-decisions)。M3-03 复验入选样例，M3-04 的 Issue 兼容入口另依赖 M2-01。
 
 M4 核对[发布与恢复](../architecture/delivery-flow.md#完整链路)，M5 在清单和授权成立后验证部署与回退，M6 核对安装、升级、许可和[恢复](../deployment/strategy.md#失败与恢复)。临近实施再细分场景，授权、审计和失败结果随各阶段验收。
