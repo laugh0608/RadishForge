@@ -62,7 +62,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE radishforge.gitea_resource_grants TO radis
 
 ### 启用个人项目和仓库浏览
 
-在资源只读授权已配置的工作台应用 `0005_projects.sql`，为 API 角色授予下列权限。项目关联保存在自有数据库，仓库访问继续使用当前 Gitea 用户授权。 [工作台行为](../architecture/workbench-and-issues.md#个人项目与代码只读)
+在资源只读授权已配置的工作台应用 `0005_projects.sql`，为 API 角色授予下列权限。项目关联保存在自有数据库，仓库访问继续使用当前 Gitea 用户授权。组件的 [PR 摘要](../architecture/workbench-and-issues.md#pr-summary)和 [Issue 读取](../architecture/workbench-and-issues.md#组件-issue-只读入口)沿用资源只读授权。若代码可见而某一列表被拒，请分别核对仓库功能开关和当前成员的单元权限。 [工作台行为](../architecture/workbench-and-issues.md#个人项目与代码只读)
 
 ```sql
 GRANT SELECT, INSERT ON TABLE radishforge.projects, radishforge.project_components TO radishforge_api;

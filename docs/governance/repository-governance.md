@@ -72,7 +72,7 @@ PR 使用[模板](../../.github/PULL_REQUEST_TEMPLATE.md)，说明最终问题�
 - `Repository Governance` 检出 PR 源分支的 HEAD，检查该树的文档与治理规则，并从共同祖先核对提交标题与差异空白。[资产检查](../../.radish-assets/check.sh)、[体量检查](../../.radish-size/check.sh)与[目录结构检查](../../.radish-layout/check.sh)另按各自基线核对 PR 范围，目录结构检查同时执行全仓 `--audit`。手动运行执行所选提交的仓库与目录结构检查。
 - `Python Tests` 在候选树上检查治理、钩子、OpenAPI 本地引用和离线探针逻辑。
 - `Go Tests` 使用 Go 1.26 和只读模块模式运行 Go 测试。
-- `Web Build` 从锁文件安装，执行 [`npm run build`](../../apps/web/package.json)。重新生成 OpenAPI 客户端、类型检查和[仓库、PR、Issue 读取状态测试](../../apps/web/tests/readState.mjs)全部通过后才运行 Vite。
+- `Web Build` 从锁文件安装，执行 [`npm run build`](../../apps/web/package.json)。重新生成 OpenAPI 客户端、类型检查和[仓库、PR、Issue 读取状态与标签显示测试](../../apps/web/tests/readState.mjs)全部通过后才运行 Vite。
 
 稳定聚合 job `Candidate Quality` 等待四项检查。只有全部结果为 `success` 才通过，失败、取消、缺失或跳过均阻断。候选测试使用 PR 合并树，手动运行使用所选提交。工作流使用镜像自带的 Python 3，按提交固定 [checkout](https://github.com/actions/checkout/tree/3d3c42e5aac5ba805825da76410c181273ba90b1)、[setup-go](https://github.com/actions/setup-go/tree/b7ad1dad31e06c5925ef5d2fc7ad053ef454303e) 和 [setup-node](https://github.com/actions/setup-node/tree/249970729cb0ef3589644e2896645e5dc5ba9c38)。
 

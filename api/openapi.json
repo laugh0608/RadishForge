@@ -213,7 +213,7 @@
       },
       "IssuePresetStatus": {
         "type": "string", "enum": ["applied", "different", "unconfirmed"],
-        "description": "At confirmation the observed IDs matched exactly, differed, or could not be verified."
+        "description": "At confirmation the observed IDs matched exactly, differed, or could not be verified. Matching multiple label IDs still yield unconfirmed if exclusive groups conflict or cannot be verified."
       },
       "IssuePresetResult": {
         "type": "object", "additionalProperties": false, "minProperties": 1,

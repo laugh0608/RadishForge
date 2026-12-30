@@ -120,7 +120,7 @@
         "200": {"description": "Verified repository filter directory.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueFilterOptions"}}}},
         "400": {"description": "Invalid component or unexpected query."},
         "401": {"description": "An active workbench session is required."},
-        "403": {"description": "Repository access denied."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account. Code access alone does not grant Issue access."},
         "404": {"description": "Project or component is unavailable."},
         "409": {"description": "Binding, authorization or repository changed."},
         "503": {"description": "Could not verify the full directory."}
@@ -298,7 +298,7 @@
         "200": {"description": "Verified label catalog and selection.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueLabels"}}}},
         "400": {"description": "Invalid component or Issue number."},
         "401": {"description": "An active workbench session is required."},
-        "403": {"description": "Repository access denied."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account. Code access alone does not grant Issue access."},
         "404": {"description": "Component or Issue unavailable. Pull requests are excluded."},
         "409": {"description": "Authorization or repository changed."},
         "503": {"description": "Could not verify the full catalog and current selection."}
@@ -326,7 +326,7 @@
         "401": {"description": "An active workbench session is required.", "content": {"text/plain": {"schema": {"type": "string"}}}},
         "403": {"description": "The origin, repository or Issue action was denied.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
         "404": {"description": "The component, authorization or Issue is unavailable. Pull requests are excluded.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
-        "409": {"description": "The Issue identity, grant, label catalog or selection changed, or another edit is in progress.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
+        "409": {"description": "The Issue identity, grant, label catalog or selection changed, or another edit is in progress. An unavailable label or an addition that would replace an existing exclusive label returns label_unavailable without an upstream write.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}, "text/plain": {"schema": {"type": "string"}}}},
         "412": {"description": "The upstream precondition failed.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
         "422": {"description": "Gitea rejected the label change.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
         "423": {"description": "The repository is archived.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/IssueLabelResult"}}}},
@@ -347,7 +347,7 @@
         "200": {"description": "Verified assignee catalog and selection.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueAssignees"}}}},
         "400": {"description": "Invalid component or Issue number."},
         "401": {"description": "An active workbench session is required."},
-        "403": {"description": "Repository access denied."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account. Code access alone does not grant Issue access."},
         "404": {"description": "Component or Issue unavailable. Pull requests are excluded."},
         "409": {"description": "Authorization or repository changed."},
         "503": {"description": "Could not verify the full catalog and current selection."}
@@ -396,7 +396,7 @@
         "200": {"description": "Verified milestone catalog and selection.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectIssueMilestones"}}}},
         "400": {"description": "Invalid component or Issue number."},
         "401": {"description": "An active workbench session is required."},
-        "403": {"description": "Repository access denied."},
+        "403": {"description": "The origin was rejected or repository Issues are unavailable to the current Gitea account. Code access alone does not grant Issue access."},
         "404": {"description": "Component or Issue unavailable. Pull requests are excluded."},
         "409": {"description": "Authorization or repository changed."},
         "503": {"description": "Could not verify the full catalog and current selection."}

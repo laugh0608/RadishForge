@@ -4,7 +4,7 @@
 
 RadishForge 以独立 Gitea 为底座，通过公开接口连接 Go 服务和 TypeScript / React 工作台。首版目标是从 Git、Issue、PR 一路追踪到 Actions、镜像、Release 和环境部署。Forgejo 留作后续独立适配。
 
-当前可运行登录与账号绑定、个人项目、仓库浏览、Issue 工作台和[单仓库分支对账](docs/records/2026-12-30-m1-event-recovery.md)。构建与发布链路已有部分上游实测，产品交付范围见[任务清单](docs/planning/tasks.md)，近期安排见[当前状态](docs/status/current.md)。
+工作台已支持登录与账号绑定、个人项目、代码浏览、[只读 PR 摘要](docs/architecture/workbench-and-issues.md#pr-summary)和 Issue 读写。后台已支持[单仓库分支对账](docs/records/2026-12-30-m1-event-recovery.md)。构建与发布链路已有部分上游实测，产品交付范围见[任务清单](docs/planning/tasks.md)，近期安排见[当前状态](docs/status/current.md)。
 
 ## 已确认方向
 
@@ -25,7 +25,7 @@ RadishForge 以独立 Gitea 为底座，通过公开接口连接 Go 服务和 Ty
 | 整个项目有哪些模块、依赖什么、做到哪一步 | [交互式架构与进度图（单文件 HTML）](docs/architecture/architecture-map.html) |
 | 技术结构与数据归属 | [总体架构](docs/architecture/overview.md)、[领域模型](docs/architecture/domain-model.md) |
 | 登录、权限、账号绑定 | [身份与访问](docs/architecture/identity-access.md) |
-| Issue 与 React 页面 | [工作台与 Issue](docs/architecture/workbench-and-issues.md) |
+| 工作台、PR 摘要与 Issue | [工作台与 Issue](docs/architecture/workbench-and-issues.md) |
 | GitHub 工作流及 API 兼容 | [兼容策略](docs/architecture/github-compatibility.md) |
 | 构建、镜像、版本与环境 | [交付链路](docs/architecture/delivery-flow.md) |
 | 安装、升级与恢复 | [部署方案](docs/deployment/strategy.md) |
@@ -89,9 +89,11 @@ Gitea 账号绑定使用专用 OAuth 客户端和 `RADISHFORGE_GITEA_BINDING_CON
 
 绑定完成后，可用独立 OAuth 客户端、数据库迁移和服务端密钥启用资源只读授权。用户在工作台授权后可读取指定仓库的基础信息，也可以停用工作台访问。 [配置与密钥](docs/deployment/strategy.md#启用-gitea-资源只读授权)
 
-个人项目可以包含多个关联 Gitea 仓库的组件。配置数据库权限后，从工作台创建项目、添加组件并浏览目录、文本文件、分支、Tag 和提交。组件的 Issue 视图支持按状态、关键词、标签、负责人和里程碑组合筛选，分页后可查看详情。 [启用项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览) · [Issue 只读入口](docs/architecture/workbench-and-issues.md#组件-issue-只读入口)
+个人项目可以包含多个关联 Gitea 仓库的组件。配置[项目与仓库浏览](docs/deployment/strategy.md#启用个人项目和仓库浏览)后，可浏览目录、文本文件、分支、Tag 和提交。切换到组件的 [PR 页](docs/architecture/workbench-and-issues.md#pr-summary)，可分页查看打开、已关闭和已合并的 PR。点击标题进入 Gitea 评审或合并。团队成员能读代码时，仍须分别具备 PR 或 Issue 的读取权限。
 
-组件的 Issue 详情可读取评论。配置独立 Gitea Issue 写客户端和数据库权限后，用户可以创建 Issue、编辑标题和正文、发表评论，以及在详情页关闭或重新打开 Issue。可核实写入角色的个人仓库支持预设标签、负责人和里程碑。创建成功后逐类显示回读结果，分类缺失时请在已有 Issue 详情中调整。状态变更超时后可只读核对当前状态。 [启用 Issue 写授权](docs/deployment/strategy.md#启用-issue-写入) · [评论行为](docs/architecture/workbench-and-issues.md#issue-评论与提交回查) · [关闭与重开](docs/architecture/workbench-and-issues.md#关闭与重开-issue)
+组件的 [Issue 列表](docs/architecture/workbench-and-issues.md#issue-列表筛选)支持按状态、关键词、仓库标签、负责人和里程碑组合筛选。查看详情时，同名标签按 ID 和来源区分，已选组织继承项标为“目录外，只读”。
+
+配置[独立 Issue 写授权](docs/deployment/strategy.md#启用-issue-写入)后，可按实际权限创建、编辑、评论、关闭、重开 Issue 和调整分类。个人仓库写者可在[创建时预设分类](docs/architecture/workbench-and-issues.md#创建时预设分类)。同组互斥标签只能选一个，冲突时保留草稿供修正。创建后若分类与预期不符，请在原 Issue 上核对调整，勿重复创建。组织仓库暂不支持创建预设。[标签操作](docs/architecture/workbench-and-issues.md#仓库标签) · [评论与回查](docs/architecture/workbench-and-issues.md#issue-评论与提交回查) · [状态变更与回查](docs/architecture/workbench-and-issues.md#关闭与重开-issue)
 
 服务可接收已登记仓库的 Gitea 推送事件，并通过 PostgreSQL 队列按当前上游分支状态进行对账。部署人员可以查看最近观测与失败记录，或请求一次只读对账。 [启用事件与对账](docs/deployment/strategy.md#启用-gitea-事件与对账)
 
