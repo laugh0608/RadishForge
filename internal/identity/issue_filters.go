@@ -82,7 +82,7 @@ func (r repositoryReader) assigneeChoices(ctx context.Context, repo upstreamRepo
 }
 
 func (s *RepositorySession) ReadIssueFilters(ctx context.Context, instance string, id int64) (IssueFilterOptions, error) {
-	r, repo, err := s.openIssueRepository(ctx, instance, id)
+	r, repo, err := s.openRepositoryByID(ctx, instance, id)
 	if err != nil {
 		return IssueFilterOptions{}, err
 	}

@@ -57,7 +57,7 @@ func (s *RepositorySession) ReadIssueComments(ctx context.Context, instance stri
 	if number <= 0 {
 		return IssueDiscussion{}, ErrRepositoryInput
 	}
-	reader, repo, err := s.openIssueRepository(ctx, instance, repoID)
+	reader, repo, err := s.openRepositoryByID(ctx, instance, repoID)
 	if err != nil {
 		return IssueDiscussion{}, err
 	}

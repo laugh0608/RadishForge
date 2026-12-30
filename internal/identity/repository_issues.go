@@ -73,7 +73,7 @@ func (s *RepositorySession) ReadIssues(ctx context.Context, instance string, id 
 	if !filters.valid() || page < 1 || page > MaxIssuePage || (state != "open" && state != "closed") {
 		return IssuePage{}, ErrRepositoryInput
 	}
-	reader, repo, err := s.openIssueRepository(ctx, instance, id)
+	reader, repo, err := s.openRepositoryByID(ctx, instance, id)
 	if err != nil {
 		return IssuePage{}, err
 	}
@@ -125,7 +125,7 @@ func readIssueView[T any](ctx context.Context, s *RepositorySession, instance st
 	if number <= 0 {
 		return zero, ErrRepositoryInput
 	}
-	reader, repository, err := s.openIssueRepository(ctx, instance, repoID)
+	reader, repository, err := s.openRepositoryByID(ctx, instance, repoID)
 	if err != nil {
 		return zero, err
 	}
@@ -174,18 +174,6 @@ func (r repositoryReader) issueDetail(ctx context.Context, repo upstreamReposito
 
 func (r repositoryReader) issueURL(repo upstreamRepository, number int64) string {
 	return r.session.grants.authorization.upstream.base + "/" + repo.FullName + "/issues/" + strconv.FormatInt(number, 10)
-}
-
-func (s *RepositorySession) openIssueRepository(ctx context.Context, instance string, id int64) (repositoryReader, upstreamRepository, error) {
-	if instance != s.InstanceID() {
-		return repositoryReader{}, upstreamRepository{}, ErrRepositoryUnavailable
-	}
-	reader, err := s.openReader(ctx)
-	if err != nil {
-		return repositoryReader{}, upstreamRepository{}, err
-	}
-	repo, err := reader.byID(ctx, id)
-	return reader, repo, err
 }
 
 func (r repositoryReader) readIssueJSON(ctx context.Context, repo upstreamRepository, suffix string, result any) error {

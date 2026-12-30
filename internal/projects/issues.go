@@ -9,29 +9,10 @@ import (
 	"github.com/laugh0608/RadishForge/internal/identity"
 )
 
-func (h handler) issueComponent(ctx context.Context, w http.ResponseWriter, r *http.Request) (*identity.RepositorySession, string, int64) {
-	session := h.auth.OpenRepositorySession(ctx, w, r)
-	if session == nil || !identity.AllowRepositoryWriteTime(w) {
-		return nil, "", 0
-	}
-	projectID, projectErr := positiveID(r.PathValue("project_id"))
-	componentID, componentErr := positiveID(r.PathValue("component_id"))
-	if projectErr != nil || componentErr != nil {
-		http.Error(w, "invalid project or component", http.StatusBadRequest)
-		return nil, "", 0
-	}
-	instance, repoID, err := h.store.repository(ctx, sessionOwner(session), projectID, componentID)
-	if err != nil {
-		writeResult(w, nil, err, http.StatusOK)
-		return nil, "", 0
-	}
-	return session, instance, repoID
-}
-
 func (h handler) issueFilters(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
 	defer cancel()
-	session, instance, repoID := h.issueComponent(ctx, w, r)
+	session, instance, repoID := h.readComponent(ctx, w, r)
 	if session == nil {
 		return
 	}
@@ -50,7 +31,7 @@ func (h handler) issueFilters(w http.ResponseWriter, r *http.Request) {
 func (h handler) issues(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
 	defer cancel()
-	session, instance, repoID := h.issueComponent(ctx, w, r)
+	session, instance, repoID := h.readComponent(ctx, w, r)
 	if session == nil {
 		return
 	}
@@ -132,7 +113,7 @@ func issueSubresource[T any](h handler, read func(*identity.RepositorySession, c
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), identity.RepositoryReadTimeout)
 		defer cancel()
-		session, instance, repoID := h.issueComponent(ctx, w, r)
+		session, instance, repoID := h.readComponent(ctx, w, r)
 		if session == nil {
 			return
 		}

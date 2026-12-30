@@ -61,14 +61,7 @@ func (s *RepositorySession) ReadCode(ctx context.Context, instance string, id in
 	if !options.valid() {
 		return CodeResult{}, ErrRepositoryInput
 	}
-	if instance != s.InstanceID() {
-		return CodeResult{}, ErrRepositoryUnavailable
-	}
-	reader, err := s.openReader(ctx)
-	if err != nil {
-		return CodeResult{}, err
-	}
-	repo, err := reader.byID(ctx, id)
+	reader, repo, err := s.openRepositoryByID(ctx, instance, id)
 	if err != nil {
 		return CodeResult{}, err
 	}

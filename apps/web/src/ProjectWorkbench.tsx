@@ -4,6 +4,7 @@ import { addProjectComponent, createProject, getProject, listProjects } from './
 import type { ProjectDetail, ProjectItem, ProjectPage } from './api/generated';
 import { RepositoryBrowser } from './RepositoryBrowser';
 import { RepositoryIssues } from './RepositoryIssues';
+import { RepositoryPulls } from './RepositoryPulls';
 
 type Result<T> = { data: T } | { error: number } | null;
 
@@ -225,16 +226,17 @@ function SelectedProject({ projectID }: { projectID: string }) {
 }
 
 function ComponentWorkspace({ projectID, component }: { projectID: string; component: ProjectItem }) {
-  const [view, setView] = useState<'code' | 'issues'>('code');
+  const [view, setView] = useState<'code' | 'issues' | 'pulls'>('code');
   return (
     <>
       <div className="workbench-controls" role="group" aria-label="组件视图">
         <button type="button" aria-pressed={view === 'code'} onClick={() => setView('code')}>代码</button>
         <button type="button" aria-pressed={view === 'issues'} onClick={() => setView('issues')}>Issue</button>
+        <button type="button" aria-pressed={view === 'pulls'} onClick={() => setView('pulls')}>PR</button>
       </div>
-      {view === 'issues'
-        ? <RepositoryIssues projectID={projectID} component={component} />
-        : <RepositoryBrowser projectID={projectID} component={component} />}
+      {view === 'code' && <RepositoryBrowser projectID={projectID} component={component} />}
+      {view === 'issues' && <RepositoryIssues projectID={projectID} component={component} />}
+      {view === 'pulls' && <RepositoryPulls projectID={projectID} component={component} />}
     </>
   );
 }

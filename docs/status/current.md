@@ -4,18 +4,22 @@ maintenance: living
 
 # 当前状态
 
-**下一步核对 [M1-03 只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)的上游读取合同。** [M1-02 身份与失权](#m1-02-接续事项)、[M1-04 单分支对账](#m1-04-接续事项)、M2-01 与 [M2-02](#m2-02-接续事项) 已按各自范围完成。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
+**下一步按 [M0 六项出口](../planning/acceptance.md#m0-exit)复核交接条件。** M1-01 至 M1-04、M2-01 和 M2-02 已按[任务表](../planning/tasks.md)各自范围完成。M0 正式出口、M1 与 M2 晋级仍待评审。[M3-01 开工条件](#m3-01-entry)未齐。
 
-- **交接基线**　12 月 30 日以 `6771e03` 完成[事件恢复补验](../records/2026-12-30-m1-event-recovery.md)。[授权停用修复](../records/2026-12-30-m1-access-review.md)提交为 `4fec5cb`，同一候选通过[真实私库与排队作业验收](../records/2026-12-30-m1-permission-validation.md)。这些本地证据超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
-- **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有分项证据。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要尚未实现。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
+- **交接基线**　12 月 30 日完成[事件恢复](../records/2026-12-30-m1-event-recovery.md)与[权限复验](../records/2026-12-30-m1-permission-validation.md)。`e455582` 后的 [M1-03 候选](../records/2026-12-30-m1-pull-summary.md)已在 Gitea 28.2.0 通过个人及组织私库验收。以上均为本地证据，超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
+- **M1 已验范围**　工程基础、[登录与授权](#m1-02-接续事项)、个人项目、仓库浏览、[只读 PR 摘要与原生跳转](#m1-03-接续事项)、[单分支对账](#m1-04-接续事项)分别有证据。[首轮复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
 
-1. **准备 M1-03 只读 PR 摘要。** 在 Gitea 28.2.0 核对普通用户 PR 单元权限、禁用与失权响应、分页和合并标志。按[最小范围](../architecture/workbench-and-issues.md#pr-summary)确认字段、状态映射与最小授权，再实施接口和页面。
+1. **复核 M0 出口与 M1 交接。** 逐项对照[四批计划](../planning/m0-validation.md#closeout-batches)、[首批组合](../records/2026-11-30-m0-first-support-combination.md)与已验任务，列出 arm64 组合、关键权限与恢复机制、兼容样例和未决项。明确哪些接口可沿用、哪些输入变化会触发复验。
 2. **按独立条件补 M0 证据。** [独立身份与目标仓库](../records/2026-11-17-m0-rest-evidence-review.md)获准后补 GitHub 普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。Linux / Windows 宿主兼容与 [amd64 工具链复测](../planning/m0-validation.md#下批建议)仍放在发布准备期。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
+
+### M1-03 接续事项
+
+**项目、代码和只读 PR 摘要已完成。** [工作台](../architecture/workbench-and-issues.md#pr-summary)按组件的稳定仓库 ID 与用户授权读取，已验两仓同号、三种状态、分页、空态、改名、转移、同名替换、删除与逐条跳转。[真实权限验收](../records/2026-12-30-m1-pull-summary.md)发现组织团队只失去 PR 权限时仓库元数据不变，现已增加 PR 单元复核。上游版本、权限模型或列表读取变化时按[验证步骤](../development/validation.md#只读-pr-摘要)复验在途失权与界面清除。评审和合并仍由 Gitea 处理。
 
 ### M1-04 接续事项
 

@@ -74,6 +74,18 @@ func (s *RepositorySession) openReader(ctx context.Context) (repositoryReader, e
 	return repositoryReader{session: s, access: access, revision: revision}, nil
 }
 
+func (s *RepositorySession) openRepositoryByID(ctx context.Context, instance string, id int64) (repositoryReader, upstreamRepository, error) {
+	if instance != s.InstanceID() {
+		return repositoryReader{}, upstreamRepository{}, ErrRepositoryUnavailable
+	}
+	reader, err := s.openReader(ctx)
+	if err != nil {
+		return repositoryReader{}, upstreamRepository{}, err
+	}
+	repo, err := reader.byID(ctx, id)
+	return reader, repo, err
+}
+
 func (r repositoryReader) checkCurrent(ctx context.Context) error {
 	var db grantRowReader = r.session.grants.db
 	if r.edit != nil {

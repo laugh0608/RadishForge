@@ -55,6 +55,7 @@
     "/api/v1/projects/{project_id}": {"$ref": "./paths/projects.json#/project"},
     "/api/v1/projects/{project_id}/components": {"$ref": "./paths/projects.json#/components"},
     "/api/v1/projects/{project_id}/components/{component_id}/repository": {"$ref": "./paths/projects.json#/repository"},
+    "/api/v1/projects/{project_id}/components/{component_id}/pulls": {"$ref": "./paths/projects.json#/pulls"},
     "/api/v1/projects/{project_id}/components/{component_id}/issue-filters": {"$ref": "./paths/issues.json#/issue-filters"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues": {"$ref": "./paths/issues.json#/issues"},
     "/api/v1/projects/{project_id}/components/{component_id}/issues/{number}": {"$ref": "./paths/issues.json#/issue"},
@@ -243,6 +244,27 @@
       "ProjectCodeEntry": {"type": "object","additionalProperties": false,"required": ["path","type"],"properties": {"path": {"type": "string"},"type": {"type": "string"}}},
       "ProjectCodeFile": {"type": "object","additionalProperties": false,"required": ["path","size","preview"],"properties": {"path": {"type": "string"},"size": {"type": "integer","minimum": 0},"text": {"type": "string"},"preview": {"type": "string","enum": ["text","unsupported","too_large"]}}},
       "ProjectRevision": {"type": "object","additionalProperties": false,"required": ["sha","label"],"properties": {"sha": {"type": "string"},"label": {"type": "string"}}},
+      "ProjectPullSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["number", "title", "state", "url"],
+        "properties": {
+          "number": {"type": "string", "pattern": "^[1-9][0-9]*$", "description": "Pull request number in the base repository."},
+          "title": {"type": "string", "minLength": 1},
+          "state": {"type": "string", "enum": ["open", "closed", "merged"], "description": "Closed excludes merged pull requests."},
+          "url": {"type": "string", "format": "uri", "description": "Native link on the configured Gitea origin."}
+        }
+      },
+      "ProjectPullPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repository", "items", "has_more"],
+        "properties": {
+          "repository": {"$ref": "#/components/schemas/ProjectRepository"},
+          "items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/ProjectPullSummary"}},
+          "has_more": {"type": "boolean", "description": "A subsequent page is available within the supported page range."}
+        }
+      },
       "IssueNumber": {"type": "string", "pattern": "^[1-9][0-9]*$"},
       "IssueState": {"type": "string", "enum": ["open", "closed"]},
       "ProjectIssueSummary": {"type": "object", "additionalProperties": false, "required": ["number", "title", "state"], "properties": {"number": {"$ref": "#/components/schemas/IssueNumber"}, "title": {"type": "string"}, "state": {"$ref": "#/components/schemas/IssueState"}}},

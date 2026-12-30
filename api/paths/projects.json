@@ -233,6 +233,26 @@
       ]
     }
   },
+  "pulls": {
+    "get": {
+      "operationId": "listProjectPulls",
+      "summary": "List pull requests targeting the component repository with the current user's read grant",
+      "parameters": [
+        {"name": "project_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "component_id", "in": "path", "required": true, "schema": {"$ref": "../openapi.json#/components/schemas/ProjectID"}},
+        {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}, "description": "One-based page of up to 20 pull requests across all states."}
+      ],
+      "responses": {
+        "200": {"description": "Verified pull request summaries and native links.", "content": {"application/json": {"schema": {"$ref": "../openapi.json#/components/schemas/ProjectPullPage"}}}},
+        "400": {"description": "Invalid project, component or page, or unexpected query parameters."},
+        "401": {"description": "An active workbench session is required."},
+        "403": {"description": "The origin was rejected or pull requests are unavailable to this user."},
+        "404": {"description": "Projects are disabled or the owned project or component is absent."},
+        "409": {"description": "The binding, grant or repository location changed or cannot be used, or adjacent pages overlapped."},
+        "503": {"description": "The project store or Gitea response could not be verified."}
+      }
+    }
+  },
   "repository": {
     "get": {
       "operationId": "readProjectRepository",

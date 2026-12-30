@@ -6,7 +6,7 @@ maintenance: living
 
 全项目的模块归属、上下游、阶段和验证依据见[交互式架构与进度图](architecture-map.html)。
 
-采用 Go 模块化单体与 React 工作台，首版只验收独立 Gitea，Forgejo 留作后续适配。现有工程覆盖[身份与访问](identity-access.md)、[项目、仓库与 Issue](workbench-and-issues.md)和[单仓库分支对账](#首个事件与对账切片)。下图包含规划中的构建、发布和部署，实际交付与验收分别见[任务表](../planning/tasks.md)和[当前状态](../status/current.md)。
+采用 Go 模块化单体与 React 工作台，首版只验收独立 Gitea，Forgejo 留作后续适配。现有工程覆盖[身份与访问](identity-access.md)、[项目、仓库、PR 与 Issue](workbench-and-issues.md)和[单仓库分支对账](#首个事件与对账切片)。下图包含规划中的构建、发布和部署，实际交付与验收分别见[任务表](../planning/tasks.md)和[当前状态](../status/current.md)。
 
 ```mermaid
 flowchart TB
@@ -78,7 +78,7 @@ Webhook 只触发查询。后台通过独立的只读凭据，在登记的 Gitea
 
 ## 当前与规划源码布局
 
-`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP、迁移与事件操作命令，`api/` 维护自有契约，`internal/database/` 负责连接配置。`internal/identity/` 负责 OIDC、会话、Gitea 绑定、用途授权和受控仓库 / Issue 公开接口调用。`internal/projects/` 负责工作台项目归属、组件关联、仓库和 Issue 路由及写入回执。`internal/events/` 负责 Gitea 事件接收、队列与只读对账，`migrations/` 保存自有迁移，`tests/contracts/` 保存上游验证夹具。
+`apps/web/` 包含 React 工作台，`cmd/radishforge/` 包含 HTTP、迁移与事件操作命令，`api/` 维护自有契约，`internal/database/` 负责连接配置。`internal/identity/` 负责 OIDC、会话、Gitea 绑定、用途授权和受控仓库 / PR / Issue 公开接口调用。`internal/projects/` 负责工作台项目归属、组件关联、仓库与 PR 读取、Issue 路由及写入回执。`internal/events/` 负责 Gitea 事件接收、队列与只读对账，`migrations/` 保存自有迁移，`tests/contracts/` 保存上游验证夹具。
 
 下列示意同时列出当前目录和后续可能拆出的模块。Issue 现有实现以项目路由和受控 Gitea 调用为入口。
 
@@ -86,7 +86,7 @@ Webhook 只触发查询。后台通过独立的只读凭据，在登记的 Gitea
 apps/web/                  React 工作台
 cmd/radishforge/            Go 入口（API、worker、迁移命令）
 internal/identity/          会话、OIDC、绑定、授权及受控 Gitea 调用
-internal/projects/         项目、组件、仓库关联、Issue 路由与回执
+internal/projects/         项目、组件、仓库关联、PR 摘要、Issue 路由与回执
 internal/builds/            构建查询与操作（规划）
 internal/releases/         清单与发布编排（规划）
 internal/deployments/      环境和部署意图（规划）

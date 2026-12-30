@@ -79,7 +79,9 @@ Gitea 28.2.0 的单用户远端撤销由用户在原生授权应用设置页确�
 
 账号区通过 Gitea 的公开 `GET /api/v1/repos/{owner}/{repo}` 核对对象访问，只返回稳定 ID、全名和可见性。工作台 API 不缓存仓库或凭据响应。停用清除本地密文并持久拒绝后续操作，保留 OIDC 会话和绑定，Gitea 授权撤销状态显示未知。[工作台 API](../../api/openapi.json)
 
-仓库、代码和 Issue 通过[仓库读取入口](../../internal/identity/repository.go)发起的每次上游 GET 都先复核会话、绑定、授权用途与版本，包括分页、写后回读和按稳定仓库 ID 再次确认。已发出的请求可能完成。复核发现授权不再有效时，停止后续读取，丢弃未通过最终核对的结果。写入可能已生效时保留待核对状态，不重发。单分支对账使用[独立只读身份](overview.md#首个事件与对账切片)，不借给工作台用户读取。[分项复核](../records/2026-12-30-m1-access-review.md) · [真实私库与独立对账验收](../records/2026-12-30-m1-permission-validation.md)
+仓库、代码、PR 和 Issue 通过[仓库读取入口](../../internal/identity/repository.go)发起的每次上游 GET 都先复核会话、绑定、授权用途与版本，包括分页、写后回读和按稳定仓库 ID 再次确认。已发出的请求可能完成。复核发现授权不再有效时，停止后续读取，丢弃未通过最终核对的结果。写入可能已生效时保留待核对状态，不重发。单分支对账使用[独立只读身份](overview.md#首个事件与对账切片)，不借给工作台用户读取。[分项复核](../records/2026-12-30-m1-access-review.md) · [真实私库与独立对账验收](../records/2026-12-30-m1-permission-validation.md)
+
+[只读 PR 摘要](workbench-and-issues.md#pr-summary)只使用当前用户的 `resource_read`。组织团队可能保有 `repo.code` 却失去 `repo.pulls`，按仓库 ID 查询仍可返回同样的对象。列表返回前须再次通过 PR 单元读取验证权限。上游拒绝时丢弃已读摘要和链接。[组织团队实测](../records/2026-12-30-m1-pull-summary.md#在途撤权与修复)
 
 [Issue 列表筛选](workbench-and-issues.md#issue-列表筛选)与候选目录仅用当前操作者的 `resource_read`。按稳定 ID 校验目标仓库及筛选项，负责人目录反映可分配用户，读取目录不授予分配权限。撤权后列表和目录均拒绝，旧选项不作为权限依据。 [筛选实测](../records/2026-12-15-m2-issue-filters.md)
 

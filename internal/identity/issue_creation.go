@@ -63,7 +63,7 @@ func (s *RepositorySession) OpenIssueWriter(ctx context.Context, instance string
 	if s.grants.authorization.purpose.name != issueGrantPurpose.name {
 		return IssueWriter{}, errIdentityRejected
 	}
-	reader, repo, err := s.openIssueRepository(ctx, instance, id)
+	reader, repo, err := s.openRepositoryByID(ctx, instance, id)
 	if err != nil {
 		return IssueWriter{}, err
 	}

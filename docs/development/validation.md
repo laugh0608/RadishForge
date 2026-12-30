@@ -35,6 +35,12 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 运行 `node --test apps/web/tests/repositoryReadState.test.mjs` 验证重试、迟到回调及导航状态。浏览器选择修订并打开文件，撤权后重新检查，核对旧正文、路径、修订和原生链接消失。断网重试不再携带旧路径与修订，恢复后重新核权。单独模拟 503，显式重试应能回到原位置。[合成响应与隔离库记录](../records/2026-12-30-m1-access-review.md)和[真实 Gitea 撤权](../records/2026-12-30-m1-permission-validation.md#工作台用户)分列。真实响应延迟注入时，在另一标签页完成本地停用后才放行原响应，核对原请求与新读均返回 409。
 
+### 只读 PR 摘要
+
+运行 `go test -mod=readonly -count=1 -run Pull ./internal/identity ./internal/projects` 核对[上游与授权边界](../../internal/identity/repository_pulls_test.go)及[页码和只读路由](../../internal/projects/pulls_test.go)。另跑 `node --test apps/web/tests/pullReadState.test.mjs` 验证失权、断网与迟到回调。客户端生成、类型检查与构建沿用 Web 入口。
+
+按[同版实测](../records/2026-12-30-m1-pull-summary.md)用普通用户验证两仓同号、三种状态、满页和空态，核对键盘跳转的实际目标、长标题、焦点、断网和恢复。改名、转移、同名替换和删除后按原组件重查。分别撤掉私库协作权限、关闭 PR、只移除团队的 `repo.pulls`。最后一项保留代码读取，并在首个 PR 响应返回途中再做一次，检查原请求拒绝且页面隐藏旧内容。仅核对仓库开关会漏掉这条路径。
+
 ### 事件与对账
 
 事件定向测试使用已迁移的隔离 `rf_events_test`。通过 `RADISHFORGE_EVENTS_TEST_DATABASE_URL_FILE` 和 `RADISHFORGE_EVENTS_TEST_MIGRATOR_URL_FILE` 提供受限服务角色和夹具所有者连接文件，再执行 `go test -mod=readonly -race -count=1 -v ./internal/events`。未指定服务角色文件时，两组数据库测试均标记为 `SKIP`。已指定服务角色却缺少夹具所有者文件时，测试会失败。仅凭包级 `PASS` 无法判断数据库用例是否执行。[测试代码](../../internal/events/store_test.go)

@@ -35,6 +35,7 @@ func Register(mux *http.ServeMux, db *pgxpool.Pool, auth *identity.Service) {
 	mux.HandleFunc("GET /api/v1/projects/{project_id}", h.detail)
 	mux.HandleFunc("POST /api/v1/projects/{project_id}/components", h.add)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/repository", h.code)
+	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/pulls", h.pulls)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issue-filters", h.issueFilters)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues", h.issues)
 	mux.HandleFunc("GET /api/v1/projects/{project_id}/components/{component_id}/issues/{number}", h.issues)
@@ -151,6 +152,25 @@ func (h handler) add(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := h.store.add(ctx, owner, id, strings.TrimSpace(input.Name), session.InstanceID(), repoID)
 	writeCreated(w, result, err)
+}
+
+func (h handler) readComponent(ctx context.Context, w http.ResponseWriter, r *http.Request) (*identity.RepositorySession, string, int64) {
+	session := h.auth.OpenRepositorySession(ctx, w, r)
+	if session == nil || !identity.AllowRepositoryWriteTime(w) {
+		return nil, "", 0
+	}
+	projectID, projectErr := positiveID(r.PathValue("project_id"))
+	componentID, componentErr := positiveID(r.PathValue("component_id"))
+	if projectErr != nil || componentErr != nil {
+		http.Error(w, "invalid project or component", http.StatusBadRequest)
+		return nil, "", 0
+	}
+	instance, repoID, err := h.store.repository(ctx, sessionOwner(session), projectID, componentID)
+	if err != nil {
+		writeResult(w, nil, err, http.StatusOK)
+		return nil, "", 0
+	}
+	return session, instance, repoID
 }
 
 func (h handler) code(w http.ResponseWriter, r *http.Request) {

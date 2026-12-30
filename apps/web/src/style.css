@@ -206,6 +206,19 @@ button[aria-disabled="true"] { color: #625b71; cursor: wait; }
 .project-panel a { color: #4e337c; }
 .revision-selection { align-items: center; justify-content: space-between; }
 
+.pull-list li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+.pull-list li + li { border-top: 1px solid #ece8f2; }
+.pull-list .status-label { justify-self: start; }
+.pull-list [data-state="open"] { background: #e6f3eb; color: #216443; }
+.pull-list [data-state="merged"] { background: #efe9f8; color: #4e337c; }
+.pull-list a { padding-block: 10px; line-height: 1.5; text-underline-offset: 3px; }
+.pull-list a:focus-visible { outline: 3px solid #8057be; outline-offset: 3px; }
+
 .source-preview {
   max-height: 28rem;
   overflow: auto;
