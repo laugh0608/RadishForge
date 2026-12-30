@@ -144,4 +144,4 @@ scope 收敛已使用[单一授权配置](../../tests/contracts/gitea-upstream/g
 
 本机协议批覆盖两套实例健康 / 版本、TLS 信任边界、OIDC Discovery / JWKS / 签名 / 声明、授权码 PKCE、重放拒绝、普通用户私有资源、Issue 写入 / 回读、只读 scope、跨用户越权、资源撤权和 OAuth 授权删除行为。常见 OIDC scope、未知 scope 的广泛授权属于差异取证，不能把资源可读作为“仅登录”权限正确。
 
-[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)和[解绑实测](../records/2026-12-07-m1-gitea-unbind.md)另有浏览器登录、绑定、资源只读授权与本地解绑证据。缓存与后台作业失权仍待 IAM-02 验收，Radish 发行方联测后置。Actions / Runner、OCI、Release、多组件交付、amd64 与生产均不由本机协议批验收。M0-01 支持组合冻结仍依赖 M0-S02—S04 的证据与关键缺口决定。
+[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)和[解绑实测](../records/2026-12-07-m1-gitea-unbind.md)另有浏览器登录、绑定、资源只读授权与本地解绑证据。[工作台与独立对账失权](../records/2026-12-30-m1-permission-validation.md)已有产品侧证据。新缓存和作业按 IAM-02 另验，Radish 发行方联测后置。Actions / Runner、OCI、Release、多组件交付、amd64 与生产均不由本机协议批验收。M0-01 支持组合冻结仍依赖 M0-S02—S04 的证据与关键缺口决定。

@@ -4,17 +4,16 @@ maintenance: living
 
 # 当前状态
 
-**下一步先补 [M1-02 真实失权验收](#m1-02-接续事项)。** [M1-04 单分支对账](#m1-04-接续事项)、M2-01 与 [M2-02](#m2-02-接续事项) 已按各自范围完成。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
+**下一步核对 [M1-03 只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)的上游读取合同。** [M1-02 身份与失权](#m1-02-接续事项)、[M1-04 单分支对账](#m1-04-接续事项)、M2-01 与 [M2-02](#m2-02-接续事项) 已按各自范围完成。[M3-01 开工条件](#m3-01-entry)未齐，M0 出口与 M1 晋级分别评审。
 
-- **交接基线**　12 月 30 日以 `6771e03` 完成[事件恢复补验](../records/2026-12-30-m1-event-recovery.md)。同日[授权停用修复](../records/2026-12-30-m1-access-review.md)通过隔离库、受控上游和无头浏览器合成回归。两批均超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
+- **交接基线**　12 月 30 日以 `6771e03` 完成[事件恢复补验](../records/2026-12-30-m1-event-recovery.md)。[授权停用修复](../records/2026-12-30-m1-access-review.md)提交为 `4fec5cb`，同一候选通过[真实私库与排队作业验收](../records/2026-12-30-m1-permission-validation.md)。这些本地证据超出 [PR #3](https://github.com/laugh0608/RadishForge/pull/3) 托管检查范围。[架构与进度图](../architecture/architecture-map.html)
 - **M1 已验范围**　工程基础、工作台登录与绑定、资源只读授权和解绑、个人项目仓库浏览及单分支事件对账已有分项证据。[只读 PR 摘要](../architecture/workbench-and-issues.md#pr-summary)归 M1-03，原生链接已验，摘要尚未实现。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md) · [12 月 21 日回顾](../records/2026-12-21-day-review.md)
 - **规划阅读链**　[整体范围](../product-plan.md) / [阶段路线图](../planning/roadmap.md) → [大专题与子专题](../planning/topics.md) → [任务状态](../planning/tasks.md) / [验收标准](../planning/acceptance.md)。
 
 ## 下一步
 
-1. **补验 M1-02。** 按[接续事项](#m1-02-接续事项)分别核对普通协作者的私库页面与独立后台账号的排队作业，不混用两种身份的结果。
-2. **准备 M1-03 只读 PR 摘要。** [最小范围](../architecture/workbench-and-issues.md#pr-summary)已列出。先核对固定版 PR 单元权限、响应及分页，确认读取合同再实施。
-3. **按独立条件补 M0 证据。** [独立身份与目标仓库](../records/2026-11-17-m0-rest-evidence-review.md)获准后补 GitHub 普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。Linux / Windows 宿主兼容与 [amd64 工具链复测](../planning/m0-validation.md#下批建议)仍放在发布准备期。
+1. **准备 M1-03 只读 PR 摘要。** 在 Gitea 28.2.0 核对普通用户 PR 单元权限、禁用与失权响应、分页和合并标志。按[最小范围](../architecture/workbench-and-issues.md#pr-summary)确认字段、状态映射与最小授权，再实施接口和页面。
+2. **按独立条件补 M0 证据。** [独立身份与目标仓库](../records/2026-11-17-m0-rest-evidence-review.md)获准后补 GitHub 普通角色读写与撤权，按开发采用的 arm64 组合及[验收矩阵](../planning/acceptance.md#m0-exit)评审 M0。Linux / Windows 宿主兼容与 [amd64 工具链复测](../planning/m0-validation.md#下批建议)仍放在发布准备期。
 
 本地联调前须核对 Docker 环境、可用空间、数据归属与清理范围；结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
@@ -40,13 +39,13 @@ M2-01 已在 `163d2a5` 完成。OpenAPI 按职责拆分，客户端仍从[同一
 
 ### M1-02 接续事项
 
-[已接入路径复核](../records/2026-12-30-m1-access-review.md)已覆盖读取中途停用、Issue 写后回查失权和代码页清除。下次获准使用隔离 Gitea、PostgreSQL 与浏览器后，固定同一候选及合成私库，按 [IAM-02](../planning/acceptance.md) 补两项真实权限证据。
+**已按现有接入范围完成。** [已接入路径复核](../records/2026-12-30-m1-access-review.md)覆盖代码读取、Issue 写后回查等路径。[同版真实权限验收](../records/2026-12-30-m1-permission-validation.md)补齐工作台与独立对账身份的证据。
 
-- **工作台用户**　普通协作者选定修订、打开文件，所有者撤掉其仓库权限。重新检查后确认正文、路径、SHA 和跳转全部隐藏，断网重试不携带旧位置。恢复权限后须重新读取。另核本地停用后拒绝新读，区分上游撤权与工作台停用。[验证方法](../development/validation.md#私有代码读取与停用)
-- **独立后台身份**　记录最近成功观测，先排队再移除对账账号只读权限，随后让任务执行。核对不能取得新观测、无其他身份代读、失败可诊断，恢复后由新任务重新对账。独立身份不随工作台用户解绑而撤销。新消费者首次接入时另验。
+- **工作台用户**　私库撤权后重新检查返回 403，旧内容、路径、SHA 与链接清除，断网重试不带旧位置。本地停用后新读和延迟放行的在途读取均返回 409。静止页面无实时撤权通知。[验证方法](../development/validation.md#私有代码读取与停用)
+- **独立后台身份**　任务排队后移除对账账号只读权限，四次尝试均被拒，成功观测不变。恢复权限后新任务取得新 SHA，已解绑用户仍不能读取。新增缓存或作业时按实际执行身份重验 [IAM-02](../planning/acceptance.md)。
 
 1. 2026-12-07 所有者确认保留标准 OIDC 会话合同，Radish 发行方联测后置；已实测两套合成发行方与同主体同邮箱身份隔离。[M1 阶段复核](../records/2026-12-07-m1-stage-review.md)
-2. 显式账号解绑已验，覆盖本地授权清除、私有读取拒绝及解绑后重新授权；完整 IAM-02 缓存与后台作业失权随相应能力继续验证，G06 公开单用户撤销接口缺口保留。[解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [撤销时序](../records/2026-11-17-m0-oauth-revocation-timing-review.md)
+2. 工作台停用与解绑清除对应本地凭据。G06 公开单用户撤销接口缺口保留，上游撤销状态仍须单独核对。[解绑验证](../records/2026-12-07-m1-gitea-unbind.md) · [撤销时序](../records/2026-11-17-m0-oauth-revocation-timing-review.md)
 
 ## 当前事实与治理基线
 

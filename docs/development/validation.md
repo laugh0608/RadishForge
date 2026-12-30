@@ -33,7 +33,7 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 
 使用上文的 `rf_resource_test` 和两份角色文件，运行 `go test -mod=readonly -race -count=1 -v -run '^TestGiteaResourcePostgres$' ./internal/identity`。确认 `stop_during_file_read`、`stop_during_repository_confirmation` 实际执行。分别在第 2、3 次上游请求进行时停用，检查无额外 GET、无旧结果、新读取被拒，重新授权后可读。另用 `TestIssueListFilters`、`TestIssueStatePatchReadback` 验证列表最终复核与写后回查期间失权。
 
-运行 `node --test apps/web/tests/repositoryReadState.test.mjs` 验证重试、迟到回调及导航状态。浏览器选择修订并打开文件，撤权后重新检查，核对旧正文、路径、修订和原生链接消失。断网重试不再携带旧路径与修订，恢复后重新核权。单独模拟 503，显式重试应能回到原位置。[合成响应与隔离库记录](../records/2026-12-30-m1-access-review.md)和真实 Gitea 权限结果分列。
+运行 `node --test apps/web/tests/repositoryReadState.test.mjs` 验证重试、迟到回调及导航状态。浏览器选择修订并打开文件，撤权后重新检查，核对旧正文、路径、修订和原生链接消失。断网重试不再携带旧路径与修订，恢复后重新核权。单独模拟 503，显式重试应能回到原位置。[合成响应与隔离库记录](../records/2026-12-30-m1-access-review.md)和[真实 Gitea 撤权](../records/2026-12-30-m1-permission-validation.md#工作台用户)分列。真实响应延迟注入时，在另一标签页完成本地停用后才放行原响应，核对原请求与新读均返回 409。
 
 ### 事件与对账
 
@@ -42,6 +42,8 @@ Gitea 资源只读授权使用已迁移的隔离 `rf_resource_test` 数据库及
 - `TestEventQueuePostgres` 核对投递冲突、并发去重、租约到期接管、旧版本提交、有限重试和失败记录。
 - `TestRescanAtAttemptLimitPostgres` 的 `upstream_http_404` 和 `lease_expired` 均须实际运行。核对末次尝试期间的新投递只触发一次重查，恢复时可同时查到旧失败和新租约，恢复后原失败记录不变。
 - 夹具库可注入租约和重试计时。真实对账另按 Gitea 普通账号权限和实际周期验证。[EVENT-01 复核](../records/2026-12-21-m1-event-review.md) · [恢复状态补验](../records/2026-12-30-m1-event-recovery.md) · [部署入口](../deployment/strategy.md#启用-gitea-事件与对账)
+
+验证[独立账号排队后失权](../records/2026-12-30-m1-permission-validation.md#独立后台身份)时，先记录成功观测，停掉唯一对账进程。手动排队，确认尝试为零且无租约。所有者推进分支并移除对账账号权限，再启动进程。按同一任务 ID 核对四次失败、请求身份及旧观测。恢复后用新任务核对新 SHA、历史失败和工作台解绑后的读取拒绝。
 
 ## Issue 验证
 
