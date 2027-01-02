@@ -47,6 +47,8 @@ VALID_FRONTMATTER_MAINTENANCE = frozenset({'frozen', 'living', 'normative'})
 VALID_FRONTMATTER_STATUS = frozenset({'open', 'partial', 'done', 'blocked', 'closed'})
 FRONTMATTER_STATUS_REQUIRING_NOTE = frozenset({'partial', 'blocked'})
 VALID_FRONTMATTER_AUTHORITY = frozenset({'reference'})
+VALID_FRONTMATTER_PROJECT_LIFECYCLE = frozenset({'active', 'maintenance', 'paused', 'frozen'})
+FRONTMATTER_LIFECYCLE_REQUIRING_NOTE = frozenset({'paused', 'frozen'})
 FRONTMATTER_KEY_LINE = re.compile(r'^([A-Za-z][A-Za-z0-9_-]*):(.*)$')
 
 
@@ -422,6 +424,17 @@ def doc_frontmatter_errors(texts):
                 errors.append(f'{name}: frontmatter statusNote must be non-empty')
         if 'authority' in fields and fields['authority'] not in VALID_FRONTMATTER_AUTHORITY:
             errors.append(f"{name}: invalid frontmatter authority: {fields['authority']!r}")
+        if 'projectLifecycle' in fields:
+            lifecycle = fields['projectLifecycle']
+            if lifecycle not in VALID_FRONTMATTER_PROJECT_LIFECYCLE:
+                errors.append(f'{name}: invalid frontmatter projectLifecycle: {lifecycle!r}')
+            elif lifecycle in FRONTMATTER_LIFECYCLE_REQUIRING_NOTE and not fields.get('lifecycleNote'):
+                errors.append(f'{name}: frontmatter projectLifecycle {lifecycle!r} requires a non-empty lifecycleNote')
+        if 'lifecycleNote' in fields:
+            if 'projectLifecycle' not in fields:
+                errors.append(f'{name}: frontmatter lifecycleNote requires projectLifecycle')
+            if not fields['lifecycleNote']:
+                errors.append(f'{name}: frontmatter lifecycleNote must be non-empty')
     return errors
 
 

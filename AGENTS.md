@@ -34,7 +34,7 @@
 ## 协作与推进规则
 
 - 开工前检查 `git status`、暂存区与未跟踪文件，区分本轮改动、用户改动与并行改动，不用 `reset` / 清理制造干净起点。
-- 若 [current](docs/status/current.md) 标注 `PAUSED`、`FROZEN` 或 `MAINTENANCE`，默认降级为只读，除非用户明确覆盖。
+- **项目生命周期口径**：以 [current](docs/status/current.md) frontmatter 的 `projectLifecycle` 为准（`active` 持续迭代、`maintenance` 观察维护且不停止迭代、`paused` 外部阻塞暂缓、`frozen` 整仓只读）。**仅 `frozen` 锁定整仓只读**；`maintenance` / `paused` 期间仓库治理、文档维护、缺陷修复与所有者安排的新功能照常推进，且**不得因发布正式版或阶段收口自行切换生命周期**。
 - 两级方案确认：需求明确且不触及架构、契约、安全、依赖或硬件/许可边界时直接实施。
 - 仅在只读任务、存在实质歧义或触及高风险边界时，先完成独立只读查证，再一次性集中列出方案与待确认项。
 - 遇到无法确定、需要项目所有者决策的事项时，提出问题的同时须附带推荐方案或建议及简短理由。
